@@ -1,0 +1,13 @@
+# .gitignore
+node_modules/
+dist/
+.env
+.DS_Store
+npm-debug.log
+pnpm-debug.log
+yarn-debug.log
+yarn-error.log
+# Docker artifacts
+**/docker-compose.override.yml
+# VS Code settings
+.vscode/

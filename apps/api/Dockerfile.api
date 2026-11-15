@@ -1,0 +1,25 @@
+# Dockerfile for API (apps/api/Dockerfile.api)
+
+# ---------- Build stage ----------
+FROM node:22-alpine AS builder
+WORKDIR /app
+
+# Install pnpm and project deps
+RUN npm install -g pnpm
+COPY package*.json ./
+RUN pnpm install --frozen-lockfile
+
+# Copy source and build
+COPY . .
+RUN pnpm run build
+
+# ---------- Runtime stage ----------
+FROM node:22-alpine
+WORKDIR /app
+
+# Copy built files and node_modules from builder
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+
+EXPOSE 3000
+CMD ["node", "dist/index.js"]

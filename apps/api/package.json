@@ -1,0 +1,26 @@
+{
+  "name": "hrsys-api",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "lint": "eslint . --ext .ts,.js",
+    "test": "vitest"
+  },
+  "dependencies": {
+    "fastify": "^5.0.0",
+    "fastify-websocket": "^5.0.0",
+    "fastify-swagger": "^8.0.0",
+    "prisma": "^5.0.0",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "tsx": "^4.7.0",
+    "vitest": "^2.0.0",
+    "eslint": "^9.0.0",
+    "@types/node": "^20"
+  }
+}
