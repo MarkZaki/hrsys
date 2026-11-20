@@ -1,0 +1,52 @@
+import React from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { useAuth } from './context/AuthContext';
+import { usePreferences } from './context/PreferencesContext';
+import AppShell from './components/AppShell';
+import DashboardPage from './pages/DashboardPage';
+import LoginPage from './pages/LoginPage';
+import BranchList from './pages/BranchList';
+import DeviceList from './pages/DeviceList';
+import EmployeeList from './pages/EmployeeList';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import SetPasswordPage from './pages/SetPasswordPage';
+import UsersPage from './pages/UsersPage';
+import PayrollPage from './pages/PayrollPage';
+import { Box, CircularProgress } from '@mui/material';
+
+const App: React.FC = () => {
+  const { token, role, ready } = useAuth();
+  const { mode } = usePreferences();
+
+  if (!ready) return <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
+
+  if (!token) {
+    return <>
+      <Routes>
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/set-password" element={<SetPasswordPage />} />
+        <Route path="*" element={<LoginPage />} />
+      </Routes>
+      <Toaster position="top-center" theme={mode} toastOptions={{ duration: 3500 }} />
+    </>;
+  }
+
+  return (
+    <AppShell>
+      <Routes>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/branches" element={<BranchList />} />
+        <Route path="/devices" element={<DeviceList />} />
+        <Route path="/employees" element={<EmployeeList />} />
+        <Route path="/payroll" element={<PayrollPage />} />
+        <Route path="/users" element={role === 'admin' ? <UsersPage /> : <Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+      <Toaster position="top-center" theme={mode} toastOptions={{ duration: 3500 }} />
+    </AppShell>
+  );
+};
+
+export default App;

@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated-next"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Basic models for demo
+model Branch {
+  id        String   @id @default(uuid())
+  name      String
+  code      String   @unique
+  timezone  String   @default("UTC")
+  address   String?
+  latitude  Float?
+  longitude Float?
+  active    Boolean  @default(true)
+  devices   Device[]
+  employees Employee[]
+}
+
+model Device {
+  id           String   @id @default(uuid())
+  branchId     String
+  serialNumber String   @unique
+  model        String?
+  firmware     String?
+  protocol     String   @default("adms")
+  lastSeenAt   DateTime?
+  lastIp       String?
+  commKey      String?
+  status       String   @default("offline")
+
+  branch   Branch   @relation(fields: [branchId], references: [id])
+  punches  RawPunch[]
+  pins     DevicePin[]
+}
+
+model Employee {
+  id            String   @id @default(uuid())
+  employeeCode  String   @unique
+  fullName      String
+  email         String?  @unique
+  phone         String?
+  nationalId    String?
+  dateOfBirth   DateTime?
+  hireDate      DateTime @default(now())
+  homeBranchId  String?
+  jobTitle      String?
+  department    String?
+  address       String?
+  employmentType String  @default("full_time")
+  status        String   @default("active")
+  shiftStart    String   @default("09:00")
+  shiftEnd      String   @default("17:00")
+  vacationDays  String[] @default([])
+  rateAmount    Float    @default(0)
+  rateUnit      String   @default("week")
+  rateCurrency  String   @default("EGP")
+
+  branch   Branch? @relation(fields: [homeBranchId], references: [id])
+  devicePins DevicePin[]
+}
+
+model DevicePin {
+  id         String   @id @default(uuid())
+  deviceId   String
+  pin        String
+  employeeId String
+
+  device   Device   @relation(fields: [deviceId], references: [id])
+  employee Employee @relation(fields: [employeeId], references: [id])
+}
+
+model User {
+  id               String            @id @default(uuid())
+  username         String            @unique
+  email            String?           @unique
+  fullName         String            @default("")
+  passwordHash     String?
+  role             String            @default("hr")
+  active           Boolean           @default(true)
+  deactivatedAt    DateTime?
+  emailVerifiedAt  DateTime?
+  lastLoginAt      DateTime?
+  tokenVersion     Int               @default(0)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  actionTokens     UserActionToken[] @relation("UserActionRecipient")
+  createdTokens    UserActionToken[] @relation("UserActionCreator")
+
+  @@index([role, active, deactivatedAt])
+}
+
+model UserActionToken {
+  id             String   @id @default(uuid())
+  userId         String
+  createdById    String?
+  emailSnapshot  String
+  tokenHash      String   @unique
+  kind           String
+  deliveryStatus String   @default("pending")
+  expiresAt      DateTime
+  sentAt         DateTime?
+  consumedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime @default(now())
+
+  user      User  @relation("UserActionRecipient", fields: [userId], references: [id])
+  createdBy User? @relation("UserActionCreator", fields: [createdById], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([userId, kind, expiresAt])
+}
+
+model RawPunch {
+  id            String   @id @default(uuid())
+  deviceId      String
+  pin           String
+  punchedAt     DateTime
+  statusRaw     String?
+  verifyRaw     String?
+  payloadRaw    String?
+  receivedAt    DateTime @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id])
+  @@unique([deviceId, pin, punchedAt])
+}

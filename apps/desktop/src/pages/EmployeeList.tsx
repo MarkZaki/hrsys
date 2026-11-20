@@ -1,0 +1,98 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
+import toast from 'react-hot-toast';
+import api from '../apiWrapper';
+import ArchiveDialog from '../components/ArchiveDialog';
+import EmployeeForm from '../components/EmployeeForm';
+import PageHeader from '../components/PageHeader';
+import RecordTable, { Column } from '../components/RecordTable';
+import RecordToolbar from '../components/RecordToolbar';
+
+interface Employee {
+  id: string;
+  employeeCode: string;
+  fullName: string;
+  email?: string | null;
+  phone?: string;
+  jobTitle?: string;
+  department?: string;
+  rateAmount: number;
+  rateUnit: string;
+  rateCurrency: string;
+  status: string;
+  branch?: { id: string; name: string } | null;
+}
+
+const EmployeeList: React.FC = () => {
+  const { t } = useTranslation();
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<Employee | null>(null);
+  const [archiving, setArchiving] = useState<Employee | null>(null);
+  const [query, setQuery] = useState('');
+
+  const fetchEmployees = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await api.get<Employee[]>('/employees');
+      setEmployees(response.data);
+    } catch {
+      toast.error(t('loadFailed', { item: t('employees').toLowerCase() }));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => { void fetchEmployees(); }, [fetchEmployees]);
+
+  const handleArchive = async () => {
+    if (!archiving) return;
+    try {
+      await api.delete(`/employees/${archiving.id}`);
+      toast.success(t('employeeArchived'));
+      setArchiving(null);
+      void fetchEmployees();
+    } catch {
+      toast.error(t('archiveFailed'));
+    }
+  };
+
+  const handleStatusToggle = useCallback(async (employee: Employee) => {
+    try {
+      await api.put(`/employees/${employee.id}`, { status: employee.status === 'active' ? 'inactive' : 'active' });
+      toast.success(t(employee.status === 'active' ? 'employeeDeactivated' : 'employeeActivated'));
+      void fetchEmployees();
+    } catch {
+      toast.error(t('saveFailed'));
+    }
+  }, [fetchEmployees, t]);
+
+  const statusLabel = useCallback((status: string) => ({
+    active: t('active'),
+    inactive: t('inactive'),
+    on_leave: t('onLeave'),
+    archived: t('archived'),
+  }[status] ?? status), [t]);
+
+  const columns = useMemo<Column<Employee>[]>(() => [
+    { key: 'employee', label: t('employees'), render: (employee) => <Stack spacing={0.25}><Typography fontWeight={700}>{employee.fullName}</Typography><Typography variant="caption" color="text.secondary">{employee.employeeCode}{employee.email ? ` · ${employee.email}` : employee.phone ? ` · ${employee.phone}` : ''}</Typography></Stack>, searchValue: (employee) => `${employee.fullName} ${employee.employeeCode} ${employee.email || ''} ${employee.phone || ''}` },
+    { key: 'job', label: t('jobTitle'), render: (employee) => <Stack spacing={0.25}><Typography variant="body2">{employee.jobTitle || '—'}</Typography><Typography variant="caption" color="text.secondary">{employee.department || ''}</Typography></Stack>, searchValue: (employee) => `${employee.jobTitle || ''} ${employee.department || ''}` },
+    { key: 'branch', label: t('branch'), render: (employee) => <Typography variant="body2">{employee.branch?.name || t('noBranch')}</Typography>, searchValue: (employee) => employee.branch?.name || '' },
+    { key: 'rate', label: t('rateAmount'), render: (employee) => <Typography variant="body2" fontWeight={650}>{new Intl.NumberFormat(undefined, { style: 'currency', currency: employee.rateCurrency || 'EGP', maximumFractionDigits: 2 }).format(employee.rateAmount)} <Typography component="span" variant="caption" color="text.secondary">/{t(employee.rateUnit === 'week' ? 'weekly' : employee.rateUnit === 'hour' ? 'hourly' : employee.rateUnit === 'day' ? 'daily' : 'monthly').toLowerCase()}</Typography></Typography> },
+    { key: 'status', label: t('status'), render: (employee) => <Stack direction="row" spacing={0.5} alignItems="center"><Chip size="small" label={statusLabel(employee.status)} color={employee.status === 'active' ? 'success' : employee.status === 'on_leave' ? 'warning' : 'default'} variant="outlined" /><FormControlLabel sx={{ m: 0, ml: 0.5 }} control={<Switch size="small" checked={employee.status === 'active'} onChange={() => { void handleStatusToggle(employee); }} slotProps={{ input: { 'aria-label': t(employee.status === 'active' ? 'deactivateEmployee' : 'activateEmployee') } }} />} label="" /></Stack> },
+  ], [handleStatusToggle, statusLabel, t]);
+
+  return (
+    <>
+      <PageHeader title={t('employees')} subtitle={t('employeesSubtitle')} />
+      <RecordToolbar item={t('employees')} createLabel={t('addEmployee')} query={query} onQueryChange={setQuery} onCreate={() => { setEditing(null); setShowForm(true); }} />
+      <RecordTable rows={employees} columns={columns} loading={loading} query={query} emptyLabel={t('employees')} onEdit={(employee) => { setEditing(employee); setShowForm(true); }} onArchive={setArchiving} />
+      {showForm && <EmployeeForm employee={editing ?? undefined} onClose={() => setShowForm(false)} onSaved={() => { void fetchEmployees(); }} />}
+      <ArchiveDialog open={Boolean(archiving)} onClose={() => setArchiving(null)} onConfirm={() => { void handleArchive(); }} />
+    </>
+  );
+};
+
+export default EmployeeList;
