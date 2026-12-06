@@ -1,49 +1,81 @@
 import { FastifyInstance } from 'fastify';
 import prisma from '../prisma';
+import { DEFAULT_RULES, readGlobalRules } from '../services/rules';
+import { calculateEmployeePay } from '../services/payroll-math';
+import { Prisma } from '../generated-client';
 
-// Weekly equivalents use a standard 40-hour, 5-day work week and 52-week year.
-function weeklyRate(amount: number, unit: string): number {
-  switch (unit) {
-    case 'hour': return amount * 40;
-    case 'day': return amount * 5;
-    case 'month': return amount * 12 / 52;
-    case 'week':
-    default: return amount;
-  }
+const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const minDate = (s: string) => new Date(`${s}T00:00:00.000Z`);
+export function weeklyRate(amount: number, unit: string, workDays: number, hours: number, monthlyFactor = 1) {
+  if (unit === 'hour') return amount * hours * workDays;
+  if (unit === 'day') return amount * workDays;
+  if (unit === 'month') return amount * 12 / 52 * monthlyFactor;
+  return amount;
+}
+
+export async function calculatePayrollSnapshot(start: Date, end: Date) {
+  const global = await readGlobalRules();
+  const [employees, overrides, attendance] = await Promise.all([
+    prisma.employee.findMany({ where: { status: 'active' }, orderBy: { fullName: 'asc' } }),
+    prisma.employeeRuleOverride.findMany(),
+    prisma.attendanceRecord.findMany({ where: { workDate: { gte: start, lte: end } }, orderBy: [{ workDate: 'asc' }, { employeeId: 'asc' }] }),
+  ]);
+  const overrideMap = new Map(overrides.map((row) => [row.employeeId, row.values as Record<string, unknown>]));
+  const attendanceMap = new Map<string, typeof attendance>();
+  for (const day of attendance) attendanceMap.set(day.employeeId, [...(attendanceMap.get(day.employeeId) || []), day]);
+  const rows = employees.map((employee) => {
+    const employeeOverrides = overrideMap.get(employee.id) || {};
+    const rules = { ...global, ...employeeOverrides } as Record<string, unknown>;
+    const workDays = Number(rules.workDaysPerWeek || DEFAULT_RULES.workDaysPerWeek);
+    const hours = Number(rules.hoursPerWorkday || DEFAULT_RULES.hoursPerWorkday);
+    const weekly = weeklyRate(employee.rateAmount, employee.rateUnit, workDays, hours, Number(rules.monthlyRateFactor));
+    const days = attendanceMap.get(employee.id) || [];
+    const baseAmount = round(weekly * ((end.getTime() - start.getTime()) / 86_400_000 + 1) / 7);
+    const math = calculateEmployeePay({ days, rules, overriddenFields: Object.keys(employeeOverrides), weeklyAmount: weekly, baseAmount, workDays, hoursPerDay: hours });
+    return { employeeId: employee.id, employeeCode: employee.employeeCode, fullName: employee.fullName, currency: employee.rateCurrency, baseAmount, ...math, attendance: days.map((d) => ({ id: d.id, date: d.workDate.toISOString().slice(0, 10), status: d.status, punchIn: d.punchIn?.toISOString() ?? null, punchOut: d.punchOut?.toISOString() ?? null, lateMinutes: d.lateMinutes, earlyOutMinutes: d.earlyOutMinutes, overtimeMinutes: d.overtimeMinutes })) };
+  });
+  const totals = new Map<string, number>();
+  for (const row of rows) totals.set(row.currency, (totals.get(row.currency) || 0) + row.netAmount);
+  return { startsOn: start.toISOString().slice(0, 10), endsOn: end.toISOString().slice(0, 10), employees: rows, employeeCount: rows.length, totalsByCurrency: [...totals].map(([currency, amount]) => ({ currency, amount: round(amount) })) };
 }
 
 export async function payrollRoutes(app: FastifyInstance) {
   app.get('/payroll/weekly', async () => {
-    const employees = await prisma.employee.findMany({
-      where: { status: 'active' },
-      include: { branch: true },
-      orderBy: [{ fullName: 'asc' }],
+    const global = await readGlobalRules();
+    const employees = await prisma.employee.findMany({ where: { status: 'active' }, orderBy: [{ fullName: 'asc' }] });
+    const workDays = Number(global.workDaysPerWeek); const hours = Number(global.hoursPerWorkday);
+    const overrides = await prisma.employeeRuleOverride.findMany();
+    const overrideMap = new Map(overrides.map((row) => [row.employeeId, row.values as Record<string, unknown>]));
+    const rows = employees.map((employee) => ({ id: employee.id, employeeCode: employee.employeeCode, fullName: employee.fullName, department: employee.department, jobTitle: employee.jobTitle, branch: null, rateAmount: employee.rateAmount, rateUnit: employee.rateUnit, rateCurrency: employee.rateCurrency, weeklyAmount: round(weeklyRate(employee.rateAmount, employee.rateUnit, workDays, hours, Number(overrideMap.get(employee.id)?.monthlyRateFactor ?? global.monthlyRateFactor))) }));
+    const totals = new Map<string, number>(); for (const row of rows) totals.set(row.rateCurrency, (totals.get(row.rateCurrency) || 0) + row.weeklyAmount);
+    return { employees: rows, employeeCount: rows.length, totalsByCurrency: [...totals].map(([currency, amount]) => ({ currency, amount: round(amount) })), assumptions: { hoursPerWorkday: hours, workDaysPerWeek: workDays, weeksPerYear: 52 } };
+  });
+
+  app.get('/payroll/periods', async () => prisma.payrollPeriod.findMany({ orderBy: { startsOn: 'desc' }, take: 52 }));
+  app.get('/payroll/periods/preview', async (request, reply) => {
+    const { startsOn, endsOn } = request.query as { startsOn?: string; endsOn?: string };
+    if (!startsOn || !endsOn || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || startsOn > endsOn) return reply.code(400).send({ error: 'Provide a valid startsOn and endsOn date range.' });
+    return calculatePayrollSnapshot(minDate(startsOn), minDate(endsOn));
+  });
+  app.post('/payroll/periods/recalculate', async (request, reply) => {
+    const { startsOn, endsOn } = request.body as { startsOn?: string; endsOn?: string };
+    if (!startsOn || !endsOn || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || startsOn > endsOn) return reply.code(400).send({ error: 'Provide a valid startsOn and endsOn date range.' });
+    const start = minDate(startsOn); const end = minDate(endsOn);
+    const existing = await prisma.payrollPeriod.findUnique({ where: { startsOn_endsOn: { startsOn: start, endsOn: end } } });
+    if (existing?.status === 'closed') return reply.code(409).send({ error: 'Closed payroll periods cannot be recalculated.' });
+    const snapshot = await calculatePayrollSnapshot(start, end);
+    const jsonSnapshot = snapshot as unknown as Prisma.InputJsonValue;
+    return prisma.payrollPeriod.upsert({ where: { startsOn_endsOn: { startsOn: start, endsOn: end } }, create: { startsOn: start, endsOn: end, snapshot: jsonSnapshot }, update: { snapshot: jsonSnapshot } });
+  });
+  app.post('/payroll/periods/:id/close', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const period = await prisma.payrollPeriod.findUnique({ where: { id } });
+    if (!period) return reply.code(404).send({ error: 'Payroll period not found.' });
+    if (period.status === 'closed') return period;
+    return prisma.$transaction(async (tx) => {
+      const closed = await tx.payrollPeriod.update({ where: { id }, data: { status: 'closed', closedAt: new Date() } });
+      await tx.attendanceRecord.updateMany({ where: { workDate: { gte: period.startsOn, lte: period.endsOn } }, data: { closed: true } });
+      return closed;
     });
-
-    const rows = employees.map((employee) => ({
-      id: employee.id,
-      employeeCode: employee.employeeCode,
-      fullName: employee.fullName,
-      department: employee.department,
-      jobTitle: employee.jobTitle,
-      branch: employee.branch?.name ?? null,
-      rateAmount: employee.rateAmount,
-      rateUnit: employee.rateUnit,
-      rateCurrency: employee.rateCurrency,
-      weeklyAmount: Math.round(weeklyRate(employee.rateAmount, employee.rateUnit) * 100) / 100,
-    }));
-
-    const totals = new Map<string, number>();
-    for (const row of rows) totals.set(row.rateCurrency, (totals.get(row.rateCurrency) ?? 0) + row.weeklyAmount);
-
-    return {
-      employees: rows,
-      employeeCount: rows.length,
-      totalsByCurrency: [...totals].map(([currency, amount]) => ({
-        currency,
-        amount: Math.round(amount * 100) / 100,
-      })),
-      assumptions: { hoursPerWeek: 40, workDaysPerWeek: 5, weeksPerYear: 52 },
-    };
   });
 }

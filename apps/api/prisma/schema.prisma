@@ -31,12 +31,17 @@ model Device {
   protocol     String   @default("adms")
   lastSeenAt   DateTime?
   lastIp       String?
+  ip           String?
+  port         Int      @default(4370)
+  pollSeconds  Int      @default(120)
+  lastSyncAt   DateTime?
   commKey      String?
   status       String   @default("offline")
 
   branch   Branch   @relation(fields: [branchId], references: [id])
   punches  RawPunch[]
   pins     DevicePin[]
+  deviceUsers DeviceUser[]
 }
 
 model Employee {
@@ -60,10 +65,13 @@ model Employee {
   rateAmount    Float    @default(0)
   rateUnit      String   @default("week")
   rateCurrency  String   @default("EGP")
+  deviceUserId Int?     @unique
 
   branch   Branch? @relation(fields: [homeBranchId], references: [id])
   devicePins DevicePin[]
   ruleOverride EmployeeRuleOverride?
+  attendanceRecords AttendanceRecord[]
+  shiftAssignments ShiftAssignment[]
 }
 
 model DevicePin {
@@ -74,6 +82,21 @@ model DevicePin {
 
   device   Device   @relation(fields: [deviceId], references: [id])
   employee Employee @relation(fields: [employeeId], references: [id])
+}
+
+model DeviceUser {
+  id       String @id @default(uuid())
+  deviceId String
+  userId   String
+  name     String
+  uid      Int?
+  device   Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  @@unique([deviceId, userId])
+}
+
+model DeviceIdentityCounter {
+  id    String @id @default("global")
+  value Int    @default(0)
 }
 
 model User {
@@ -157,4 +180,69 @@ model RuleChange {
   changedAt   DateTime @default(now())
 
   @@index([scope, employeeId, changedAt])
+}
+
+model AttendanceRecord {
+  id             String   @id @default(uuid())
+  employeeId     String
+  workDate       DateTime @db.Date
+  shiftStart     DateTime?
+  shiftEnd       DateTime?
+  punchIn        DateTime?
+  punchOut       DateTime?
+  status         String
+  earlyMinutes   Int      @default(0)
+  lateMinutes    Int      @default(0)
+  earlyOutMinutes Int     @default(0)
+  overtimeMinutes Int     @default(0)
+  absenceNotified Boolean @default(false)
+  leaveKind      String?
+  closed         Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+  employee       Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  @@unique([employeeId, workDate])
+  @@index([workDate, status])
+}
+
+model ShiftAssignment {
+  id         String   @id @default(uuid())
+  employeeId String
+  effectiveFrom DateTime @db.Date
+  effectiveTo DateTime? @db.Date
+  shiftStart String
+  shiftEnd   String
+  vacationDays String[] @default([])
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  @@index([employeeId, effectiveFrom, effectiveTo])
+}
+
+model AttendanceAudit {
+  id          String   @id @default(uuid())
+  employeeId  String
+  workDate    DateTime @db.Date
+  action      String
+  reason      String
+  oldValue    Json?
+  newValue    Json
+  actorId     String?
+  createdAt   DateTime @default(now())
+  @@index([employeeId, workDate, createdAt])
+}
+
+model PublicHoliday {
+  id       String @id @default(uuid())
+  date     DateTime @db.Date @unique
+  name     String
+}
+
+model PayrollPeriod {
+  id        String   @id @default(uuid())
+  startsOn  DateTime @db.Date
+  endsOn    DateTime @db.Date
+  status    String   @default("draft")
+  snapshot  Json
+  closedAt  DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([startsOn, endsOn])
 }

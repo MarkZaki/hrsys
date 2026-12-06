@@ -8,6 +8,7 @@ COPY prisma ./prisma
 RUN npx prisma generate
 COPY src ./src
 COPY scripts ./scripts
+COPY assets ./assets
 COPY tsconfig.json ./tsconfig.json
 RUN npm run build
 COPY docker-start.sh ./docker-start.sh

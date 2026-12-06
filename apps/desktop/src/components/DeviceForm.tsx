@@ -12,6 +12,7 @@ interface Device {
   model?: string;
   firmware?: string;
   protocol: string;
+  ip?: string | null; port?: number; pollSeconds?: number;
   branch?: { id: string; name: string };
 }
 interface BranchOption { id: string; name: string }
@@ -24,6 +25,9 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
   const [model, setModel] = useState(device?.model ?? '');
   const [firmware, setFirmware] = useState(device?.firmware ?? '');
   const [protocol, setProtocol] = useState(device?.protocol ?? 'adms');
+  const [ip, setIp] = useState(device?.ip ?? '192.168.1.201');
+  const [port, setPort] = useState(device?.port ?? 4370);
+  const [pollSeconds, setPollSeconds] = useState(device?.pollSeconds ?? 120);
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -36,7 +40,7 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
     event.preventDefault();
     setSaving(true);
     try {
-      const payload = { ...(multiBranchEnabled ? { branchId } : {}), serialNumber: serialNumber.trim(), model: model.trim() || undefined, firmware: firmware.trim() || undefined, protocol };
+      const payload = { ...(multiBranchEnabled ? { branchId } : {}), serialNumber: serialNumber.trim(), model: model.trim() || undefined, firmware: firmware.trim() || undefined, protocol, ip: ip.trim() || null, port, pollSeconds };
       if (device) await api.put(`/devices/${device.id}`, payload);
       else await api.post('/devices', payload);
       toast.success(t(device ? 'deviceUpdated' : 'deviceCreated'));
@@ -77,8 +81,16 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
               <Select value={protocol} label={t('protocol')} onChange={(event) => setProtocol(event.target.value)}>
                 <MenuItem value="adms">ADMS</MenuItem>
                 <MenuItem value="lan_bridge">LAN bridge</MenuItem>
+                <MenuItem value="zkteco">ZKTeco TCP/IP</MenuItem>
               </Select>
             </FormControl>
+            {protocol === 'zkteco' && <>
+              <TextField label={t('deviceIp')} value={ip} onChange={(event) => setIp(event.target.value)} required />
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField type="number" label={t('devicePort')} value={port} onChange={(event) => setPort(Number(event.target.value))} inputProps={{ min: 1, max: 65535 }} required />
+                <TextField type="number" label={t('devicePollSeconds')} value={pollSeconds} onChange={(event) => setPollSeconds(Number(event.target.value))} inputProps={{ min: 60, max: 7200 }} required />
+              </Stack>
+            </>}
           </Stack>
         )}
       </DialogContent>

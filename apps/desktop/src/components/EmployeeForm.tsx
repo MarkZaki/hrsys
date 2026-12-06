@@ -26,6 +26,7 @@ interface Employee {
   rateAmount: number;
   rateUnit: string;
   rateCurrency?: string;
+  deviceUserId?: number | null;
   shiftStart?: string;
   shiftEnd?: string;
   vacationDays?: string[];
@@ -52,6 +53,7 @@ const EmployeeForm: React.FC<Props> = ({ employee, onClose, onSaved }) => {
   const [rateAmount, setRateAmount] = useState(String(employee?.rateAmount ?? 0));
   const [rateUnit, setRateUnit] = useState(employee?.rateUnit ?? 'week');
   const [rateCurrency, setRateCurrency] = useState(employee?.rateCurrency ?? 'EGP');
+  const [deviceUserId, setDeviceUserId] = useState(String(employee?.deviceUserId ?? ''));
   const [shiftStart, setShiftStart] = useState(employee?.shiftStart ?? '09:00');
   const [shiftEnd, setShiftEnd] = useState(employee?.shiftEnd ?? '17:00');
   const [vacationDays, setVacationDays] = useState<string[]>(employee?.vacationDays ?? []);
@@ -86,6 +88,7 @@ const EmployeeForm: React.FC<Props> = ({ employee, onClose, onSaved }) => {
         rateAmount: Number(rateAmount) || 0,
         rateUnit,
         rateCurrency,
+        ...(deviceUserId ? { deviceUserId: Number(deviceUserId) } : {}),
         shiftStart,
         shiftEnd,
         vacationDays,
@@ -155,6 +158,7 @@ const EmployeeForm: React.FC<Props> = ({ employee, onClose, onSaved }) => {
           </Stack>
           <TextField label={`${t('address')} (${t('optional')})`} value={address} onChange={(event) => setAddress(event.target.value)} />
           <Typography variant="subtitle2" fontWeight={750}>{t('employeeSchedule')}</Typography>
+          <TextField label={t('deviceUserId')} type="number" value={deviceUserId} onChange={(event) => setDeviceUserId(event.target.value)} helperText={t('deviceUserIdHelp')} inputProps={{ min: 1, step: 1 }} />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField fullWidth label={t('shiftStarts')} type="time" value={shiftStart} onChange={(event) => setShiftStart(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} required />
             <TextField fullWidth label={t('shiftEnds')} type="time" value={shiftEnd} onChange={(event) => setShiftEnd(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} required />

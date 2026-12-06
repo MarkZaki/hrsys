@@ -1,4 +1,5 @@
 import Fastify from 'fastify';
+import { reportRoutes } from './routes/reports';
 import swagger from '@fastify/swagger';
 import ws from '@fastify/websocket';
 import { iclockRoutes } from './routes/iclock';
@@ -15,6 +16,8 @@ import { ensureDefaultBranch } from './services/default-branch';
 import { backupRoutes } from './routes/backup';
 import { ruleRoutes } from './routes/rules';
 import { ensureRuleSettings } from './services/rules';
+import { attendanceRoutes } from './routes/attendance';
+import { ensureDeviceUserIds } from './services/device-identities';
 
 const server = Fastify({ logger: true, bodyLimit: 256 * 1024 * 1024 });
 server.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
@@ -23,6 +26,7 @@ const start = async () => {
   try {
     if (process.env.MULTI_BRANCH_ENABLED !== 'true') await ensureDefaultBranch();
     await ensureRuleSettings();
+    await ensureDeviceUserIds();
     await server.register(swagger, {
       openapi: { info: { title: 'HR System API', version: '0.1.0' } },
     });
@@ -35,6 +39,8 @@ const start = async () => {
     await server.register(userRoutes, { prefix: '/users' });
     await server.register(backupRoutes);
     await server.register(ruleRoutes);
+    await server.register(attendanceRoutes);
+    await server.register(reportRoutes);
     await dashboardRoutes(server);
     await payrollRoutes(server);
     await coverageRoutes(server);

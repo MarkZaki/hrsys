@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Chip, Stack, Typography } from '@mui/material';
+import { Button, Chip, Stack, Typography } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import ArchiveDialog from '../components/ArchiveDialog';
@@ -10,7 +10,7 @@ import RecordTable, { Column } from '../components/RecordTable';
 import RecordToolbar from '../components/RecordToolbar';
 import { multiBranchEnabled } from '../config';
 
-interface Device { id: string; serialNumber: string; model?: string; firmware?: string; protocol: string; status: string; lastSeenAt?: string; branch?: { id: string; name: string } }
+interface Device { id: string; serialNumber: string; model?: string; firmware?: string; protocol: string; status: string; lastSeenAt?: string; ip?: string | null; branch?: { id: string; name: string } }
 
 const DeviceList: React.FC = () => {
   const { t } = useTranslation();
@@ -20,6 +20,14 @@ const DeviceList: React.FC = () => {
   const [editing, setEditing] = useState<Device | null>(null);
   const [archiving, setArchiving] = useState<Device | null>(null);
   const [query, setQuery] = useState('');
+  const [syncingId, setSyncingId] = useState('');
+
+  const deviceAction = async (device: Device, action: 'test-connection' | 'sync' | 'sync-time') => {
+    setSyncingId(device.id);
+    try { const response = await api.post(`/devices/${device.id}/${action}`); toast.success(action === 'sync' ? t('deviceSyncResult', response.data) : t('deviceConnectionOk')); await fetchDevices(); }
+    catch { toast.error(action === 'sync' ? t('deviceSyncFailed') : t('deviceConnectionFailed')); }
+    finally { setSyncingId(''); }
+  };
 
   const fetchDevices = useCallback(async () => {
     setLoading(true);
@@ -51,6 +59,7 @@ const DeviceList: React.FC = () => {
     { key: 'serial', label: t('serialNumber'), render: (device) => <Stack><Typography fontWeight={700} sx={{ fontFamily: 'monospace' }}>{device.serialNumber}</Typography><Typography variant="caption" color="text.secondary">{device.model || t('model')}</Typography></Stack>, searchValue: (device) => `${device.serialNumber} ${device.model || ''} ${device.firmware || ''}` },
     ...(multiBranchEnabled ? [{ key: 'branch', label: t('branch'), render: (device: Device) => <Typography variant="body2">{device.branch?.name || t('noBranch')}</Typography>, searchValue: (device: Device) => device.branch?.name || '' }] : []),
     { key: 'protocol', label: t('protocol'), render: (device) => <Chip size="small" label={device.protocol.toUpperCase()} variant="outlined" />, searchValue: (device) => device.protocol },
+    { key: 'deviceNetworkActions', label: t('deviceActions'), render: (device) => device.protocol === 'zkteco' ? <Stack direction="row" spacing={0.5} flexWrap="wrap"><Button size="small" disabled={Boolean(syncingId)} onClick={() => void deviceAction(device, 'test-connection')}>{t('deviceTestConnection')}</Button><Button size="small" disabled={Boolean(syncingId)} onClick={() => void deviceAction(device, 'sync')}>{syncingId === device.id ? t('syncing') : t('deviceSyncNow')}</Button><Button size="small" disabled={Boolean(syncingId)} onClick={() => void deviceAction(device, 'sync-time')}>{t('deviceSyncTime')}</Button></Stack> : <Typography variant="caption" color="text.secondary">—</Typography> },
     { key: 'status', label: t('status'), render: (device) => {
       const online = device.status === 'online';
       return <Chip size="small" label={online ? t('online') : device.status === 'archived' ? t('archived') : t('offline')} color={online ? 'success' : 'default'} variant={online ? 'filled' : 'outlined'} />;

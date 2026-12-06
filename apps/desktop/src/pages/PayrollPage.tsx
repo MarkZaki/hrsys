@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Box, Card, CardContent, CircularProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, CircularProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
@@ -24,6 +24,9 @@ interface PayrollSummary {
   totalsByCurrency: Array<{ currency: string; amount: number }>;
   assumptions: { hoursPerWeek: number; workDaysPerWeek: number; weeksPerYear: number };
 }
+interface PeriodSnapshot { startsOn: string; endsOn: string; employeeCount: number; totalsByCurrency: Array<{ currency: string; amount: number }>; employees: Array<{ employeeId: string; employeeCode: string; fullName: string; currency: string; baseAmount: number; deductions: number; additions: number; netAmount: number; lines: Array<{ type: string; count: number; quantity: number; unit: string; rule: string; source: string; amount: number; dates: string[] }> }> }
+const formatDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const defaultStart = new Date(); defaultStart.setDate(defaultStart.getDate() - 6);
 
 const money = (amount: number, currency: string) => new Intl.NumberFormat(undefined, {
   style: 'currency', currency, maximumFractionDigits: 2,
@@ -33,6 +36,8 @@ const PayrollPage: React.FC = () => {
   const { t } = useTranslation();
   const [summary, setSummary] = useState<PayrollSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [periodStart, setPeriodStart] = useState(formatDate(defaultStart)); const [periodEnd, setPeriodEnd] = useState(formatDate(new Date()));
+  const [period, setPeriod] = useState<PeriodSnapshot | null>(null); const [periodId, setPeriodId] = useState(''); const [periodClosed, setPeriodClosed] = useState(false); const [periodBusy, setPeriodBusy] = useState(false);
 
   useEffect(() => {
     api.get<PayrollSummary>('/payroll/weekly')
@@ -41,9 +46,52 @@ const PayrollPage: React.FC = () => {
       .finally(() => setLoading(false));
   }, [t]);
 
+  useEffect(() => {
+    let active = true;
+    const loadPeriod = async () => {
+      try {
+        const { data: periods } = await api.get<Array<{ id: string; startsOn: string; endsOn: string; status: string; snapshot: PeriodSnapshot }>>('/payroll/periods');
+        const existing = periods.find((row) => row.startsOn.slice(0, 10) === periodStart && row.endsOn.slice(0, 10) === periodEnd);
+        if (active) { setPeriodId(existing?.id || ''); setPeriodClosed(existing?.status === 'closed'); }
+        if (existing?.status === 'closed' && existing.snapshot) { if (active) setPeriod(existing.snapshot); return; }
+        const { data } = await api.get<PeriodSnapshot>('/payroll/periods/preview', { params: { startsOn: periodStart, endsOn: periodEnd } });
+        if (active) setPeriod(data);
+      } catch { if (active) toast.error(t('payrollPeriodLoadError')); }
+    };
+    void loadPeriod(); return () => { active = false; };
+  }, [periodStart, periodEnd, t]);
+
+  const recalculate = async () => {
+    setPeriodBusy(true);
+    try { const { data } = await api.post('/payroll/periods/recalculate', { startsOn: periodStart, endsOn: periodEnd }); setPeriod(data.snapshot); setPeriodId(data.id); setPeriodClosed(false); toast.success(t('payrollPeriodSaved')); }
+    catch { toast.error(t('payrollPeriodSaveError')); }
+    finally { setPeriodBusy(false); }
+  };
+  const closePeriod = async () => {
+    if (!periodId) return;
+    setPeriodBusy(true);
+    try { await api.post(`/payroll/periods/${periodId}/close`); setPeriodClosed(true); toast.success(t('payrollPeriodClosed')); }
+    catch { toast.error(t('payrollPeriodSaveError')); }
+    finally { setPeriodBusy(false); }
+  };
+
   return (
     <>
       <PageHeader title={t('weeklyPayroll')} subtitle={t('weeklyPayrollSubtitle')} />
+      <Card sx={{ mb: 3, borderRadius: 3 }}><CardContent>
+        <Typography variant="h6" fontWeight={750} sx={{ mb: 1 }}>{t('payrollPeriodTitle')}</Typography>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
+          <TextField type="date" label={t('periodStart')} value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} InputLabelProps={{ shrink: true }} />
+          <TextField type="date" label={t('periodEnd')} value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} InputLabelProps={{ shrink: true }} />
+          <Button variant="contained" disabled={periodBusy || !period} onClick={() => void recalculate()}>{t('recalculatePeriod')}</Button>
+          <Button variant="outlined" disabled={periodBusy || !periodId || periodClosed} onClick={() => void closePeriod()}>{periodClosed ? t('periodClosed') : t('closePeriod')}</Button>
+          {period && <Typography alignSelf="center" color={periodClosed ? 'success.main' : 'text.secondary'}>{periodClosed ? t('periodClosed') : t('periodDraft')}</Typography>}
+        </Stack>
+        {period && <>
+          <Alert severity="info" sx={{ mb: 1 }}>{t('payrollBreakdownHelp')}</Alert>
+          <TableContainer sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}><Table size="small"><TableHead><TableRow><TableCell>{t('employees')}</TableCell><TableCell align="end">{t('payrollBase')}</TableCell><TableCell align="end">{t('reportDeductions')}</TableCell><TableCell align="end">{t('payrollAdditions')}</TableCell><TableCell align="end">{t('reportNetPay')}</TableCell><TableCell>{t('payrollBreakdown')}</TableCell></TableRow></TableHead><TableBody>{period.employees.map((employee) => <TableRow key={employee.employeeId}><TableCell>{employee.fullName}<br /><small>{employee.employeeCode}</small></TableCell><TableCell align="end">{money(employee.baseAmount, employee.currency)}</TableCell><TableCell align="end">{money(employee.deductions, employee.currency)}</TableCell><TableCell align="end">{money(employee.additions, employee.currency)}</TableCell><TableCell align="end"><b>{money(employee.netAmount, employee.currency)}</b></TableCell><TableCell>{employee.lines.map((line, index) => <Typography key={`${line.type}-${index}`} variant="caption" display="block">{line.type}: {line.count} · {line.quantity} {line.unit} · {money(line.amount, employee.currency)} ({line.source}: {line.rule})</Typography>)}</TableCell></TableRow>)}</TableBody></Table></TableContainer>
+        </>}
+      </CardContent></Card>
       {loading ? <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 240 }}><CircularProgress /></Box> : summary && <>
         <Stack direction="row" flexWrap="wrap" gap={2} sx={{ mb: 3 }}>
           {summary.totalsByCurrency.map(({ currency, amount }) => (

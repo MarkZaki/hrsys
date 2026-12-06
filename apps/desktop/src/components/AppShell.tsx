@@ -9,6 +9,8 @@ import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import PaidOutlined from '@mui/icons-material/PaidOutlined';
 import BackupOutlined from '@mui/icons-material/BackupOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
+import SummarizeOutlined from '@mui/icons-material/SummarizeOutlined';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
 import LightModeRounded from '@mui/icons-material/LightModeRounded';
@@ -56,6 +58,8 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
     ...(multiBranchEnabled ? [{ label: t('branches'), to: '/branches', icon: <ApartmentOutlined /> }] : []),
     { label: t('devices'), to: '/devices', icon: <DevicesOtherOutlined /> },
     { label: t('employees'), to: '/employees', icon: <Groups2Outlined /> },
+    { label: t('attendanceTitle'), to: '/attendance', icon: <FactCheckOutlined /> },
+    { label: t('reportsTitle'), to: '/reports', icon: <SummarizeOutlined /> },
     { label: t('payroll'), to: '/payroll', icon: <PaidOutlined /> },
     { label: t('ruleSettingsTitle'), to: '/rules', icon: <TuneOutlined /> },
     ...(role === 'admin' ? [{ label: t('backupRestore'), to: '/backup', icon: <BackupOutlined /> }] : []),

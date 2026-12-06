@@ -1,8 +1,12 @@
 import { FastifyInstance } from 'fastify';
 import prisma from '../prisma';
 import { ensureDefaultBranch } from '../services/default-branch';
+import { createZkClient, validAttendanceLog } from '../services/zk-device';
+import { readGlobalRules } from '../services/rules';
+import { isIP } from 'node:net';
 
 export async function deviceRoutes(app: FastifyInstance) {
+  let polling = false;
   // List devices
   app.get('/devices', async () => {
     return prisma.device.findMany({ include: { branch: true } });
@@ -24,7 +28,14 @@ export async function deviceRoutes(app: FastifyInstance) {
       model?: string;
       firmware?: string;
       protocol?: string;
+      ip?: string;
+      port?: number;
+      pollSeconds?: number;
+      commKey?: string;
     };
+    if (data.port !== undefined && (!Number.isInteger(data.port) || data.port < 1 || data.port > 65535)) return reply.code(400).send({ error: 'Device port must be between 1 and 65535.' });
+    if (data.pollSeconds !== undefined && (!Number.isInteger(data.pollSeconds) || data.pollSeconds < 60 || data.pollSeconds > 7200)) return reply.code(400).send({ error: 'Poll interval must be between 60 and 7200 seconds.' });
+    if (data.ip && isIP(data.ip) !== 4) return reply.code(400).send({ error: 'Device IP must be a valid IPv4 address.' });
     const branchId = process.env.MULTI_BRANCH_ENABLED === 'true' ? data.branchId : (await ensureDefaultBranch()).id;
     if (!branchId) return reply.code(400).send({ error: 'A branch is required.' });
     const device = await prisma.device.create({ data: { ...data, branchId } });
@@ -40,8 +51,15 @@ export async function deviceRoutes(app: FastifyInstance) {
       model: string;
       firmware: string;
       protocol: string;
+      ip: string | null;
+      port: number;
+      pollSeconds: number;
+      commKey: string | null;
       status: string;
     }>;
+    if (data.port !== undefined && (!Number.isInteger(data.port) || data.port < 1 || data.port > 65535)) return reply.code(400).send({ error: 'Device port must be between 1 and 65535.' });
+    if (data.pollSeconds !== undefined && (!Number.isInteger(data.pollSeconds) || data.pollSeconds < 60 || data.pollSeconds > 7200)) return reply.code(400).send({ error: 'Poll interval must be between 60 and 7200 seconds.' });
+    if (data.ip && isIP(data.ip) !== 4) return reply.code(400).send({ error: 'Device IP must be a valid IPv4 address.' });
     const updated = await prisma.device.update({ where: { id }, data });
     return updated;
   });
@@ -55,4 +73,121 @@ export async function deviceRoutes(app: FastifyInstance) {
     });
     return archived;
   });
+
+  app.post('/devices/:id/test-connection', async (req, reply) => {
+    const device = await prisma.device.findUnique({ where: { id: (req.params as { id: string }).id } });
+    if (!device) return reply.code(404).send({ error: 'Device not found.' });
+    const rules = await readGlobalRules();
+    const ip = device.ip || rules.checkInDeviceIp;
+    let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
+    try {
+      client = await createZkClient({ ip, port: device.port || 4370, timeout: 5000, commKey: Number(device.commKey || 0) });
+      await client.connect(); const info = await client.getInfo(); const deviceTime = await client.getTime();
+      await prisma.device.update({ where: { id: device.id }, data: { status: 'online', lastIp: ip, lastSeenAt: new Date() } });
+      return { connected: true, ip, port: device.port || 4370, info, deviceTime };
+    } catch (error) {
+      await prisma.device.update({ where: { id: device.id }, data: { status: 'offline' } }).catch(() => undefined);
+      return reply.code(502).send({ connected: false, ip, message: error instanceof Error ? error.message : 'Device connection failed.' });
+    } finally { await client?.disconnect().catch(() => undefined); }
+  });
+
+  app.post('/devices/:id/sync', async (req, reply) => {
+    const device = await prisma.device.findUnique({ where: { id: (req.params as { id: string }).id } });
+    if (!device) return reply.code(404).send({ error: 'Device not found.' });
+    const rules = await readGlobalRules(); const ip = device.ip || rules.checkInDeviceIp;
+    let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
+    try {
+      client = await createZkClient({ ip, port: device.port || 4370, timeout: 10000, commKey: Number(device.commKey || 0) });
+      await client.connect();
+      const deviceUsers = await client.getUsers(); let mappedUsers = 0;
+      for (const user of deviceUsers) {
+        const userId = String(user.userId); const employee = await prisma.employee.findUnique({ where: { deviceUserId: Number(userId) } });
+        await prisma.deviceUser.upsert({ where: { deviceId_userId: { deviceId: device.id, userId } }, update: { name: user.name, uid: user.uid }, create: { deviceId: device.id, userId, name: user.name, uid: user.uid } });
+        if (employee && /^\d+$/.test(userId)) {
+          const existingPin = await prisma.devicePin.findFirst({ where: { deviceId: device.id, pin: userId } });
+          if (existingPin) await prisma.devicePin.update({ where: { id: existingPin.id }, data: { employeeId: employee.id } });
+          else await prisma.devicePin.create({ data: { deviceId: device.id, pin: userId, employeeId: employee.id } });
+          mappedUsers++;
+        }
+      }
+      const attendance = await client.getAttendances(); let inserted = 0;
+      for (const record of attendance) {
+        const normalized = validAttendanceLog(record); if (!normalized) continue;
+        const result = await prisma.rawPunch.createMany({ data: [{ deviceId: device.id, pin: normalized.pin, punchedAt: normalized.punchedAt, statusRaw: record.punch == null ? null : String(record.punch), verifyRaw: record.status == null ? null : String(record.status), payloadRaw: JSON.stringify(record) }], skipDuplicates: true });
+        inserted += result.count;
+      }
+      const now = new Date();
+      await prisma.device.update({ where: { id: device.id }, data: { status: 'online', lastIp: ip, lastSeenAt: now, lastSyncAt: now } });
+      return { synced: true, users: deviceUsers.length, mappedUsers, punchesRead: attendance.length, punchesInserted: inserted, unmappedPunches: Math.max(0, attendance.length - mappedUsers) };
+    } catch (error) {
+      await prisma.device.update({ where: { id: device.id }, data: { status: 'offline' } }).catch(() => undefined);
+      return reply.code(502).send({ synced: false, ip, message: error instanceof Error ? error.message : 'Device sync failed.' });
+    } finally { await client?.disconnect().catch(() => undefined); }
+  });
+
+  app.post('/devices/:id/sync-time', async (req, reply) => {
+    const device = await prisma.device.findUnique({ where: { id: (req.params as { id: string }).id } });
+    if (!device) return reply.code(404).send({ error: 'Device not found.' });
+    let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
+    try { client = await createZkClient({ ip: device.ip || '192.168.1.201', port: device.port || 4370, timeout: 5000, commKey: Number(device.commKey || 0) }); await client.connect(); await client.setTime(new Date()); return { synced: true, deviceTime: await client.getTime() }; }
+    catch (error) { return reply.code(502).send({ error: error instanceof Error ? error.message : 'Device time sync failed.' }); }
+    finally { await client?.disconnect().catch(() => undefined); }
+  });
+
+  app.get('/devices/unmapped-punches', async () => {
+    const rows = await prisma.rawPunch.findMany({ include: { device: { select: { id: true, serialNumber: true, ip: true } } }, orderBy: { punchedAt: 'desc' }, take: 1000 });
+    const pins = await prisma.devicePin.findMany({ select: { deviceId: true, pin: true, employee: { select: { fullName: true, employeeCode: true } } } });
+    const mapped = new Map(pins.map((p) => [`${p.deviceId}:${p.pin}`, p.employee]));
+    return rows.filter((p) => !mapped.has(`${p.deviceId}:${p.pin}`)).map((p) => ({ ...p, deviceUser: null }));
+  });
+
+  app.get('/devices/:id/users', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (!await prisma.device.findUnique({ where: { id }, select: { id: true } })) return reply.code(404).send({ error: 'Device not found.' });
+    return prisma.deviceUser.findMany({ where: { deviceId: id }, orderBy: { userId: 'asc' } });
+  });
+
+  app.post('/devices/:id/import-attendance', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const device = await prisma.device.findUnique({ where: { id }, select: { id: true } });
+    if (!device) return reply.code(404).send({ error: 'Device not found.' });
+    const body = req.body as { rows?: Array<{ deviceUserId?: unknown; timestamp?: unknown; status?: unknown; verify?: unknown }> };
+    if (!Array.isArray(body?.rows) || body.rows.length > 100000) return reply.code(400).send({ error: 'Provide a CSV-parsed rows array with at most 100,000 rows.' });
+    const valid: Array<{ deviceId: string; pin: string; punchedAt: Date; statusRaw: string | null; verifyRaw: string | null; payloadRaw: string }> = [];
+    for (const row of body.rows) {
+      const normalized = validAttendanceLog({ deviceUserId: String(row.deviceUserId ?? ''), recordTime: new Date(String(row.timestamp ?? '')) });
+      if (normalized) valid.push({ deviceId: id, pin: normalized.pin, punchedAt: normalized.punchedAt, statusRaw: row.status == null ? null : String(row.status), verifyRaw: row.verify == null ? null : String(row.verify), payloadRaw: JSON.stringify(row) });
+    }
+    let imported = 0;
+    for (let i = 0; i < valid.length; i += 500) imported += (await prisma.rawPunch.createMany({ data: valid.slice(i, i + 500), skipDuplicates: true })).count;
+    return { received: body.rows.length, valid: valid.length, imported, duplicates: valid.length - imported };
+  });
+
+  const pollTimer = setInterval(async () => {
+    if (polling) return;
+    polling = true;
+    try {
+      const [devices, rules] = await Promise.all([prisma.device.findMany({ where: { protocol: 'zkteco', status: { not: 'archived' } } }), readGlobalRules()]);
+      for (const device of devices) {
+        const pollSeconds = Math.min(7200, Math.max(60, device.pollSeconds || 120));
+        if (!device.ip && !rules.checkInDeviceIp) continue;
+        if (device.lastSyncAt && Date.now() - device.lastSyncAt.getTime() < pollSeconds * 1000) continue;
+        let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
+        try {
+          client = await createZkClient({ ip: device.ip || rules.checkInDeviceIp, port: device.port || 4370, timeout: 5000, commKey: Number(device.commKey || 0) });
+          await client.connect(); const logs = await client.getAttendances();
+          for (const record of logs) {
+            const normalized = validAttendanceLog(record); if (!normalized) continue;
+            await prisma.rawPunch.createMany({ data: [{ deviceId: device.id, pin: normalized.pin, punchedAt: normalized.punchedAt, statusRaw: record.punch == null ? null : String(record.punch), verifyRaw: record.status == null ? null : String(record.status), payloadRaw: JSON.stringify(record) }], skipDuplicates: true });
+          }
+          const now = new Date(); await prisma.device.update({ where: { id: device.id }, data: { status: 'online', lastIp: device.ip || rules.checkInDeviceIp, lastSeenAt: now, lastSyncAt: now } });
+        } catch (error) {
+          await prisma.device.update({ where: { id: device.id }, data: { status: 'offline' } }).catch(() => undefined);
+          app.log.warn({ deviceId: device.id, err: error }, 'ZKTeco polling failed; retrying on next interval');
+        } finally { await client?.disconnect().catch(() => undefined); }
+      }
+    } catch (error) { app.log.error({ err: error }, 'ZKTeco polling loop failed'); }
+    finally { polling = false; }
+  }, 15_000);
+  pollTimer.unref();
 }
