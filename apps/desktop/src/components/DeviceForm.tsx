@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, MenuItem, Select, Stack, TextField } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
+import { multiBranchEnabled } from '../config';
 
 interface Device {
   id: string;
@@ -27,6 +28,7 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!multiBranchEnabled) return;
     api.get<BranchOption[]>('/branches').then((response) => setBranches(response.data)).catch(() => toast.error(t('loadFailed', { item: t('branches').toLowerCase() })));
   }, [t]);
 
@@ -34,7 +36,7 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
     event.preventDefault();
     setSaving(true);
     try {
-      const payload = { branchId, serialNumber: serialNumber.trim(), model: model.trim() || undefined, firmware: firmware.trim() || undefined, protocol };
+      const payload = { ...(multiBranchEnabled ? { branchId } : {}), serialNumber: serialNumber.trim(), model: model.trim() || undefined, firmware: firmware.trim() || undefined, protocol };
       if (device) await api.put(`/devices/${device.id}`, payload);
       else await api.post('/devices', payload);
       toast.success(t(device ? 'deviceUpdated' : 'deviceCreated'));
@@ -51,7 +53,7 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
     <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
       <DialogTitle sx={{ pb: 0.5 }}>{t(device ? 'editDevice' : 'createDevice')}</DialogTitle>
       <DialogContent sx={{ pt: '20px !important' }}>
-        {branches.length === 0 ? (
+        {multiBranchEnabled && branches.length === 0 ? (
           <Stack spacing={2}>
             <TextField label={t('branch')} value="" disabled />
             <Button component={Link} to="/branches" variant="outlined">{t('addBranch')}</Button>
@@ -59,12 +61,12 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
           </Stack>
         ) : (
           <Stack component="form" id="device-form" onSubmit={handleSubmit} spacing={2}>
-            <FormControl fullWidth size="small" required>
+            {multiBranchEnabled && <FormControl fullWidth size="small" required>
               <InputLabel>{t('branch')}</InputLabel>
               <Select value={branchId} label={t('branch')} onChange={(event) => setBranchId(event.target.value)}>
                 {branches.map((branch) => <MenuItem key={branch.id} value={branch.id}>{branch.name}</MenuItem>)}
               </Select>
-            </FormControl>
+            </FormControl>}
             <TextField label={t('serialNumber')} value={serialNumber} onChange={(event) => setSerialNumber(event.target.value)} required />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField label={`${t('model')} (${t('optional')})`} value={model} onChange={(event) => setModel(event.target.value)} />
@@ -82,7 +84,7 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <Button onClick={onClose} color="inherit">{t('cancel')}</Button>
-        {branches.length > 0 && <Button type="submit" form="device-form" variant="contained" disabled={saving}>{saving ? t('saving') : t('save')}</Button>}
+        {(!multiBranchEnabled || branches.length > 0) && <Button type="submit" form="device-form" variant="contained" disabled={saving}>{saving ? t('saving') : t('save')}</Button>}
       </DialogActions>
     </Dialog>
   );

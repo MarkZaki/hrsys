@@ -16,6 +16,7 @@ import api from '../apiWrapper';
 import BranchMap from '../components/BranchMap';
 import BranchCoverage from '../components/BranchCoverage';
 import PageHeader from '../components/PageHeader';
+import { multiBranchEnabled } from '../config';
 
 interface Branch {
   id: string; name: string; code: string; active: boolean; address?: string | null;
@@ -73,9 +74,8 @@ const DashboardPage: React.FC = () => {
     { label: t('totalEmployees'), value: workforce?.total ?? 0, detail: t('allEmployeeRecords'), icon: <Groups2Outlined />, tone: '#5271a8' },
     { label: t('activeEmployees'), value: workforce?.active ?? 0, detail: t('currentlyActive'), icon: <CheckCircleOutlineRounded />, tone: '#167563' },
     { label: t('newHiresThisMonth'), value: workforce?.hiresThisMonth ?? 0, detail: t('hiredThisMonth'), icon: <PersonAddAltRounded />, tone: '#b76a46' },
-    { label: t('activeBranches'), value: summary?.branches.active ?? 0, detail: `${summary?.branches.total ?? 0} ${t('totalBranches').toLowerCase()}`, icon: <ApartmentOutlined />, tone: '#7865a7' },
+    ...(multiBranchEnabled ? [{ label: t('activeBranches'), value: summary?.branches.active ?? 0, detail: `${summary?.branches.total ?? 0} ${t('totalBranches').toLowerCase()}`, icon: <ApartmentOutlined />, tone: '#7865a7' }] : []),
     { label: t('onlineDevices'), value: summary?.devices.online ?? 0, detail: `${summary?.devices.offline ?? 0} ${t('offline').toLowerCase()}`, icon: <DevicesOtherOutlined />, tone: '#258194' },
-    { label: t('unassignedEmployees'), value: workforce?.unassigned ?? 0, detail: t('withoutBranchAssignment'), icon: <PersonOffOutlined />, tone: '#b47935' },
   ];
 
   return (
@@ -89,7 +89,7 @@ const DashboardPage: React.FC = () => {
       </Grid>
 
       <Grid container spacing={1.75} alignItems="stretch">
-        <Grid size={{ xs: 12, lg: 7 }}>
+        {multiBranchEnabled && <Grid size={{ xs: 12, lg: 7 }}>
           <Card sx={{ height: '100%' }}>
             <CardContent sx={{ p: { xs: 1.75, sm: 2.5 } }}>
               <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1.5} sx={{ mb: 1.75 }}>
@@ -102,9 +102,9 @@ const DashboardPage: React.FC = () => {
               {loading ? <Box sx={{ height: 360, display: 'grid', placeItems: 'center' }}><CircularProgress /></Box> : <BranchMap branches={branchData} height={360} />}
             </CardContent>
           </Card>
-        </Grid>
+        </Grid>}
 
-        <Grid size={{ xs: 12, lg: 5 }}>
+        <Grid size={{ xs: 12, lg: multiBranchEnabled ? 5 : 12 }}>
           <Card sx={{ height: '100%' }}>
             <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
               <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1} sx={{ mb: 2.25 }}>
@@ -142,7 +142,7 @@ const DashboardPage: React.FC = () => {
         </Grid>
       </Grid>
 
-      <Card>
+      {multiBranchEnabled && <Card>
         <CardContent sx={{ p: { xs: 1.75, sm: 2.5 } }}>
           <Box sx={{ mb: 2 }}>
             <Typography variant="h6">{t('branchCoverage')}</Typography>
@@ -150,9 +150,9 @@ const DashboardPage: React.FC = () => {
           </Box>
           <BranchCoverage />
         </CardContent>
-      </Card>
+      </Card>}
 
-      <Grid container spacing={1.75}>
+      {multiBranchEnabled && <Grid container spacing={1.75}>
         <Grid size={{ xs: 12, lg: 8 }}>
           <Card>
             <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
@@ -203,7 +203,7 @@ const DashboardPage: React.FC = () => {
             </CardContent>
           </Card>
         </Grid>
-      </Grid>
+      </Grid>}
     </Stack>
   );
 };

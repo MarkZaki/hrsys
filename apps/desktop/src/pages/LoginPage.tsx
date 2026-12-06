@@ -11,6 +11,7 @@ import LightModeRounded from '@mui/icons-material/LightModeRounded';
 import { Alert, Box, Button, Card, FormControl, IconButton, InputAdornment, MenuItem, Select, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { Language, usePreferences } from '../context/PreferencesContext';
 import { useAuth } from '../context/AuthContext';
+import { multiBranchEnabled } from '../config';
 
 const LoginPage: React.FC = () => {
   const { t } = useTranslation();
@@ -51,9 +52,13 @@ const LoginPage: React.FC = () => {
             <Typography variant="h2" sx={{ mt: 2, fontSize: { lg: 46, xl: 56 }, lineHeight: 1.12, fontWeight: 750, letterSpacing: '-.045em' }}>{t('loginHeroTitle')}</Typography>
             <Typography variant="h6" sx={{ mt: 2.5, maxWidth: 510, lineHeight: 1.75, color: 'rgba(246,251,248,.74)', fontWeight: 400 }}>{t('loginHeroBody')}</Typography>
             <Stack direction="row" spacing={1} sx={{ mt: 5, flexWrap: 'wrap', gap: 1 }}>
-              {[<Groups2Outlined key="people" />, <ApartmentOutlined key="branches" />, <DevicesOtherOutlined key="devices" />].map((icon, index) => (
-                <Box key={index} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, borderRadius: 2, border: '1px solid rgba(255,255,255,.14)', bgcolor: 'rgba(255,255,255,.06)', color: '#e9f4ef' }}>
-                  {icon}<Typography variant="body2">{[t('employees'), t('branches'), t('devices')][index]}</Typography>
+              {[
+                { label: t('employees'), icon: <Groups2Outlined /> },
+                ...(multiBranchEnabled ? [{ label: t('branches'), icon: <ApartmentOutlined /> }] : []),
+                { label: t('devices'), icon: <DevicesOtherOutlined /> },
+              ].map(({ label, icon }) => (
+                <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, borderRadius: 2, border: '1px solid rgba(255,255,255,.14)', bgcolor: 'rgba(255,255,255,.06)', color: '#e9f4ef' }}>
+                  {icon}<Typography variant="body2">{label}</Typography>
                 </Box>
               ))}
             </Stack>

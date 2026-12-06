@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import prisma from '../prisma';
+import { ensureDefaultBranch } from '../services/default-branch';
 
 export async function employeeRoutes(app: FastifyInstance) {
   // List employees
@@ -43,9 +44,11 @@ export async function employeeRoutes(app: FastifyInstance) {
     const scheduleError = validateSchedule(data.shiftStart, data.shiftEnd, data.vacationDays);
     if (scheduleError) return reply.code(400).send({ error: scheduleError });
     const employeeCode = `EMP-${randomBytes(6).toString('hex').toUpperCase()}`;
+    const homeBranchId = process.env.MULTI_BRANCH_ENABLED === 'true' ? data.homeBranchId : (await ensureDefaultBranch()).id;
     const emp = await prisma.employee.create({
       data: {
         ...data,
+        homeBranchId,
         employeeCode,
         email: data.email?.trim().toLowerCase() || null,
         dateOfBirth: data.dateOfBirth ? new Date(data.dateOfBirth) : null,

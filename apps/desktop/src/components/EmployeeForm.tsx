@@ -6,6 +6,7 @@ import {
 } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
+import { multiBranchEnabled } from '../config';
 
 interface Employee {
   id: string;
@@ -59,6 +60,7 @@ const EmployeeForm: React.FC<Props> = ({ employee, onClose, onSaved }) => {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!multiBranchEnabled) return;
     api.get<BranchOption[]>('/branches')
       .then((response) => setBranches(response.data))
       .catch(() => toast.error(t('loadFailed', { item: t('branches').toLowerCase() })));
@@ -75,7 +77,7 @@ const EmployeeForm: React.FC<Props> = ({ employee, onClose, onSaved }) => {
         nationalId: nationalId.trim() || null,
         dateOfBirth: dateOfBirth ? new Date(`${dateOfBirth}T00:00:00.000Z`).toISOString() : null,
         hireDate: hireDate ? new Date(`${hireDate}T00:00:00.000Z`).toISOString() : undefined,
-        homeBranchId: homeBranchId || null,
+        ...(multiBranchEnabled ? { homeBranchId: homeBranchId || null } : {}),
         jobTitle: jobTitle.trim() || null,
         department: department.trim() || null,
         address: address.trim() || null,
@@ -119,13 +121,13 @@ const EmployeeForm: React.FC<Props> = ({ employee, onClose, onSaved }) => {
           </Stack>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField label={t('hireDate')} type="date" value={hireDate} onChange={(event) => setHireDate(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} required />
-            <FormControl fullWidth size="small">
+            {multiBranchEnabled && <FormControl fullWidth size="small">
               <InputLabel>{t('branch')}</InputLabel>
               <Select value={homeBranchId} label={t('branch')} onChange={(event) => setHomeBranchId(event.target.value)}>
                 <MenuItem value="">{t('noBranch')}</MenuItem>
                 {branches.filter((branch) => branch.active || branch.id === homeBranchId).map((branch) => <MenuItem key={branch.id} value={branch.id}>{branch.name}{!branch.active ? ` — ${t('inactive')}` : ''}</MenuItem>)}
               </Select>
-            </FormControl>
+            </FormControl>}
           </Stack>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField label={`${t('jobTitle')} (${t('optional')})`} value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} />

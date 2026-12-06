@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import prisma from '../prisma';
+import { ensureDefaultBranch } from '../services/default-branch';
 
 export async function deviceRoutes(app: FastifyInstance) {
   // List devices
@@ -18,13 +19,15 @@ export async function deviceRoutes(app: FastifyInstance) {
   // Create device
   app.post('/devices', async (req, reply) => {
     const data = req.body as {
-      branchId: string;
+      branchId?: string;
       serialNumber: string;
       model?: string;
       firmware?: string;
       protocol?: string;
     };
-    const device = await prisma.device.create({ data });
+    const branchId = process.env.MULTI_BRANCH_ENABLED === 'true' ? data.branchId : (await ensureDefaultBranch()).id;
+    if (!branchId) return reply.code(400).send({ error: 'A branch is required.' });
+    const device = await prisma.device.create({ data: { ...data, branchId } });
     return reply.code(201).send(device);
   });
 

@@ -11,11 +11,13 @@ import { dashboardRoutes } from './routes/dashboard';
 import { payrollRoutes } from './routes/payroll';
 import { coverageRoutes } from './routes/coverage';
 import prisma from './prisma';
+import { ensureDefaultBranch } from './services/default-branch';
 
 const server = Fastify({ logger: true });
 
 const start = async () => {
   try {
+    if (process.env.MULTI_BRANCH_ENABLED !== 'true') await ensureDefaultBranch();
     await server.register(swagger, {
       openapi: { info: { title: 'HR System API', version: '0.1.0' } },
     });

@@ -1,0 +1,12 @@
+# Manual checks for project owner
+
+The real terminal and a second Windows PC are not available in this workspace. Check these before relying on a production rollout.
+
+- [ ] **ZKTeco hardware:** on the Eco terminal, record exact model, serial, firmware, Comm Key, and whether ADMS/Cloud Server is enabled. Configure IP `192.168.1.201` (or the current static IP), verify port 4370 from the host PC, run Test Connection, sync users/time/logs, punch in/out, and confirm deduplication and mapping for a real employee. Confirm night shift and device clock behavior.
+- [ ] **Windows installer:** install the generated NSIS package on a clean Windows PC with no Node/Python installed; start Host mode, verify local data location and backup/restore, then uninstall/reinstall without losing the database.
+- [ ] **LAN sharing:** on the host PC allow the configured HTTP port through Windows Defender Firewall on the Private network only. From a second PC, connect in Client mode to `http://<host-LAN-IP>:<port>`, sign in, create/update an employee on one PC, and verify it appears on the other. Repeat simultaneous edits and confirm graceful conflict/error handling.
+- [ ] **Fully offline:** disconnect the host and clients from the internet while keeping LAN enabled. Exercise login, dashboard, employees, devices, attendance, rules, payroll and exports. Confirm no external DNS/HTTP requests, missing fonts/assets, or remote map tiles. Then disconnect LAN too and document which client capabilities are unavailable.
+- [ ] **Arabic PDF:** generate employee and combined PDFs with Arabic names/text, extract text, render pages to images, and visually confirm Arabic shaping, RTL order, numerals, header/footer and page numbering.
+- [ ] **Ambiguous rule meanings:** confirm that monthly factor `1.5` multiplies `monthly × 12/52` to get weekly base pay, and that the extra cutoff is additional grace before a full-minute deduction. Confirm six working days/week, eight hours/day and Sunday week start. Update the configurable rules before closing payroll if these assumptions are wrong.
+- [ ] Confirm the company's recurring weekly vacation-day convention for overnight shifts: interim behavior ties leave to the shift's start day, so a Friday-start night shift can finish after midnight even when Saturday is an off day.
+- [ ] **Backups:** inspect the host backup folder, run a manual backup, restore to a disposable copy/environment, and verify expected employee/punch counts before production data is entered.

@@ -8,6 +8,7 @@ import DeviceForm from '../components/DeviceForm';
 import PageHeader from '../components/PageHeader';
 import RecordTable, { Column } from '../components/RecordTable';
 import RecordToolbar from '../components/RecordToolbar';
+import { multiBranchEnabled } from '../config';
 
 interface Device { id: string; serialNumber: string; model?: string; firmware?: string; protocol: string; status: string; lastSeenAt?: string; branch?: { id: string; name: string } }
 
@@ -48,7 +49,7 @@ const DeviceList: React.FC = () => {
 
   const columns = useMemo<Column<Device>[]>(() => [
     { key: 'serial', label: t('serialNumber'), render: (device) => <Stack><Typography fontWeight={700} sx={{ fontFamily: 'monospace' }}>{device.serialNumber}</Typography><Typography variant="caption" color="text.secondary">{device.model || t('model')}</Typography></Stack>, searchValue: (device) => `${device.serialNumber} ${device.model || ''} ${device.firmware || ''}` },
-    { key: 'branch', label: t('branch'), render: (device) => <Typography variant="body2">{device.branch?.name || t('noBranch')}</Typography>, searchValue: (device) => device.branch?.name || '' },
+    ...(multiBranchEnabled ? [{ key: 'branch', label: t('branch'), render: (device: Device) => <Typography variant="body2">{device.branch?.name || t('noBranch')}</Typography>, searchValue: (device: Device) => device.branch?.name || '' }] : []),
     { key: 'protocol', label: t('protocol'), render: (device) => <Chip size="small" label={device.protocol.toUpperCase()} variant="outlined" />, searchValue: (device) => device.protocol },
     { key: 'status', label: t('status'), render: (device) => {
       const online = device.status === 'online';

@@ -35,6 +35,7 @@ import {
 } from '@mui/material';
 import { useAuth } from '../context/AuthContext';
 import { Language, usePreferences } from '../context/PreferencesContext';
+import { multiBranchEnabled } from '../config';
 
 const drawerWidth = 256;
 
@@ -50,7 +51,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
 
   const navItems = [
     { label: t('overview'), to: '/dashboard', icon: <DashboardOutlined /> },
-    { label: t('branches'), to: '/branches', icon: <ApartmentOutlined /> },
+    ...(multiBranchEnabled ? [{ label: t('branches'), to: '/branches', icon: <ApartmentOutlined /> }] : []),
     { label: t('devices'), to: '/devices', icon: <DevicesOtherOutlined /> },
     { label: t('employees'), to: '/employees', icon: <Groups2Outlined /> },
     { label: t('payroll'), to: '/payroll', icon: <PaidOutlined /> },

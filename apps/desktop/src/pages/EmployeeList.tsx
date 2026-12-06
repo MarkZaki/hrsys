@@ -8,6 +8,7 @@ import EmployeeForm from '../components/EmployeeForm';
 import PageHeader from '../components/PageHeader';
 import RecordTable, { Column } from '../components/RecordTable';
 import RecordToolbar from '../components/RecordToolbar';
+import { multiBranchEnabled } from '../config';
 
 interface Employee {
   id: string;
@@ -79,7 +80,7 @@ const EmployeeList: React.FC = () => {
   const columns = useMemo<Column<Employee>[]>(() => [
     { key: 'employee', label: t('employees'), render: (employee) => <Stack spacing={0.25}><Typography fontWeight={700}>{employee.fullName}</Typography><Typography variant="caption" color="text.secondary">{employee.employeeCode}{employee.email ? ` · ${employee.email}` : employee.phone ? ` · ${employee.phone}` : ''}</Typography></Stack>, searchValue: (employee) => `${employee.fullName} ${employee.employeeCode} ${employee.email || ''} ${employee.phone || ''}` },
     { key: 'job', label: t('jobTitle'), render: (employee) => <Stack spacing={0.25}><Typography variant="body2">{employee.jobTitle || '—'}</Typography><Typography variant="caption" color="text.secondary">{employee.department || ''}</Typography></Stack>, searchValue: (employee) => `${employee.jobTitle || ''} ${employee.department || ''}` },
-    { key: 'branch', label: t('branch'), render: (employee) => <Typography variant="body2">{employee.branch?.name || t('noBranch')}</Typography>, searchValue: (employee) => employee.branch?.name || '' },
+    ...(multiBranchEnabled ? [{ key: 'branch', label: t('branch'), render: (employee: Employee) => <Typography variant="body2">{employee.branch?.name || t('noBranch')}</Typography>, searchValue: (employee: Employee) => employee.branch?.name || '' }] : []),
     { key: 'rate', label: t('rateAmount'), render: (employee) => <Typography variant="body2" fontWeight={650}>{new Intl.NumberFormat(undefined, { style: 'currency', currency: employee.rateCurrency || 'EGP', maximumFractionDigits: 2 }).format(employee.rateAmount)} <Typography component="span" variant="caption" color="text.secondary">/{t(employee.rateUnit === 'week' ? 'weekly' : employee.rateUnit === 'hour' ? 'hourly' : employee.rateUnit === 'day' ? 'daily' : 'monthly').toLowerCase()}</Typography></Typography> },
     { key: 'status', label: t('status'), render: (employee) => <Stack direction="row" spacing={0.5} alignItems="center"><Chip size="small" label={statusLabel(employee.status)} color={employee.status === 'active' ? 'success' : employee.status === 'on_leave' ? 'warning' : 'default'} variant="outlined" /><FormControlLabel sx={{ m: 0, ml: 0.5 }} control={<Switch size="small" checked={employee.status === 'active'} onChange={() => { void handleStatusToggle(employee); }} slotProps={{ input: { 'aria-label': t(employee.status === 'active' ? 'deactivateEmployee' : 'activateEmployee') } }} />} label="" /></Stack> },
   ], [handleStatusToggle, statusLabel, t]);

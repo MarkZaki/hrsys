@@ -4,6 +4,7 @@ import { Alert, Box, Card, CardContent, CircularProgress, Stack, Table, TableBod
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
+import { multiBranchEnabled } from '../config';
 
 interface PayrollRow {
   id: string;
@@ -60,7 +61,7 @@ const PayrollPage: React.FC = () => {
         <TableContainer component={Card} sx={{ borderRadius: 3 }}>
           <Table size="small">
             <TableHead><TableRow>
-              <TableCell>{t('employees')}</TableCell><TableCell>{t('department')}</TableCell><TableCell>{t('branch')}</TableCell>
+              <TableCell>{t('employees')}</TableCell><TableCell>{t('department')}</TableCell>{multiBranchEnabled && <TableCell>{t('branch')}</TableCell>}
               <TableCell align="end">{t('rateAmount')}</TableCell><TableCell align="end">{t('weeklyEquivalent')}</TableCell>
             </TableRow></TableHead>
             <TableBody>
@@ -68,12 +69,12 @@ const PayrollPage: React.FC = () => {
                 <TableRow key={employee.id} hover>
                   <TableCell><Stack spacing={0.2}><Typography variant="body2" fontWeight={650}>{employee.fullName}</Typography><Typography variant="caption" color="text.secondary">{employee.employeeCode}</Typography></Stack></TableCell>
                   <TableCell>{employee.department || employee.jobTitle || '—'}</TableCell>
-                  <TableCell>{employee.branch || t('noBranch')}</TableCell>
+                  {multiBranchEnabled && <TableCell>{employee.branch || t('noBranch')}</TableCell>}
                   <TableCell align="end" sx={{ whiteSpace: 'nowrap' }}>{money(employee.rateAmount, employee.rateCurrency)} / {t(employee.rateUnit === 'week' ? 'weekly' : employee.rateUnit === 'hour' ? 'hourly' : employee.rateUnit === 'day' ? 'daily' : 'monthly').toLowerCase()}</TableCell>
                   <TableCell align="end" sx={{ whiteSpace: 'nowrap', fontWeight: 700 }}>{money(employee.weeklyAmount, employee.rateCurrency)} / {t('weekly').toLowerCase()}</TableCell>
                 </TableRow>
               ))}
-              {summary.employees.length === 0 && <TableRow><TableCell colSpan={5} align="center" sx={{ py: 5, color: 'text.secondary' }}>{t('noPayroll')}</TableCell></TableRow>}
+              {summary.employees.length === 0 && <TableRow><TableCell colSpan={multiBranchEnabled ? 5 : 4} align="center" sx={{ py: 5, color: 'text.secondary' }}>{t('noPayroll')}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </TableContainer>
