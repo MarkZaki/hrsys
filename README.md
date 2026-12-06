@@ -1,24 +1,42 @@
-# HR System
+﻿# HR System
 
-Monorepo for the HR, attendance, and payroll system. It contains a Fastify/Prisma API and a React/Vite web UI.
+Monorepo for an Arabic/English/French HR and attendance workspace. It contains a Fastify/Prisma API, PostgreSQL data store, React/Vite UI, Mailpit development inbox, and Docker-based host/client workflow.
 
-## Getting started
+## Start the system
 
-Install Node.js 22 LTS, Python 3.10+, and Docker Desktop with Compose. Then, from the repository root, run:
+Install Docker Desktop with Compose and Python 3.10+. No host Node.js or npm installation is needed. From PowerShell at the repository root:
 
 ```powershell
 py scripts/dev.py
 ```
 
-The launcher installs missing npm packages, starts PostgreSQL and Mailpit in Docker, syncs the development schema, seeds an admin account if needed, and starts the API and web app locally. It prints the app links when ready. The first npm install needs internet access.
+The launcher builds and starts the database, API, web UI, Mailpit and scheduled backup containers. It safely syncs the Prisma schema, creates the initial admin only if missing, waits for API and web health, then prints the localhost and LAN links. On the host PC, open the frontend link. On other PCs on the same LAN, choose **Client (connect to host IP)** on the login screen and enter the host's LAN address, or open the printed LAN frontend link directly. All clients use the same API and PostgreSQL database.
 
-The API and web app run on the host because Docker Desktop on some machines can fail while exporting custom images with a missing containerd snapshot. PostgreSQL and Mailpit use their official Docker images and run as containers.
+If this is a first run, the generated admin login is saved to `.dev/admin-credentials.txt`. Existing admin passwords are never changed by startup. The initial account is `hradmin` unless `SEED_ADMIN_USERNAME` was configured.
 
-See [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) for setup details, credentials, and troubleshooting.
+See [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) for LAN/firewall setup, backup and restore commands, and troubleshooting.
+
+## Developer services
+
+| Service | Host URL |
+| --- | --- |
+| Web UI | `http://localhost:5173/` |
+| API | `http://localhost:3000/` |
+| API health | `http://localhost:3000/health` |
+| Mailpit inbox | `http://localhost:8025/` |
+
+## Configuration and data
+
+- Copy `.env.example` to `.env` for custom ports, credentials and mail settings. The launcher also generates private runtime values under the ignored `.dev` folder when needed.
+- PostgreSQL data lives in the named Docker volume. Normal Ctrl+C stops services while preserving the volume.
+- Automatic backups are written to `.dev/backups` daily (retention is configurable). Admins can download/restore from the UI. CLI commands: `py scripts/backup.py backup` and `py scripts/backup.py restore <file>`.
+- To add demo data without replacing existing records, run `py scripts/seed_demo.py` while the app's database is available.
+- Set both `MULTI_BRANCH_ENABLED=true` and `VITE_MULTI_BRANCH_ENABLED=true` to restore branch management UI. The default deployment hides it and assigns new employees/devices to the implicit Main Office branch.
 
 ## Repository layout
 
-- `apps/api` — Fastify API, Prisma schema, and admin seed script.
-- `apps/desktop` — React/Vite web UI and Electron shell.
-- `deploy` — PostgreSQL and Mailpit Compose services.
-- `scripts/dev.py` — one-command development launcher.
+- `apps/api` — Fastify API, Prisma schema, seed scripts and Docker image.
+- `apps/desktop` — React/Vite UI, Electron shell and Docker image.
+- `deploy` — Compose services for PostgreSQL, API, web, Mailpit and scheduled backups.
+- `scripts/dev.py` — one-command Docker startup and health checks.
+- `scripts/backup.py` — manual database backup and restore.

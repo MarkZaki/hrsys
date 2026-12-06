@@ -23,6 +23,8 @@ const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [connectionMode, setConnectionMode] = useState<'host' | 'client'>(['localhost', '127.0.0.1'].includes(window.location.hostname) ? 'host' : 'client');
+  const [hostAddress, setHostAddress] = useState(window.location.hostname);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -35,6 +37,15 @@ const LoginPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const connectToHost = () => {
+    const host = hostAddress.trim().replace(/^https?:\/\//, '').split('/')[0].split(':')[0];
+    if (!host) return;
+    const target = new URL(window.location.href);
+    target.hostname = host;
+    target.port = window.location.port || '5173';
+    window.location.assign(target.toString());
   };
 
   return (
@@ -93,6 +104,19 @@ const LoginPage: React.FC = () => {
           <Typography variant="overline" color="primary.main" fontWeight={700} letterSpacing=".12em">{t('secureWorkspace')}</Typography>
           <Typography variant="h4" sx={{ mt: 1, fontSize: { xs: 32, sm: 38 } }}>{t('welcome')}</Typography>
           <Typography color="text.secondary" sx={{ mt: 1, mb: 3.5, lineHeight: 1.7 }}>{t('signInHint')}</Typography>
+
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} alignItems={{ xs: 'stretch', sm: 'center' }} sx={{ mb: 2 }}>
+            <FormControl size="small" sx={{ minWidth: 190 }}>
+              <Select value={connectionMode} onChange={(event) => setConnectionMode(event.target.value as 'host' | 'client')} inputProps={{ 'aria-label': t('connectionMode') }}>
+                <MenuItem value="host">{t('hostMode')}</MenuItem>
+                <MenuItem value="client">{t('clientMode')}</MenuItem>
+              </Select>
+            </FormControl>
+            {connectionMode === 'client' ? <>
+              <TextField size="small" label={t('hostIp')} value={hostAddress} onChange={(event) => setHostAddress(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); connectToHost(); } }} />
+              <Button variant="outlined" onClick={connectToHost}>{t('connectToHost')}</Button>
+            </> : <Typography variant="caption" color="text.secondary">{t('hostShareHint', { url: window.location.host })}</Typography>}
+          </Stack>
 
           <Card sx={{ p: { xs: 2.2, sm: 3.5 }, borderRadius: 4 }}>
             <Stack component="form" onSubmit={handleSubmit} spacing={2.2}>

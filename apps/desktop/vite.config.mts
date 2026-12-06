@@ -16,8 +16,10 @@ export default defineConfig({
     },
   },
   server: {
+    host: '0.0.0.0',
     port: 5173,
     strictPort: true,
+    allowedHosts: true,
     proxy: {
       // Keep API traffic under /api so reloads on routes such as /branches
       // fall through to the SPA instead of being sent to Fastify.

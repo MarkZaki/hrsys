@@ -23,6 +23,13 @@ textarea {
   box-sizing: border-box;
 }
 
+/* Leaflet canvases stay useful as a coordinate grid when the host has no internet. */
+.leaflet-container {
+  background-color: #edf2f0;
+  background-image: linear-gradient(rgb(73 115 102 / 9%) 1px, transparent 1px), linear-gradient(90deg, rgb(73 115 102 / 9%) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
 .branch-map-marker {
   background: transparent;
   border: 0;

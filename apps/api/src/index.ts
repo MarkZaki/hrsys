@@ -12,8 +12,10 @@ import { payrollRoutes } from './routes/payroll';
 import { coverageRoutes } from './routes/coverage';
 import prisma from './prisma';
 import { ensureDefaultBranch } from './services/default-branch';
+import { backupRoutes } from './routes/backup';
 
-const server = Fastify({ logger: true });
+const server = Fastify({ logger: true, bodyLimit: 256 * 1024 * 1024 });
+server.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
 
 const start = async () => {
   try {
@@ -28,6 +30,7 @@ const start = async () => {
     // Register auth first so its hook protects the remaining API routes.
     await authRoutes(server);
     await server.register(userRoutes, { prefix: '/users' });
+    await server.register(backupRoutes);
     await dashboardRoutes(server);
     await payrollRoutes(server);
     await coverageRoutes(server);

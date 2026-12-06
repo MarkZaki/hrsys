@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import { MapContainer, Marker, Popup, useMap } from 'react-leaflet';
 import { useTranslation } from 'react-i18next';
 import { Box, Chip, Stack, Typography } from '@mui/material';
 
@@ -71,10 +71,6 @@ const BranchMap: React.FC<Props> = ({ branches, height = 360, interactive = true
         zoomControl={interactive}
         style={{ height, width: '100%', background: '#e7eeec' }}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
         <FitMarkers branches={located} />
         {located.map((branch) => (
           <Marker key={branch.id} position={[branch.latitude!, branch.longitude!]} icon={markerIcon}>

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
@@ -38,10 +38,6 @@ const BranchLocationPicker: React.FC<Props> = ({ latitude, longitude, onChange }
           scrollWheelZoom
           style={{ height: 240, width: '100%', background: '#e7eeec' }}
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
           <ClickToChoose onChange={onChange} />
           <MoveToSelection latitude={latitude} longitude={longitude} />
           {latitude != null && longitude != null && <Marker position={[latitude, longitude]} icon={pickerIcon} />}
