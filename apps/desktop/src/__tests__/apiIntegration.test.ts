@@ -16,4 +16,10 @@ describe('desktop API connection', () => {
       response: { status: 401 },
     });
   });
+
+  it('requires authentication for attendance and payroll rules', async () => {
+    await expect(axios.get(`${API_BASE}/rules`)).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+  });
 });

@@ -1,6 +1,6 @@
 generator client {
   provider = "prisma-client-js"
-  output   = "../src/generated-next"
+  output   = "../src/generated-client"
 }
 
 datasource db {
@@ -63,6 +63,7 @@ model Employee {
 
   branch   Branch? @relation(fields: [homeBranchId], references: [id])
   devicePins DevicePin[]
+  ruleOverride EmployeeRuleOverride?
 }
 
 model DevicePin {
@@ -128,4 +129,32 @@ model RawPunch {
 
   device Device @relation(fields: [deviceId], references: [id])
   @@unique([deviceId, pin, punchedAt])
+}
+
+model RuleSettings {
+  id        String   @id @default("global")
+  values    Json     @default("{}")
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
+model EmployeeRuleOverride {
+  employeeId String   @id
+  values     Json     @default("{}")
+  updatedAt  DateTime @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+model RuleChange {
+  id          String   @id @default(uuid())
+  scope       String
+  employeeId  String?
+  field       String
+  oldValue    String?
+  newValue    String?
+  changedById String?
+  changedAt   DateTime @default(now())
+
+  @@index([scope, employeeId, changedAt])
 }

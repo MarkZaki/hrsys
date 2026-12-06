@@ -1,5 +1,6 @@
 node_modules
 src/generated
 src/generated-next
+src/generated-client
 dist
 .env

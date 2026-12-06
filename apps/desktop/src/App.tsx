@@ -14,6 +14,7 @@ import SetPasswordPage from './pages/SetPasswordPage';
 import UsersPage from './pages/UsersPage';
 import PayrollPage from './pages/PayrollPage';
 import BackupPage from './pages/BackupPage';
+import RulesPage from './pages/RulesPage';
 import { Box, CircularProgress } from '@mui/material';
 import { multiBranchEnabled } from './config';
 
@@ -43,6 +44,7 @@ const App: React.FC = () => {
         <Route path="/devices" element={<DeviceList />} />
         <Route path="/employees" element={<EmployeeList />} />
         <Route path="/payroll" element={<PayrollPage />} />
+        <Route path="/rules" element={<RulesPage />} />
         <Route path="/backup" element={role === 'admin' ? <BackupPage /> : <Navigate to="/dashboard" replace />} />
         <Route path="/users" element={role === 'admin' ? <UsersPage /> : <Navigate to="/dashboard" replace />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

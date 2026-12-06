@@ -4,6 +4,7 @@ __pycache__/
 *.py[cod]
 apps/api/src/generated/
 apps/api/src/generated-next/
+apps/api/src/generated-client/
 dist/
 .dev/
 .env

@@ -10,3 +10,5 @@ The real terminal and a second Windows PC are not available in this workspace. C
 - [ ] **Ambiguous rule meanings:** confirm that monthly factor `1.5` multiplies `monthly × 12/52` to get weekly base pay, and that the extra cutoff is additional grace before a full-minute deduction. Confirm six working days/week, eight hours/day and Sunday week start. Update the configurable rules before closing payroll if these assumptions are wrong.
 - [ ] Confirm the company's recurring weekly vacation-day convention for overnight shifts: interim behavior ties leave to the shift's start day, so a Friday-start night shift can finish after midnight even when Saturday is an off day.
 - [ ] **Backups:** inspect the host backup folder, run a manual backup, restore to a disposable copy/environment, and verify expected employee/punch counts before production data is entered.
+
+- [ ] **Rules settings:** in Arabic, English and French, edit a global rule, set and clear an employee override, check the effective inherited value, and confirm history shows who/when/old/new. Confirm rule changes do not alter a closed payroll period.

@@ -1,5 +1,5 @@
 import { FastifyInstance } from 'fastify';
-import { Prisma } from '../generated-next';
+import { Prisma } from '../generated-client';
 import prisma from '../prisma';
 import { createAndSendUserAction } from '../services/user-actions';
 

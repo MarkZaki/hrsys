@@ -8,6 +8,7 @@ import Groups2Outlined from '@mui/icons-material/Groups2Outlined';
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import PaidOutlined from '@mui/icons-material/PaidOutlined';
 import BackupOutlined from '@mui/icons-material/BackupOutlined';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
 import LightModeRounded from '@mui/icons-material/LightModeRounded';
@@ -56,6 +57,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
     { label: t('devices'), to: '/devices', icon: <DevicesOtherOutlined /> },
     { label: t('employees'), to: '/employees', icon: <Groups2Outlined /> },
     { label: t('payroll'), to: '/payroll', icon: <PaidOutlined /> },
+    { label: t('ruleSettingsTitle'), to: '/rules', icon: <TuneOutlined /> },
     ...(role === 'admin' ? [{ label: t('backupRestore'), to: '/backup', icon: <BackupOutlined /> }] : []),
     ...(role === 'admin' ? [{ label: t('userManagement'), to: '/users', icon: <ManageAccountsOutlined /> }] : []),
   ];

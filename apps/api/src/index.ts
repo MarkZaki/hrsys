@@ -13,6 +13,8 @@ import { coverageRoutes } from './routes/coverage';
 import prisma from './prisma';
 import { ensureDefaultBranch } from './services/default-branch';
 import { backupRoutes } from './routes/backup';
+import { ruleRoutes } from './routes/rules';
+import { ensureRuleSettings } from './services/rules';
 
 const server = Fastify({ logger: true, bodyLimit: 256 * 1024 * 1024 });
 server.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
@@ -20,6 +22,7 @@ server.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (
 const start = async () => {
   try {
     if (process.env.MULTI_BRANCH_ENABLED !== 'true') await ensureDefaultBranch();
+    await ensureRuleSettings();
     await server.register(swagger, {
       openapi: { info: { title: 'HR System API', version: '0.1.0' } },
     });
@@ -31,6 +34,7 @@ const start = async () => {
     await authRoutes(server);
     await server.register(userRoutes, { prefix: '/users' });
     await server.register(backupRoutes);
+    await server.register(ruleRoutes);
     await dashboardRoutes(server);
     await payrollRoutes(server);
     await coverageRoutes(server);

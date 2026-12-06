@@ -11,5 +11,5 @@
     "rootDir": "src"
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/generated/**", "src/generated-next/**"]
+  "exclude": ["src/generated/**", "src/generated-next/**", "src/generated-client/**"]
 }
