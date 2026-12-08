@@ -35,6 +35,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   const navigate = useNavigate();
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const isCompact = useMediaQuery(theme.breakpoints.between('md', 'lg'));
   const [mobileOpen, setMobileOpen] = useState(false);
   const [deviceCounts, setDeviceCounts] = useState({ total: 0, online: 0 });
   useEffect(() => {
@@ -74,7 +75,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
     <Box className="tickin-sidebar" dir={direction} sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: 1.5, py: 2, borderInlineEnd: 1 }}>
       <Stack direction="row" spacing={1.4} alignItems="center" sx={{ px: 1.25, pb: 3 }}>
         <Box className="tickin-brand-mark" sx={{ width: 38, height: 38, borderRadius: '12px', display: 'grid', placeItems: 'center' }}><CheckRounded /></Box>
-        <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ minWidth: 0, display: isCompact ? 'none' : 'block' }}>
           <Typography sx={{ fontSize: 17, fontWeight: 750, lineHeight: 1.15 }}>{t('appName')}</Typography>
           <Typography variant="caption" color="text.secondary" noWrap>{t('workspace')}</Typography>
         </Box>
@@ -82,28 +83,23 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
       <List disablePadding sx={{ display: 'grid', gap: .5 }}>
         {navItems.map((item) => {
           const selected = location.pathname === item.to || (item.to === '/dashboard' && location.pathname === '/');
-          return <ListItemButton key={item.to} className="tickin-nav-item" component={Link} to={item.to} selected={selected} aria-current={selected ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ px: 1.25 }}>
-            <ListItemIcon sx={{ minWidth: 38, color: 'inherit' }}>{item.icon}</ListItemIcon><ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 13, fontWeight: selected ? 700 : 550 }} />
-          </ListItemButton>;
+          return <Tooltip key={item.to} title={isCompact ? item.label : ''} placement={direction === 'rtl' ? 'left' : 'right'}><ListItemButton className={`tickin-nav-item${isCompact ? ' tickin-sidebar-item' : ''}`} component={Link} to={item.to} selected={selected} aria-current={selected ? 'page' : undefined} aria-label={item.label} onClick={() => setMobileOpen(false)} sx={{ px: isCompact ? 1 : 1.25 }}>
+            <ListItemIcon sx={{ minWidth: isCompact ? 0 : 38, color: 'inherit' }}>{item.icon}</ListItemIcon>{!isCompact && <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 13, fontWeight: selected ? 700 : 550 }} />}
+          </ListItemButton></Tooltip>;
         })}
       </List>
       <Box sx={{ flex: 1 }} />
       <Divider sx={{ mb: 1.5 }} />
       <ListItemButton component={Link} to="/devices" className="tickin-status-link" sx={{ px: 1.25, py: 1 }} aria-label={t('deviceLiveStatus')}>
         <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: deviceCounts.online === deviceCounts.total && deviceCounts.total > 0 ? 'success.main' : 'warning.main', mr: 1.25, flexShrink: 0 }} />
-        <Box sx={{ minWidth: 0 }}><Typography variant="caption" display="block" fontWeight={650}>{deviceCounts.online === deviceCounts.total && deviceCounts.total > 0 ? t('deviceLiveSync') : t('deviceSyncAttention')}</Typography><Typography variant="caption" color="text.secondary">{t('deviceCount', { count: deviceCounts.total })}</Typography></Box>
+        {!isCompact && <Box sx={{ minWidth: 0 }}><Typography variant="caption" display="block" fontWeight={650}>{deviceCounts.online === deviceCounts.total && deviceCounts.total > 0 ? t('deviceLiveSync') : t('deviceSyncAttention')}</Typography><Typography variant="caption" color="text.secondary">{t('deviceCount', { count: deviceCounts.total })}</Typography></Box>}
       </ListItemButton>
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ px: 1, pt: 1.5 }}>
-        <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 13, fontWeight: 700 }}>{(fullName || 'A').trim().charAt(0).toLocaleUpperCase()}</Avatar>
-        <Box sx={{ minWidth: 0, flex: 1 }}><Typography variant="body2" fontWeight={650} noWrap>{fullName || t('account')}</Typography><Typography variant="caption" color="text.secondary">{role === 'admin' ? t('adminRole') : role || t('account')}</Typography></Box>
-        <Tooltip title={t('logout')}><IconButton size="small" aria-label={t('logout')} onClick={() => { logout(); navigate('/'); }}><LogoutRounded fontSize="small" /></IconButton></Tooltip>
-      </Stack>
     </Box>
   );
 
   return <Box className="tickin-shell" dir={direction} sx={{ minHeight: '100vh', display: 'flex' }}>
-    <Box component="nav" sx={{ width: { md: drawerWidth }, flexShrink: { md: 0 } }} aria-label={t('overview')}>
-      <Drawer variant={isDesktop ? 'permanent' : 'temporary'} anchor="left" open={isDesktop || mobileOpen} onClose={() => setMobileOpen(false)} ModalProps={{ keepMounted: true }} sx={{ '& .MuiDrawer-paper': { width: { xs: 'min(86vw, 320px)', md: drawerWidth }, boxSizing: 'border-box', border: 0, bgcolor: 'background.paper' } }}>{navigation}</Drawer>
+    <Box component="nav" sx={{ width: { md: isCompact ? 76 : drawerWidth }, flexShrink: { md: 0 } }} aria-label={t('overview')}>
+      <Drawer variant={isDesktop ? 'permanent' : 'temporary'} anchor="left" open={isDesktop || mobileOpen} onClose={() => setMobileOpen(false)} ModalProps={{ keepMounted: true }} sx={{ '& .MuiDrawer-paper': { width: { xs: 'min(86vw, 320px)', md: isCompact ? 76 : drawerWidth }, boxSizing: 'border-box', border: 0, bgcolor: 'var(--tickin-sidebar)' } }}>{navigation}</Drawer>
     </Box>
     <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
       <AppBar className="tickin-topbar" position="sticky" color="transparent" elevation={0} sx={{ borderBottom: 1 }}>
@@ -115,6 +111,11 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
           <Tooltip title={t('toggleLanguage')}><Chip clickable onClick={() => setLanguage((language === 'ar' ? 'en' : 'ar') as Language)} icon={<span aria-hidden="true">文</span>} label={language === 'ar' ? t('languageEnglish') : t('languageArabic')} variant="outlined" sx={{ borderRadius: 99, px: .5, bgcolor: 'background.paper' }} /></Tooltip>
           <Tooltip title={mode === 'light' ? t('dark') : t('light')}><IconButton className="tickin-theme-control" onClick={toggleMode} aria-label={mode === 'light' ? t('dark') : t('light')}>{mode === 'light' ? <DarkModeRounded fontSize="small" /> : <LightModeRounded fontSize="small" />}</IconButton></Tooltip>
           <Chip label={role === 'admin' ? t('adminRole') : role || t('account')} sx={{ bgcolor: 'action.selected', color: 'primary.main', fontWeight: 700 }} />
+          <Stack direction="row" alignItems="center" spacing={.5} sx={{ pl: .75, pr: .5, py: .25, border: 1, borderColor: 'divider', borderRadius: 99, bgcolor: 'background.paper', maxWidth: { xs: 44, sm: 220 } }}>
+            <Avatar sx={{ width: 30, height: 30, bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 12, fontWeight: 700 }}>{(fullName || 'A').trim().charAt(0).toLocaleUpperCase()}</Avatar>
+            <Typography variant="body2" noWrap sx={{ display: { xs: 'none', sm: 'block' }, maxWidth: 120 }}>{fullName || t('account')}</Typography>
+            <Tooltip title={t('logout')}><IconButton size="small" aria-label={t('logout')} onClick={() => { logout(); navigate('/'); }}><LogoutRounded fontSize="small" /></IconButton></Tooltip>
+          </Stack>
         </Toolbar>
       </AppBar>
       <Box component="main" className="tickin-page" sx={{ p: { xs: 2, sm: 2.5, lg: 3 }, flex: 1 }}>{children}</Box>

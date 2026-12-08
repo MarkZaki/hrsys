@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
@@ -27,12 +28,15 @@ interface Employee {
 
 const EmployeeList: React.FC = () => {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [archiving, setArchiving] = useState<Employee | null>(null);
   const [query, setQuery] = useState('');
+  const statusFilter = searchParams.get('status') || '';
+  const visibleEmployees = statusFilter ? employees.filter((employee) => employee.status === statusFilter) : employees;
 
   const fetchEmployees = useCallback(async () => {
     setLoading(true);
@@ -89,7 +93,7 @@ const EmployeeList: React.FC = () => {
     <>
       <PageHeader title={t('employees')} subtitle={t('employeesSubtitle')} />
       <RecordToolbar item={t('employees')} createLabel={t('addEmployee')} query={query} onQueryChange={setQuery} onCreate={() => { setEditing(null); setShowForm(true); }} />
-      <RecordTable rows={employees} columns={columns} loading={loading} query={query} emptyLabel={t('employees')} onEdit={(employee) => { setEditing(employee); setShowForm(true); }} onArchive={setArchiving} />
+      <RecordTable rows={visibleEmployees} columns={columns} loading={loading} query={query} emptyLabel={t('employees')} onEdit={(employee) => { setEditing(employee); setShowForm(true); }} onArchive={setArchiving} />
       {showForm && <EmployeeForm employee={editing ?? undefined} onClose={() => setShowForm(false)} onSaved={() => { void fetchEmployees(); }} />}
       <ArchiveDialog open={Boolean(archiving)} onClose={() => setArchiving(null)} onConfirm={() => { void handleArchive(); }} />
     </>

@@ -63,7 +63,7 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
       divider: tokens.border,
       text: { primary: tokens.text, secondary: tokens.muted },
     },
-    shape: { borderRadius: 14 },
+    shape: { borderRadius: Number.parseInt(layoutTokens.radiusLg, 10) },
     typography: {
       fontFamily: 'Inter, "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif',
       h4: { fontWeight: 750, letterSpacing: '-0.035em' },
@@ -75,14 +75,17 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
       MuiCssBaseline: {
         styleOverrides: {
           body: { minWidth: 320, minHeight: '100vh', transition: 'background-color .2s ease' },
-          '::selection': { backgroundColor: mode === 'light' ? '#c6e7df' : '#245d50' },
+          '::selection': { backgroundColor: `color-mix(in srgb, ${tokens.primary} 28%, transparent)` },
         },
       },
       MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
-      MuiCard: { styleOverrides: { root: { border: `1px solid ${tokens.border}`, borderRadius: 16, boxShadow: tokens.shadow } } },
-      MuiButton: { styleOverrides: { root: { borderRadius: 10, minHeight: 40 } } },
+      MuiCard: { styleOverrides: { root: { border: `1px solid ${tokens.border}`, borderRadius: layoutTokens.radiusLg, boxShadow: tokens.shadow } } },
+      MuiButton: { styleOverrides: { root: { borderRadius: layoutTokens.radiusMd, minHeight: 40 } } },
+      MuiChip: { styleOverrides: { root: { borderRadius: layoutTokens.radiusPill, fontWeight: 600 } } },
+      MuiTableCell: { styleOverrides: { head: { color: tokens.muted, fontWeight: 700, fontSize: 12 }, root: { borderColor: tokens.border } } },
+      MuiTableRow: { styleOverrides: { root: { '&:hover': { backgroundColor: `color-mix(in srgb, ${tokens.primary} 5%, transparent)` } } } },
       MuiTextField: { defaultProps: { size: 'small', fullWidth: true } },
-      MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 10 } } },
+      MuiOutlinedInput: { styleOverrides: { root: { borderRadius: layoutTokens.radiusSm } } },
     },
   });
   }, [direction, mode]);

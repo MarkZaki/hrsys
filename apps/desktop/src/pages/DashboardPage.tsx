@@ -16,6 +16,7 @@ import api from '../apiWrapper';
 import BranchMap from '../components/BranchMap';
 import BranchCoverage from '../components/BranchCoverage';
 import PageHeader from '../components/PageHeader';
+import StatCard from '../components/ui/StatCard';
 import { multiBranchEnabled } from '../config';
 
 interface Branch {
@@ -27,23 +28,6 @@ interface Summary {
   branches: { total: number; active: number; inactive: number; unlocated: number; byEmployeeCount: Branch[] };
   devices: { total: number; online: number; offline: number };
 }
-
-const StatCard: React.FC<{ label: string; value: number; detail: string; icon: React.ReactNode; tone: string; loading: boolean }> = ({ label, value, detail, icon, tone, loading }) => (
-  <Card sx={{ height: '100%', transition: 'transform .18s ease, box-shadow .18s ease', '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 14px 34px rgba(20,42,37,.09)' } }}>
-    <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="body2" color="text.secondary" noWrap>{label}</Typography>
-          <Typography variant="h4" sx={{ mt: 1.1, letterSpacing: '-.04em' }}>
-            {loading ? <CircularProgress size={23} /> : value.toLocaleString()}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>{detail}</Typography>
-        </Box>
-        <Box sx={{ flex: '0 0 auto', display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 2.5, color: tone, bgcolor: `${tone}16` }}>{icon}</Box>
-      </Stack>
-    </CardContent>
-  </Card>
-);
 
 const DashboardPage: React.FC = () => {
   const { t } = useTranslation();
@@ -71,11 +55,12 @@ const DashboardPage: React.FC = () => {
   ];
 
   const stats = [
-    { label: t('totalEmployees'), value: workforce?.total ?? 0, detail: t('allEmployeeRecords'), icon: <Groups2Outlined />, tone: '#5271a8' },
-    { label: t('activeEmployees'), value: workforce?.active ?? 0, detail: t('currentlyActive'), icon: <CheckCircleOutlineRounded />, tone: '#167563' },
-    { label: t('newHiresThisMonth'), value: workforce?.hiresThisMonth ?? 0, detail: t('hiredThisMonth'), icon: <PersonAddAltRounded />, tone: '#b76a46' },
-    ...(multiBranchEnabled ? [{ label: t('activeBranches'), value: summary?.branches.active ?? 0, detail: `${summary?.branches.total ?? 0} ${t('totalBranches').toLowerCase()}`, icon: <ApartmentOutlined />, tone: '#7865a7' }] : []),
-    { label: t('onlineDevices'), value: summary?.devices.online ?? 0, detail: `${summary?.devices.offline ?? 0} ${t('offline').toLowerCase()}`, icon: <DevicesOtherOutlined />, tone: '#258194' },
+    { label: t('totalEmployees'), value: workforce?.total ?? 0, detail: t('allEmployeeRecords'), icon: <Groups2Outlined />, tone: 'primary', href: '/employees' },
+    { label: t('activeEmployees'), value: workforce?.active ?? 0, detail: t('currentlyActive'), icon: <CheckCircleOutlineRounded />, tone: 'success', href: '/employees?status=active' },
+    { label: t('newHiresThisMonth'), value: workforce?.hiresThisMonth ?? 0, detail: t('hiredThisMonth'), icon: <PersonAddAltRounded />, tone: 'info', href: '/employees' },
+    ...(multiBranchEnabled ? [{ label: t('activeBranches'), value: summary?.branches.active ?? 0, detail: `${summary?.branches.total ?? 0} ${t('totalBranches').toLowerCase()}`, icon: <ApartmentOutlined />, tone: 'secondary', href: '/branches' }] : []),
+    { label: t('onlineDevices'), value: summary?.devices.online ?? 0, detail: `${summary?.devices.offline ?? 0} ${t('offline').toLowerCase()}`, icon: <DevicesOtherOutlined />, tone: 'info', href: '/devices' },
+    { label: t('offlineDevices'), value: summary?.devices.offline ?? 0, detail: t('deviceSyncAttention'), icon: <PersonOffOutlined />, tone: 'warning', href: '/devices?status=offline' },
   ];
 
   return (
@@ -83,7 +68,7 @@ const DashboardPage: React.FC = () => {
       <PageHeader title={t('dashboardTitle')} subtitle={t('dashboardSubtitle')} />
 
       <Grid container spacing={1.75}>
-        {stats.map((stat) => <Grid key={stat.label} size={{ xs: 12, sm: 6, xl: 4 }}>
+        {stats.map((stat) => <Grid key={stat.label} size={{ xs: 12, sm: 6, lg: 4, xl: 2.4 }}>
           <StatCard {...stat} loading={loading} />
         </Grid>)}
       </Grid>

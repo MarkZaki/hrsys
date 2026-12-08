@@ -14,3 +14,10 @@ The real terminal and a second Windows PC are not available in this workspace. C
 - [ ] **Backups:** inspect the host backup folder, run a manual backup, restore to a disposable copy/environment, and verify expected employee/punch counts before production data is entered.
 
 - [ ] **Rules settings:** in Arabic, English and French, edit a global rule, set and clear an employee override, check the effective inherited value, and confirm history shows who/when/old/new. Confirm rule changes do not alter a closed payroll period.
+
+## Tickin UI redesign
+
+- [ ] Compare all redesigned screens to `design/screens/` at 1440px and 1100px in light/dark and Arabic/English. Confirm the compact sidebar, table clipping, long names, empty states and forms remain usable.
+- [ ] Check Arabic shaping and RTL order on the actual Windows host. Current fonts are local system fonts; no dedicated font files were added.
+- [ ] Review employee/combined PDF and print previews in both themes and languages.
+- [ ] Confirm the header language and theme controls persist after restart, and the device status link opens Devices with an understandable offline warning.
