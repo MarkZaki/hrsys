@@ -28,9 +28,10 @@ See [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) for LAN/firewall setu
 ## Configuration and data
 
 - Copy `.env.example` to `.env` for custom ports, credentials and mail settings. The launcher also generates private runtime values under the ignored `.dev` folder when needed.
+- The login screen displays the host's LAN address. Override it with `HOST_LAN_URL` when the PC has several network adapters or a reserved address.
 - PostgreSQL data lives in the named Docker volume. Normal Ctrl+C stops services while preserving the volume.
 - Automatic backups are written to `.dev/backups` daily (retention is configurable). Admins can download/restore from the UI. CLI commands: `py scripts/backup.py backup` and `py scripts/backup.py restore <file>`.
-- To add demo data without replacing existing records, run `py scripts/seed_demo.py` while the app's database is available.
+- To add the larger branch-management sample set, run `py scripts/seed_demo.py`. To seed the single-branch Meeting 2 sample with eight employees and six days of punches, run `docker compose --env-file .dev/runtime.env -f deploy/docker-compose.yml exec -T api npm run seed:meeting-2` while the app is running. Both seed commands are additive and preserve existing records.
 - Set both `MULTI_BRANCH_ENABLED=true` and `VITE_MULTI_BRANCH_ENABLED=true` to restore branch management UI. The default deployment hides it and assigns new employees/devices to the implicit Main Office branch.
 
 ## Repository layout

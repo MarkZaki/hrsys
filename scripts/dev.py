@@ -40,7 +40,7 @@ def write_runtime_env() -> dict[str, str]:
     known = set(values) | {
         "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "JWT_SECRET", "SEED_ADMIN_USERNAME",
         "SEED_ADMIN_PASSWORD", "WEB_HOST_PORT", "API_HOST_PORT", "MULTI_BRANCH_ENABLED",
-        "VITE_MULTI_BRANCH_ENABLED", "BACKUP_INTERVAL_SECONDS", "BACKUP_RETENTION_DAYS", "APP_BASE_URL", "SMTP_FROM",
+        "VITE_MULTI_BRANCH_ENABLED", "BACKUP_INTERVAL_SECONDS", "BACKUP_RETENTION_DAYS", "APP_BASE_URL", "HOST_LAN_URL", "SMTP_FROM",
     }
     values.update({key: value for key, value in os.environ.items() if key in known and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key)})
     db_url = values.get("DATABASE_URL", "")
@@ -66,6 +66,7 @@ def write_runtime_env() -> dict[str, str]:
     values.setdefault("API_HOST_PORT", "3000")
     values.setdefault("MULTI_BRANCH_ENABLED", "false")
     values.setdefault("VITE_MULTI_BRANCH_ENABLED", values["MULTI_BRANCH_ENABLED"])
+    values["HOST_LAN_URL"] = values.get("HOST_LAN_URL") or f"http://{local_ip()}:{values['WEB_HOST_PORT']}"
     values.setdefault("BACKUP_INTERVAL_SECONDS", "86400")
     values.setdefault("BACKUP_RETENTION_DAYS", "14")
     app_url = values.get("APP_BASE_URL", "")

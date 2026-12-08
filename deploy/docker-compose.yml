@@ -72,6 +72,7 @@ services:
     environment:
       VITE_API_URL: http://api:3000
       VITE_MULTI_BRANCH_ENABLED: ${VITE_MULTI_BRANCH_ENABLED:-false}
+      VITE_LAN_URL: ${HOST_LAN_URL:-http://localhost:5173}
     depends_on:
       api:
         condition: service_healthy

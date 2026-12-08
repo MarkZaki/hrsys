@@ -115,7 +115,7 @@ const LoginPage: React.FC = () => {
             {connectionMode === 'client' ? <>
               <TextField size="small" label={t('hostIp')} value={hostAddress} onChange={(event) => setHostAddress(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); connectToHost(); } }} />
               <Button variant="outlined" onClick={connectToHost}>{t('connectToHost')}</Button>
-            </> : <Typography variant="caption" color="text.secondary">{t('hostShareHint', { url: window.location.host })}</Typography>}
+            </> : <Typography variant="caption" color="text.secondary">{t('hostShareHint', { url: import.meta.env.VITE_LAN_URL || window.location.host })}</Typography>}
           </Stack>
 
           <Card sx={{ p: { xs: 2.2, sm: 3.5 }, borderRadius: 4 }}>
