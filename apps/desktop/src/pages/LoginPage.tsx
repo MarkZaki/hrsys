@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
-import VisibilityOffRounded from '@mui/icons-material/VisibilityOffRounded';
-import VisibilityRounded from '@mui/icons-material/VisibilityRounded';
-import LightModeRounded from '@mui/icons-material/LightModeRounded';
-import CheckRounded from '@mui/icons-material/CheckRounded';
+import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
+import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
+import TickinLogo from '../components/TickinLogo';
 import { Alert, Box, Button, Card, FormControl, IconButton, InputAdornment, MenuItem, Select, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { Language, usePreferences } from '../context/PreferencesContext';
 import { useAuth } from '../context/AuthContext';
@@ -48,7 +48,7 @@ const LoginPage: React.FC = () => {
   return (
     <Box dir={direction} sx={{ minHeight: '100vh', display: 'grid', gridTemplateColumns: '1fr', placeItems: 'center', bgcolor: 'background.default', position: 'relative' }}>
       <Stack direction="row" spacing={1} alignItems="center" sx={{ position: 'absolute', insetBlockStart: 24, insetInlineStart: 28 }}>
-        <Box sx={{ width: 34, height: 34, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText' }}><CheckRounded /></Box>
+        <TickinLogo size={34} />
         <Typography variant="subtitle1" fontWeight={750}>{t('appName')}</Typography>
       </Stack>
       <Stack sx={{ minHeight: '100vh', width: '100%', alignItems: 'center', px: { xs: 2.5, sm: 5, lg: 7 }, py: 3.2 }}>
@@ -62,14 +62,14 @@ const LoginPage: React.FC = () => {
           </FormControl>
           <Tooltip title={mode === 'light' ? t('dark') : t('light')}>
             <IconButton aria-label={mode === 'light' ? t('dark') : t('light')} onClick={toggleMode} sx={{ border: 1, borderColor: 'divider', borderRadius: 2.5 }}>
-              {mode === 'light' ? <DarkModeRounded /> : <LightModeRounded />}
+              {mode === 'light' ? <DarkModeOutlined /> : <LightModeOutlined />}
             </IconButton>
           </Tooltip>
         </Stack>
 
         <Stack justifyContent="center" sx={{ flex: 1, width: '100%', maxWidth: 448, mx: 'auto', py: 5 }}>
           <Box sx={{ textAlign: 'center', mb: 2.5 }}>
-            <Box sx={{ display: 'inline-grid', placeItems: 'center', width: 48, height: 48, mb: 1.5, borderRadius: '14px', bgcolor: 'primary.main', color: 'primary.contrastText' }}><CheckRounded fontSize="large" /></Box>
+            <Box sx={{ display: 'inline-grid', placeItems: 'center', mb: 1.5 }}><TickinLogo size={48} /></Box>
             <Typography variant="h5" sx={{ fontSize: 23 }}>{t('signInTitle')}</Typography>
             <Typography color="text.secondary" variant="body2" sx={{ mt: .5 }}>{t('signInHint')}</Typography>
           </Box>
@@ -100,7 +100,7 @@ const LoginPage: React.FC = () => {
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
                 required
-                InputProps={{ endAdornment: <InputAdornment position="end"><IconButton aria-label={showPassword ? t('hidePassword') : t('showPassword')} onClick={() => setShowPassword((visible) => !visible)} edge="end">{showPassword ? <VisibilityOffRounded /> : <VisibilityRounded />}</IconButton></InputAdornment> }}
+                InputProps={{ endAdornment: <InputAdornment position="end"><Tooltip title={showPassword ? t('hidePassword') : t('showPassword')}><IconButton aria-label={showPassword ? t('hidePassword') : t('showPassword')} onClick={() => setShowPassword((visible) => !visible)} edge="end">{showPassword ? <VisibilityOffOutlined /> : <VisibilityOutlined />}</IconButton></Tooltip></InputAdornment> }}
               />
               <Button type="submit" variant="contained" size="large" disabled={loading} sx={{ mt: 0.8, py: 1.35, borderRadius: 2.5 }}>
                 {loading ? t('loading') : t('signIn')}

@@ -5,7 +5,7 @@ import {
   Grid, InputLabel, MenuItem, Select, Stack, Switch, TextField, Tooltip, Typography,
 } from '@mui/material';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import SaveRounded from '@mui/icons-material/SaveRounded';
+import SaveOutlined from '@mui/icons-material/SaveOutlined';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
@@ -125,7 +125,7 @@ const RulesPage: React.FC = () => {
       <Stack spacing={2.5}>
         <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1}>
           <Box><Typography variant="h6">{t('globalRules')}</Typography><Typography variant="body2" color="text.secondary">{t('globalRulesHint')}</Typography></Box>
-          <Button variant="contained" startIcon={<SaveRounded />} disabled={savingGlobal || !Object.keys(globalDraft).length} onClick={() => void saveGlobal()}>{savingGlobal ? t('saving') : t('saveRules')}</Button>
+          <Button variant="contained" startIcon={<SaveOutlined />} disabled={savingGlobal || !Object.keys(globalDraft).length} onClick={() => void saveGlobal()}>{savingGlobal ? t('saving') : t('saveRules')}</Button>
         </Stack>
         <Grid container spacing={2}>
           {definitions.map((field) => <Grid key={field.key} size={{ xs: 12, sm: 6, lg: 4 }}>{renderInput(field, globalDraft, (key, value) => setGlobalDraft((current) => ({ ...current, [key]: value })))}</Grid>)}
@@ -157,7 +157,7 @@ const RulesPage: React.FC = () => {
             </Grid>;
           })}
         </Grid>
-        <Box><Button variant="contained" startIcon={<SaveRounded />} disabled={savingEmployee} onClick={() => void saveEmployee()}>{savingEmployee ? t('saving') : t('saveEmployeeRules')}</Button></Box>
+        <Box><Button variant="contained" startIcon={<SaveOutlined />} disabled={savingEmployee} onClick={() => void saveEmployee()}>{savingEmployee ? t('saving') : t('saveEmployeeRules')}</Button></Box>
       </>}
     </Stack></CardContent></Card>
 

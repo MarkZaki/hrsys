@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import { api } from '../apiWrapper';
 import { usePreferences } from '../context/PreferencesContext';
+import TickinLogo from '../components/TickinLogo';
 
 const ForgotPasswordPage: React.FC = () => {
   const { t } = useTranslation();
@@ -20,7 +21,7 @@ const ForgotPasswordPage: React.FC = () => {
   };
   return <Box dir={direction} sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
     <Card sx={{ width: '100%', maxWidth: 440, p: { xs: 2.5, sm: 4 }, borderRadius: 4 }}>
-      <Typography variant="overline" color="primary.main">{t('appName')}</Typography>
+      <Stack direction="row" alignItems="center" spacing={1}><TickinLogo size={32} /><Typography variant="overline" color="primary.main">{t('appName')}</Typography></Stack>
       <Typography variant="h5" sx={{ mt: 1 }}>{t('forgotPassword')}</Typography>
       <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>{t('forgotPasswordHint')}</Typography>
       <Stack component="form" onSubmit={submit} spacing={2}>

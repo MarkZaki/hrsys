@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import AddRounded from '@mui/icons-material/AddRounded';
-import SearchRounded from '@mui/icons-material/SearchRounded';
+import AddOutlined from '@mui/icons-material/AddOutlined';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import { Box, Button, InputAdornment, TextField } from '@mui/material';
 
 interface Props {
@@ -21,9 +21,9 @@ const RecordToolbar: React.FC<Props> = ({ item, createLabel, query, onQueryChang
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
         sx={{ maxWidth: { sm: 360 }, gridColumn: 1 }}
-        InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded fontSize="small" color="action" /></InputAdornment> }}
+        InputProps={{ startAdornment: <InputAdornment position="start"><SearchOutlined fontSize="small" color="action" /></InputAdornment> }}
       />
-      {onCreate && <Button onClick={onCreate} variant="contained" startIcon={<AddRounded />} sx={{ gridColumn: { sm: 3 }, justifySelf: { sm: 'end' }, px: 2.2 }}>{createLabel}</Button>}
+      {onCreate && <Button onClick={onCreate} variant="contained" startIcon={<AddOutlined />} sx={{ gridColumn: { sm: 3 }, justifySelf: { sm: 'end' }, px: 2.2 }}>{createLabel}</Button>}
     </Box>
   );
 };

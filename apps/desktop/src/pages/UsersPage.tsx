@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import AddRounded from '@mui/icons-material/AddRounded';
+import AddOutlined from '@mui/icons-material/AddOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material';
+import MoreHorizOutlined from '@mui/icons-material/MoreHorizOutlined';
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Tooltip, Typography } from '@mui/material';
 import { api } from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
 
@@ -74,7 +74,7 @@ const UsersPage: React.FC = () => {
   };
 
   return <Stack spacing={3}>
-    <PageHeader title={t('userManagement')} subtitle={t('usersSubtitle')} action={<Button variant="contained" startIcon={<AddRounded />} onClick={openCreate}>{t('addUser')}</Button>} />
+    <PageHeader title={t('userManagement')} subtitle={t('usersSubtitle')} action={<Button variant="contained" startIcon={<AddOutlined />} onClick={openCreate}>{t('addUser')}</Button>} />
     <Paper sx={{ overflowX: 'auto', borderRadius: 3 }}>
       {error && <Alert severity="error">{error}</Alert>}
       <Table size="medium" sx={{ minWidth: 900 }}>
@@ -88,8 +88,8 @@ const UsersPage: React.FC = () => {
             <TableCell><Typography variant="body2">{deliveryLabel(user)}</Typography>{latest(user)?.sentAt && <Typography variant="caption" color="text.secondary">{dateText(latest(user)!.sentAt)}</Typography>}</TableCell>
             <TableCell>{dateText(user.lastLoginAt)}</TableCell>
             <TableCell align="right">
-              <IconButton aria-label={t('edit')} onClick={() => openEdit(user)}><EditOutlined fontSize="small" /></IconButton>
-              <IconButton aria-label={t('actions')} onClick={e => { setActionUser(user); setAnchor(e.currentTarget); }}><MoreHorizRounded /></IconButton>
+              <Tooltip title={t('edit')}><IconButton aria-label={t('edit')} onClick={() => openEdit(user)}><EditOutlined fontSize="small" /></IconButton></Tooltip>
+              <Tooltip title={t('actions')}><IconButton aria-label={t('actions')} onClick={e => { setActionUser(user); setAnchor(e.currentTarget); }}><MoreHorizOutlined /></IconButton></Tooltip>
             </TableCell>
           </TableRow>)}
           {loading && <TableRow><TableCell colSpan={7}>{t('loading')}</TableCell></TableRow>}

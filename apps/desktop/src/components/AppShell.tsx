@@ -11,13 +11,14 @@ import BackupOutlined from '@mui/icons-material/BackupOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import SummarizeOutlined from '@mui/icons-material/SummarizeOutlined';
-import LogoutRounded from '@mui/icons-material/LogoutRounded';
-import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
-import LightModeRounded from '@mui/icons-material/LightModeRounded';
-import MenuRounded from '@mui/icons-material/MenuRounded';
-import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
-import CheckRounded from '@mui/icons-material/CheckRounded';
-import SearchRounded from '@mui/icons-material/SearchRounded';
+import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
+import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
+import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
+import MenuOutlined from '@mui/icons-material/MenuOutlined';
+import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
+import TranslateOutlined from '@mui/icons-material/TranslateOutlined';
+import TickinLogo from './TickinLogo';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import {
   AppBar, Avatar, Box, Chip, Divider, Drawer, IconButton, List, ListItemButton,
   ListItemIcon, ListItemText, Stack, Toolbar, Tooltip, Typography, useMediaQuery, useTheme, Dialog, DialogTitle, DialogContent, TextField,
@@ -83,7 +84,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   const navigation = (
     <Box className="tickin-sidebar" dir={direction} sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: 1.5, py: 2, borderInlineEnd: 1 }}>
       <Stack direction="row" spacing={1.4} alignItems="center" sx={{ px: 1.25, pb: 3 }}>
-        <Box className="tickin-brand-mark" sx={{ width: 38, height: 38, borderRadius: '12px', display: 'grid', placeItems: 'center' }}><CheckRounded /></Box>
+        <TickinLogo size={38} />
         <Box sx={{ minWidth: 0, display: isCompact ? 'none' : 'block' }}>
           <Typography sx={{ fontSize: 17, fontWeight: 750, lineHeight: 1.15 }}>{t('appName')}</Typography>
           <Typography variant="caption" color="text.secondary" noWrap>{t('workspace')}</Typography>
@@ -113,18 +114,18 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
     <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
       <AppBar className="tickin-topbar" position="sticky" color="transparent" elevation={0} sx={{ borderBottom: 1 }}>
         <Toolbar sx={{ minHeight: 'var(--tickin-header) !important', gap: 1, px: { xs: 1.5, md: 3 } }}>
-          {!isDesktop && <IconButton aria-label={t('openNavigation')} onClick={() => setMobileOpen(true)}><MenuRounded /></IconButton>}
-          {backable && <Tooltip title={t('back')}><IconButton aria-label={t('back')} onClick={() => navigate(-1)} sx={{ border: 1, borderColor: 'divider' }}><ArrowBackRounded sx={{ transform: direction === 'rtl' ? 'rotate(180deg)' : undefined }} /></IconButton></Tooltip>}
+          {!isDesktop && <Tooltip title={t('openNavigation')}><IconButton aria-label={t('openNavigation')} onClick={() => setMobileOpen(true)}><MenuOutlined /></IconButton></Tooltip>}
+          {backable && <Tooltip title={t('back')}><IconButton aria-label={t('back')} onClick={() => navigate(-1)} sx={{ border: 1, borderColor: 'divider' }}><ArrowBackOutlined sx={{ transform: direction === 'rtl' ? 'rotate(180deg)' : undefined }} /></IconButton></Tooltip>}
           <Typography variant="h6" sx={{ fontSize: 20, fontWeight: 700 }}>{pageTitle}</Typography>
-          <Tooltip title={t('quickSearchHint')}><IconButton onClick={() => setQuickSearchOpen(true)} aria-label={t('quickSearch')} sx={{ border: 1, borderColor: 'divider', borderRadius: 2.5 }}><SearchRounded fontSize="small" /></IconButton></Tooltip>
+          <Tooltip title={t('quickSearchHint')}><IconButton onClick={() => setQuickSearchOpen(true)} aria-label={t('quickSearch')} sx={{ border: 1, borderColor: 'divider', borderRadius: 2.5 }}><SearchOutlined fontSize="small" /></IconButton></Tooltip>
           <Box sx={{ flex: 1 }} />
-          <Tooltip title={t('toggleLanguage')}><Chip clickable onClick={() => setLanguage((language === 'ar' ? 'en' : 'ar') as Language)} icon={<span aria-hidden="true">文</span>} label={language === 'ar' ? t('languageEnglish') : t('languageArabic')} variant="outlined" sx={{ borderRadius: 99, px: .5, bgcolor: 'background.paper' }} /></Tooltip>
-          <Tooltip title={mode === 'light' ? t('dark') : t('light')}><IconButton className="tickin-theme-control" onClick={toggleMode} aria-label={mode === 'light' ? t('dark') : t('light')}>{mode === 'light' ? <DarkModeRounded fontSize="small" /> : <LightModeRounded fontSize="small" />}</IconButton></Tooltip>
+          <Tooltip title={t('toggleLanguage')}><Chip clickable onClick={() => setLanguage((language === 'ar' ? 'en' : 'ar') as Language)} icon={<TranslateOutlined />} label={language === 'ar' ? t('languageEnglish') : t('languageArabic')} variant="outlined" sx={{ borderRadius: 99, px: .5, bgcolor: 'background.paper' }} /></Tooltip>
+          <Tooltip title={mode === 'light' ? t('dark') : t('light')}><IconButton className="tickin-theme-control" onClick={toggleMode} aria-label={mode === 'light' ? t('dark') : t('light')}>{mode === 'light' ? <DarkModeOutlined fontSize="small" /> : <LightModeOutlined fontSize="small" />}</IconButton></Tooltip>
           <Chip label={role === 'admin' ? t('adminRole') : role || t('account')} sx={{ bgcolor: 'action.selected', color: 'primary.main', fontWeight: 700 }} />
           <Stack direction="row" alignItems="center" spacing={.5} sx={{ pl: .75, pr: .5, py: .25, border: 1, borderColor: 'divider', borderRadius: 99, bgcolor: 'background.paper', maxWidth: { xs: 44, sm: 220 } }}>
             <Avatar sx={{ width: 30, height: 30, bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 12, fontWeight: 700 }}>{(fullName || 'A').trim().charAt(0).toLocaleUpperCase()}</Avatar>
             <Typography variant="body2" noWrap sx={{ display: { xs: 'none', sm: 'block' }, maxWidth: 120 }}>{fullName || t('account')}</Typography>
-            <Tooltip title={t('logout')}><IconButton size="small" aria-label={t('logout')} onClick={() => { logout(); navigate('/'); }}><LogoutRounded fontSize="small" /></IconButton></Tooltip>
+            <Tooltip title={t('logout')}><IconButton size="small" aria-label={t('logout')} onClick={() => { logout(); navigate('/'); }}><LogoutOutlined fontSize="small" /></IconButton></Tooltip>
           </Stack>
         </Toolbar>
       </AppBar>
@@ -133,7 +134,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
     <Dialog open={quickSearchOpen} onClose={() => setQuickSearchOpen(false)} fullWidth maxWidth="sm" aria-labelledby="tickin-quick-search-title">
       <DialogTitle id="tickin-quick-search-title">{t('quickSearch')}</DialogTitle>
       <DialogContent>
-        <TextField autoFocus value={quickQuery} onChange={(event) => setQuickQuery(event.target.value)} placeholder={t('quickSearchPlaceholder')} InputProps={{ startAdornment: <SearchRounded fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} /> }} />
+        <TextField autoFocus value={quickQuery} onChange={(event) => setQuickQuery(event.target.value)} placeholder={t('quickSearchPlaceholder')} InputProps={{ startAdornment: <SearchOutlined fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} /> }} />
         <List sx={{ mt: 1 }}>{[
           ...navItems.filter((item) => !quickQuery || item.label.toLocaleLowerCase().includes(quickQuery.toLocaleLowerCase())).map((item) => ({ label: item.label, sub: t('navigateToPage'), to: item.to, icon: item.icon })),
           ...employeeOptions.filter((employee) => quickQuery && `${employee.fullName} ${employee.employeeCode}`.toLocaleLowerCase().includes(quickQuery.toLocaleLowerCase())).slice(0, 8).map((employee) => ({ label: employee.fullName, sub: employee.employeeCode, to: `/employees/${employee.id}`, icon: <Groups2Outlined /> })),

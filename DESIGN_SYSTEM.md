@@ -20,7 +20,7 @@
 | Day off / neutral | `#737383` | `#A1A1B7` |
 | Overtime / early arrival | `#167D8D` | `#5ED6E5` |
 
-The spacing rhythm is 4px. Shared radii are 8px (inputs), 12px (controls), 16px (cards), and pill. The shell uses a 248px sidebar and a 64px top bar. Transitions are short and reduced-motion preferences are respected.
+The spacing rhythm is 4px. Shared radii are 8px (inputs), 12px (controls), 16px (cards), and pill. The shell uses a 248px sidebar and a 64px top bar. Interaction transitions use 160–180ms ease and reduced-motion preferences are respected. Animate opacity and transform where possible; do not animate layout.
 
 ### UI polish sizes
 
@@ -34,7 +34,9 @@ The spacing rhythm is 4px. Shared radii are 8px (inputs), 12px (controls), 16px 
 
 ## Typography and icons
 
-Use the local/system stack `Inter, Segoe UI, Noto Sans Arabic, Tahoma, sans-serif`. The app has no remote font or icon loading; Material UI icons are bundled with the installed package. Keep IDs, times, serials and money LTR and use tabular/monospace numerals when presenting dense numeric columns. Arabic follows the browser's locally available Arabic-capable system font. A dedicated bundled font is not yet included.
+Use the local/system stack `Inter, Segoe UI, Noto Sans Arabic, Tahoma, sans-serif`. The app has no remote font or icon loading; Material UI's Outlined icon family is bundled with the installed package. Use 16px inline icons, 18–20px navigation/control icons, and 24px empty-state icons. Icon-only controls need a localized accessible name and tooltip. Mirror directional arrows in RTL. Keep IDs, times, serials and money LTR and use tabular/monospace numerals when presenting dense numeric columns. Arabic follows the browser's locally available Arabic-capable system font. A dedicated bundled font is not yet included.
+
+Use `public/tickin-logo.svg` through the shared `TickinLogo` component. It is the supplied artwork copied unchanged. The same SVG is the browser favicon source; PNG and ICO variants are generated from it for platform icons. Keep its square aspect ratio and preserve the artwork colors so the blue mark remains legible in both themes.
 
 ## Shared patterns
 

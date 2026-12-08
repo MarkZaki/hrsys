@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined';
-import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
-import CheckCircleOutlineRounded from '@mui/icons-material/CheckCircleOutlineRounded';
+import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
+import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import DevicesOtherOutlined from '@mui/icons-material/DevicesOtherOutlined';
 import Groups2Outlined from '@mui/icons-material/Groups2Outlined';
-import PersonAddAltRounded from '@mui/icons-material/PersonAddAltRounded';
+import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import {
   Box, Button, Card, CardContent, Chip, CircularProgress, Grid, LinearProgress, Stack, Typography,
@@ -55,8 +55,8 @@ const DashboardPage: React.FC = () => {
 
   const stats = [
     { label: t('totalEmployees'), value: workforce?.total ?? 0, detail: t('allEmployeeRecords'), icon: <Groups2Outlined />, tone: 'primary', href: '/employees' },
-    { label: t('activeEmployees'), value: workforce?.active ?? 0, detail: t('currentlyActive'), icon: <CheckCircleOutlineRounded />, tone: 'success', href: '/employees?status=active' },
-    { label: t('newHiresThisMonth'), value: workforce?.hiresThisMonth ?? 0, detail: t('hiredThisMonth'), icon: <PersonAddAltRounded />, tone: 'info', href: '/employees' },
+    { label: t('activeEmployees'), value: workforce?.active ?? 0, detail: t('currentlyActive'), icon: <CheckCircleOutlineOutlined />, tone: 'success', href: '/employees?status=active' },
+    { label: t('newHiresThisMonth'), value: workforce?.hiresThisMonth ?? 0, detail: t('hiredThisMonth'), icon: <PersonAddAltOutlined />, tone: 'info', href: '/employees' },
     ...(multiBranchEnabled ? [{ label: t('activeBranches'), value: summary?.branches.active ?? 0, detail: `${summary?.branches.total ?? 0} ${t('totalBranches').toLowerCase()}`, icon: <ApartmentOutlined />, tone: 'secondary', href: '/branches' }] : []),
     { label: t('onlineDevices'), value: summary?.devices.online ?? 0, detail: `${summary?.devices.offline ?? 0} ${t('offline').toLowerCase()}`, icon: <DevicesOtherOutlined />, tone: 'info', href: '/devices' },
     { label: t('offlineDevices'), value: summary?.devices.offline ?? 0, detail: t('deviceSyncAttention'), icon: <PersonOffOutlined />, tone: 'warning', href: '/devices?status=offline' },
@@ -79,7 +79,7 @@ const DashboardPage: React.FC = () => {
                   <Typography variant="h6">{t('branchLocations')}</Typography>
                   <Typography variant="body2" color="text.secondary">{t('branchMapHint')}</Typography>
                 </Box>
-                <Button component={Link} to="/branches" endIcon={<ArrowForwardRounded />} size="small">{t('manageBranches')}</Button>
+                <Button component={Link} to="/branches" endIcon={<ArrowForwardOutlined />} size="small">{t('manageBranches')}</Button>
               </Stack>
               {loading ? <Box sx={{ height: 360, display: 'grid', placeItems: 'center' }}><CircularProgress /></Box> : <BranchMap branches={branchData} height={360} />}
             </CardContent>
@@ -143,7 +143,7 @@ const DashboardPage: React.FC = () => {
                   <Typography variant="h6">{t('employeesByBranch')}</Typography>
                   <Typography variant="body2" color="text.secondary">{t('activeEmployeesPerBranch')}</Typography>
                 </Box>
-                <Button component={Link} to="/employees" endIcon={<ArrowForwardRounded />} size="small">{t('viewAll')}</Button>
+                <Button component={Link} to="/employees" endIcon={<ArrowForwardOutlined />} size="small">{t('viewAll')}</Button>
               </Stack>
               {loading ? <Box sx={{ py: 4, textAlign: 'center' }}><CircularProgress size={24} /></Box> : branchData.length === 0 ? (
                 <Box sx={{ py: 4, textAlign: 'center' }}><Typography color="text.secondary">{t('noResultsHint', { item: t('branches').toLowerCase() })}</Typography></Box>
@@ -177,7 +177,7 @@ const DashboardPage: React.FC = () => {
                   { to: '/branches', label: t('manageBranches'), icon: <ApartmentOutlined /> },
                   { to: '/devices', label: t('manageDevices'), icon: <DevicesOtherOutlined /> },
                 ].map((action) => (
-                  <Button key={action.to} component={Link} to={action.to} variant="outlined" color="inherit" startIcon={action.icon} endIcon={<ArrowForwardRounded />} sx={{ justifyContent: 'flex-start', py: 1.15, px: 1.5, borderColor: 'divider', color: 'text.primary', '& .MuiButton-endIcon': { ml: 'auto' } }}>
+                  <Button key={action.to} component={Link} to={action.to} variant="outlined" color="inherit" startIcon={action.icon} endIcon={<ArrowForwardOutlined />} sx={{ justifyContent: 'flex-start', py: 1.15, px: 1.5, borderColor: 'divider', color: 'text.primary', '& .MuiButton-endIcon': { ml: 'auto' } }}>
                     {action.label}
                   </Button>
                 ))}

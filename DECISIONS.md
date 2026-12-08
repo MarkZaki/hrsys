@@ -42,3 +42,17 @@ Each choice below is configurable where practical. Change the relevant environme
 - Normalize numeric MUI spacing to a 4px grid and use named tokens for control and table dimensions. This changes spacing only and keeps current palette, font choices, labels and screen order.
 - Apply table density and overflow fixes in the shared table and shared theme. Table scroll remains inside the table card; pinned columns use explicit stacking order and an opaque existing surface token so their labels do not collide with scrolling columns.
 - Keep Edge CDP as the current local visual runner. It uses an isolated profile and private ephemeral DevTools port; text parity compares word counts without depending on API row order.
+
+## UI polish decisions
+
+| Decision | Choice | Reason |
+|---|---|---|
+| Shared spacing | Normalize MUI spacing to a 4px grid and use named layout tokens. | Smallest shared change that aligns spacing without changing typography or page order. |
+| Table width | Keep wide tables scrolling inside the table card and pin the name and action edges. | Preserves useful numeric widths on HR lists at narrow viewports. |
+| Browser automation | Use an isolated local Edge CDP profile with a private ephemeral DevTools port. | Playwright installation was unavailable in the earlier redesign work; no app runtime dependency or external service is introduced. |
+| Text parity | Compare normalized visible word counts and ignore only the language-control glyph and volatile last-login timestamp. | Row ordering and a login-updated timestamp vary while all labels and content remain unchanged. |
+| Icon family | Keep the installed, locally bundled Material icon package and standardize on Outlined variants. | Avoids a new package and keeps the runtime fully offline. |
+| Supplied logo | Copy `design/icons/SVG.svg` unchanged; use it as the shared brand mark, SVG favicon and source for PNG/ICO platform variants. | The blue tile keeps its white mark legible in both themes without altering the artwork. |
+| Platform package | Point the Electron window at the generated ICO but do not add packaging infrastructure. | The repository has no Electron Builder dependency/configuration and no packaged executable to verify. |
+| Existing report exports | Keep their current text-only headers. | No PDF/Excel header currently carries a logo image, and changing export content is outside this polish scope. |
+| Shift separator | Preserve the existing `?` rendered between employee shift times. | The requested polish rules forbid changing visible text; record a separate owner suggestion. |

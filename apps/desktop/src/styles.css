@@ -13,6 +13,16 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.tickin-nav-item .MuiSvgIcon-root { width: 20px; height: 20px; }
+.MuiIconButton-root .MuiSvgIcon-root { width: 20px; height: 20px; }
+.MuiIconButton-sizeSmall .MuiSvgIcon-root { width: 18px; height: 18px; }
+.MuiButton-startIcon .MuiSvgIcon-root,
+.MuiButton-endIcon .MuiSvgIcon-root { width: 18px; height: 18px; }
+.MuiInputAdornment-root .MuiSvgIcon-root { width: 16px; height: 16px; }
+.MuiDialog-paper,
+.MuiDrawer-paper,
+.MuiPopover-paper { transition-duration: 180ms !important; }
+
 :root {
   color-scheme: light;
   --tickin-primary: #5B5BF0;

@@ -17,7 +17,8 @@ import BackupPage from './pages/BackupPage';
 import RulesPage from './pages/RulesPage';
 import AttendancePage from './pages/AttendancePage';
 import ReportsPage from './pages/ReportsPage';
-import { Box, CircularProgress } from '@mui/material';
+import { Box } from '@mui/material';
+import TickinLogo from './components/TickinLogo';
 import { multiBranchEnabled } from './config';
 import StyleGuidePage from './pages/StyleGuidePage';
 import EmployeeProfilePage from './pages/EmployeeProfilePage';
@@ -26,7 +27,7 @@ const App: React.FC = () => {
   const { token, role, ready } = useAuth();
   const { mode } = usePreferences();
 
-  if (!ready) return <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
+  if (!ready) return <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><TickinLogo size={48} /></Box>;
 
   if (!token) {
     return <>

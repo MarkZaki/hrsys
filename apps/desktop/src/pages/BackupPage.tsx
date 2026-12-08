@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
-import BackupRounded from '@mui/icons-material/BackupRounded';
-import RestoreRounded from '@mui/icons-material/RestoreRounded';
+import BackupOutlined from '@mui/icons-material/BackupOutlined';
+import RestoreOutlined from '@mui/icons-material/RestoreOutlined';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
@@ -47,13 +47,13 @@ const BackupPage: React.FC = () => {
     <Card><CardContent><Stack spacing={2} alignItems="flex-start">
       <Typography variant="h6">{t('manualBackup')}</Typography>
       <Typography color="text.secondary">{t('manualBackupHint')}</Typography>
-      <Button variant="contained" startIcon={<BackupRounded />} disabled={busy} onClick={() => void downloadBackup()}>{t('downloadBackup')}</Button>
+      <Button variant="contained" startIcon={<BackupOutlined />} disabled={busy} onClick={() => void downloadBackup()}>{t('downloadBackup')}</Button>
     </Stack></CardContent></Card>
     <Card><CardContent><Stack spacing={2} alignItems="flex-start">
       <Typography variant="h6">{t('restoreBackup')}</Typography>
       <Typography color="text.secondary">{t('restoreBackupHint')}</Typography>
       <input ref={input} hidden type="file" accept=".dump,.backup,application/octet-stream" onChange={(event) => void restoreBackup(event.target.files?.[0])} />
-      <Button variant="outlined" color="warning" startIcon={<RestoreRounded />} disabled={busy} onClick={() => input.current?.click()}>{t('chooseBackup')}</Button>
+      <Button variant="outlined" color="warning" startIcon={<RestoreOutlined />} disabled={busy} onClick={() => input.current?.click()}>{t('chooseBackup')}</Button>
     </Stack></CardContent></Card>
     <Box aria-live="polite" />
   </Stack>;
