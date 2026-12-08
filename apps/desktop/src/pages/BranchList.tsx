@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Card, CardContent, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
+import Stack from '../components/LayoutStack';
+import { Box, Card, CardContent, FormControlLabel, Switch, Typography } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import BranchForm from '../components/BranchForm';

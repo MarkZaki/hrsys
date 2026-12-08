@@ -9,14 +9,16 @@ import Groups2Outlined from '@mui/icons-material/Groups2Outlined';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import {
-  Box, Button, Card, CardContent, Chip, CircularProgress, Grid, LinearProgress, Stack, Typography,
+  Box, Button, Card, CardContent, Chip, CircularProgress, Grid, LinearProgress, Typography,
 } from '@mui/material';
+import Stack from '../components/LayoutStack';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import BranchMap from '../components/BranchMap';
 import BranchCoverage from '../components/BranchCoverage';
 import StatCard from '../components/ui/StatCard';
 import { multiBranchEnabled } from '../config';
+import { usePreferences } from '../context/PreferencesContext';
 
 interface Branch {
   id: string; name: string; code: string; active: boolean; address?: string | null;
@@ -30,6 +32,8 @@ interface Summary {
 
 const DashboardPage: React.FC = () => {
   const { t } = useTranslation();
+  const { direction } = usePreferences();
+  const forwardIcon = <ArrowForwardOutlined sx={{ transform: direction === 'rtl' ? 'rotate(180deg)' : undefined }} />;
   const [summary, setSummary] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -70,7 +74,7 @@ const DashboardPage: React.FC = () => {
         </Grid>)}
       </Grid>
 
-      <Grid container spacing={1.75} alignItems="stretch">
+      <Grid container spacing={1.75} sx={{ alignItems: 'stretch' }}>
         {multiBranchEnabled && <Grid size={{ xs: 12, lg: 7 }}>
           <Card sx={{ height: '100%' }}>
             <CardContent sx={{ p: { xs: 1.75, sm: 2.5 } }}>
@@ -79,7 +83,7 @@ const DashboardPage: React.FC = () => {
                   <Typography variant="h6">{t('branchLocations')}</Typography>
                   <Typography variant="body2" color="text.secondary">{t('branchMapHint')}</Typography>
                 </Box>
-                <Button component={Link} to="/branches" endIcon={<ArrowForwardOutlined />} size="small">{t('manageBranches')}</Button>
+                <Button component={Link} to="/branches" endIcon={forwardIcon} size="small">{t('manageBranches')}</Button>
               </Stack>
               {loading ? <Box sx={{ height: 360, display: 'grid', placeItems: 'center' }}><CircularProgress /></Box> : <BranchMap branches={branchData} height={360} />}
             </CardContent>
@@ -117,7 +121,7 @@ const DashboardPage: React.FC = () => {
                   <Typography variant="body2" color="text.secondary">{t('onlineDevices')}</Typography>
                   <Typography variant="body2" fontWeight={700}>{summary?.devices.online ?? 0} / {summary?.devices.total ?? 0}</Typography>
                 </Stack>
-                <LinearProgress variant="determinate" value={summary?.devices.total ? summary.devices.online / summary.devices.total * 100 : 0} color={(summary?.devices.offline ?? 0) > 0 ? 'warning' : 'success'} sx={{ mt: 1, height: 7, borderRadius: 99 }} />
+                <LinearProgress aria-label={t('devices')} variant="determinate" value={summary?.devices.total ? summary.devices.online / summary.devices.total * 100 : 0} color={(summary?.devices.offline ?? 0) > 0 ? 'warning' : 'success'} sx={{ mt: 1, height: 7, borderRadius: 99 }} />
               </Box>
             </CardContent>
           </Card>
@@ -143,7 +147,7 @@ const DashboardPage: React.FC = () => {
                   <Typography variant="h6">{t('employeesByBranch')}</Typography>
                   <Typography variant="body2" color="text.secondary">{t('activeEmployeesPerBranch')}</Typography>
                 </Box>
-                <Button component={Link} to="/employees" endIcon={<ArrowForwardOutlined />} size="small">{t('viewAll')}</Button>
+                <Button component={Link} to="/employees" endIcon={forwardIcon} size="small">{t('viewAll')}</Button>
               </Stack>
               {loading ? <Box sx={{ py: 4, textAlign: 'center' }}><CircularProgress size={24} /></Box> : branchData.length === 0 ? (
                 <Box sx={{ py: 4, textAlign: 'center' }}><Typography color="text.secondary">{t('noResultsHint', { item: t('branches').toLowerCase() })}</Typography></Box>
@@ -177,7 +181,7 @@ const DashboardPage: React.FC = () => {
                   { to: '/branches', label: t('manageBranches'), icon: <ApartmentOutlined /> },
                   { to: '/devices', label: t('manageDevices'), icon: <DevicesOtherOutlined /> },
                 ].map((action) => (
-                  <Button key={action.to} component={Link} to={action.to} variant="outlined" color="inherit" startIcon={action.icon} endIcon={<ArrowForwardOutlined />} sx={{ justifyContent: 'flex-start', py: 1.15, px: 1.5, borderColor: 'divider', color: 'text.primary', '& .MuiButton-endIcon': { ml: 'auto' } }}>
+                  <Button key={action.to} component={Link} to={action.to} variant="outlined" color="inherit" startIcon={action.icon} endIcon={forwardIcon} sx={{ justifyContent: 'flex-start', py: 1.15, px: 1.5, borderColor: 'divider', color: 'text.primary', '& .MuiButton-endIcon': { ml: 'auto' } }}>
                     {action.label}
                   </Button>
                 ))}

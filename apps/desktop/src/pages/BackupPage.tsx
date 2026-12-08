@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
+import Stack from '../components/LayoutStack';
+import { Alert, Box, Button, Card, CardContent, Typography } from '@mui/material';
 import BackupOutlined from '@mui/icons-material/BackupOutlined';
 import RestoreOutlined from '@mui/icons-material/RestoreOutlined';
 import { useTranslation } from 'react-i18next';

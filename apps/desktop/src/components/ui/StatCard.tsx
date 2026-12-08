@@ -1,5 +1,6 @@
 import React from 'react';
-import { Card, CardContent, Stack, Typography, Box, CircularProgress } from '@mui/material';
+import Stack from '../LayoutStack';
+import { Card, CardContent, Typography, Box, CircularProgress } from '@mui/material';
 import { Link } from 'react-router-dom';
 
 interface StatCardProps { label: string; value: number | string; detail: string; icon: React.ReactNode; tone?: string; href?: string; loading?: boolean; }
@@ -11,6 +12,6 @@ const StatCard: React.FC<StatCardProps> = ({ label, value, detail, icon, tone = 
     </Stack>
   </CardContent>;
   const sx = { height: '100%', color: 'inherit', textDecoration: 'none', transition: 'transform var(--tickin-transition), border-color var(--tickin-transition)', '&:hover': { transform: 'translateY(-2px)', borderColor: 'primary.main' }, '&:focus-visible': { outline: 'none', boxShadow: 'var(--tickin-focus)' } };
-  return href ? <Card component={Link} to={href} aria-label={`${label}: ${value}`} sx={sx}>{content}</Card> : <Card sx={sx}>{content}</Card>;
+  return href ? <Card component={Link} to={href} sx={sx}>{content}</Card> : <Card sx={sx}>{content}</Card>;
 };
 export default StatCard;

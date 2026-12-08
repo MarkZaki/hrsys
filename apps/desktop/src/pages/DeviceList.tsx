@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Chip, Stack, Typography } from '@mui/material';
+import Stack from '../components/LayoutStack';
+import { Button, Chip, Typography } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import ArchiveDialog from '../components/ArchiveDialog';

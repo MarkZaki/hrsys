@@ -19,9 +19,10 @@ import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import TranslateOutlined from '@mui/icons-material/TranslateOutlined';
 import TickinLogo from './TickinLogo';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import Stack from './LayoutStack';
 import {
   AppBar, Avatar, Box, Chip, Divider, Drawer, IconButton, List, ListItemButton,
-  ListItemIcon, ListItemText, Stack, Toolbar, Tooltip, Typography, useMediaQuery, useTheme, Dialog, DialogTitle, DialogContent, TextField,
+  ListItemIcon, ListItemText, Toolbar, Tooltip, Typography, useMediaQuery, useTheme, Dialog, DialogTitle, DialogContent, TextField,
 } from '@mui/material';
 import { useAuth } from '../context/AuthContext';
 import { Language, usePreferences } from '../context/PreferencesContext';
@@ -90,17 +91,17 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
           <Typography variant="caption" color="text.secondary" noWrap>{t('workspace')}</Typography>
         </Box>
       </Stack>
-      <List disablePadding sx={{ display: 'grid', gap: .5 }}>
+      <List component="div" disablePadding sx={{ display: 'grid', gap: .5 }}>
         {navItems.map((item) => {
           const selected = location.pathname === item.to || (item.to === '/employees' && location.pathname.startsWith('/employees/')) || (item.to === '/dashboard' && location.pathname === '/');
           return <Tooltip key={item.to} title={isCompact ? item.label : ''} placement={direction === 'rtl' ? 'left' : 'right'}><ListItemButton className={`tickin-nav-item${isCompact ? ' tickin-sidebar-item' : ''}`} component={Link} to={item.to} selected={selected} aria-current={selected ? 'page' : undefined} aria-label={item.label} onClick={() => setMobileOpen(false)} sx={{ px: isCompact ? 1 : 1.25 }}>
-            <ListItemIcon sx={{ minWidth: isCompact ? 0 : 38, color: 'inherit' }}>{item.icon}</ListItemIcon>{!isCompact && <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 13, fontWeight: selected ? 700 : 550 }} />}
+            <ListItemIcon sx={{ minWidth: isCompact ? 0 : 38, color: 'inherit' }}>{item.icon}</ListItemIcon>{!isCompact && <ListItemText primary={item.label} slotProps={{ primary: { sx: { fontSize: 13, fontWeight: selected ? 700 : 550 } } }} />}
           </ListItemButton></Tooltip>;
         })}
       </List>
       <Box sx={{ flex: 1 }} />
       <Divider sx={{ mb: 1.5 }} />
-      <ListItemButton component={Link} to="/devices" className="tickin-status-link" sx={{ px: 1.25, py: 1 }} aria-label={t('deviceLiveStatus')}>
+      <ListItemButton component={Link} to="/devices" className="tickin-status-link" sx={{ px: 1.25, py: 1 }} aria-label={isCompact ? t('deviceLiveStatus') : undefined}>
         <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: deviceCounts.online === deviceCounts.total && deviceCounts.total > 0 ? 'success.main' : 'warning.main', mr: 1.25, flexShrink: 0 }} />
         {!isCompact && <Stack spacing={.5} sx={{ minWidth: 0 }}><Typography variant="caption" display="block" noWrap fontWeight={650}>{deviceCounts.online === deviceCounts.total && deviceCounts.total > 0 ? t('deviceLiveSync') : t('deviceSyncAttention')}</Typography><Typography variant="caption" color="text.secondary" dir="ltr" noWrap>{t('deviceCount', { count: deviceCounts.total })}</Typography></Stack>}
       </ListItemButton>
@@ -119,7 +120,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
           <Typography variant="h6" sx={{ fontSize: 20, fontWeight: 700 }}>{pageTitle}</Typography>
           <Tooltip title={t('quickSearchHint')}><IconButton onClick={() => setQuickSearchOpen(true)} aria-label={t('quickSearch')} sx={{ border: 1, borderColor: 'divider', borderRadius: 2.5 }}><SearchOutlined fontSize="small" /></IconButton></Tooltip>
           <Box sx={{ flex: 1 }} />
-          <Tooltip title={t('toggleLanguage')}><Chip clickable onClick={() => setLanguage((language === 'ar' ? 'en' : 'ar') as Language)} icon={<TranslateOutlined />} label={language === 'ar' ? t('languageEnglish') : t('languageArabic')} variant="outlined" sx={{ borderRadius: 99, px: .5, bgcolor: 'background.paper' }} /></Tooltip>
+          <Tooltip describeChild title={t('toggleLanguage')}><Chip clickable onClick={() => setLanguage((language === 'ar' ? 'en' : 'ar') as Language)} icon={<TranslateOutlined />} label={language === 'ar' ? t('languageEnglish') : t('languageArabic')} variant="outlined" sx={{ borderRadius: 99, px: .5, bgcolor: 'background.paper' }} /></Tooltip>
           <Tooltip title={mode === 'light' ? t('dark') : t('light')}><IconButton className="tickin-theme-control" onClick={toggleMode} aria-label={mode === 'light' ? t('dark') : t('light')}>{mode === 'light' ? <DarkModeOutlined fontSize="small" /> : <LightModeOutlined fontSize="small" />}</IconButton></Tooltip>
           <Chip label={role === 'admin' ? t('adminRole') : role || t('account')} sx={{ bgcolor: 'action.selected', color: 'primary.main', fontWeight: 700 }} />
           <Stack direction="row" alignItems="center" spacing={.5} sx={{ pl: .75, pr: .5, py: .25, border: 1, borderColor: 'divider', borderRadius: 99, bgcolor: 'background.paper', maxWidth: { xs: 44, sm: 220 } }}>
@@ -134,8 +135,8 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
     <Dialog open={quickSearchOpen} onClose={() => setQuickSearchOpen(false)} fullWidth maxWidth="sm" aria-labelledby="tickin-quick-search-title">
       <DialogTitle id="tickin-quick-search-title">{t('quickSearch')}</DialogTitle>
       <DialogContent>
-        <TextField autoFocus value={quickQuery} onChange={(event) => setQuickQuery(event.target.value)} placeholder={t('quickSearchPlaceholder')} InputProps={{ startAdornment: <SearchOutlined fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} /> }} />
-        <List sx={{ mt: 1 }}>{[
+        <TextField autoFocus value={quickQuery} onChange={(event) => setQuickQuery(event.target.value)} placeholder={t('quickSearchPlaceholder')} slotProps={{ input: { startAdornment: <SearchOutlined fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} /> } }} />
+        <List component="div" sx={{ mt: 1 }}>{[
           ...navItems.filter((item) => !quickQuery || item.label.toLocaleLowerCase().includes(quickQuery.toLocaleLowerCase())).map((item) => ({ label: item.label, sub: t('navigateToPage'), to: item.to, icon: item.icon })),
           ...employeeOptions.filter((employee) => quickQuery && `${employee.fullName} ${employee.employeeCode}`.toLocaleLowerCase().includes(quickQuery.toLocaleLowerCase())).slice(0, 8).map((employee) => ({ label: employee.fullName, sub: employee.employeeCode, to: `/employees/${employee.id}`, icon: <Groups2Outlined /> })),
         ].map((item) => <ListItemButton key={`${item.to}-${item.label}`} component={Link} to={item.to} onClick={() => { setQuickSearchOpen(false); setQuickQuery(''); }} sx={{ borderRadius: 2 }}><ListItemIcon>{item.icon}</ListItemIcon><ListItemText primary={item.label} secondary={item.sub} /></ListItemButton>)}</List>

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Card, CardContent, Chip, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import Stack from '../components/LayoutStack';
+import { Button, Card, CardContent, Chip, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
@@ -27,8 +28,8 @@ export default function ReportsPage() {
   return <>
     <PageHeader title={t('reportsTitle')} subtitle={t('reportsSubtitle')} />
     <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} flexWrap="wrap" alignItems="center" sx={{ mb: 2 }}>
-      <TextField type="date" label={t('reportFrom')} value={from} onChange={(e) => setFrom(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ flex: '1 1 168px', minWidth: 168, maxWidth: 220 }} />
-      <TextField type="date" label={t('reportTo')} value={to} onChange={(e) => setTo(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ flex: '1 1 168px', minWidth: 168, maxWidth: 220 }} />
+      <TextField type="date" label={t('reportFrom')} value={from} onChange={(e) => setFrom(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ flex: '1 1 168px', minWidth: 168, maxWidth: 220 }} />
+      <TextField type="date" label={t('reportTo')} value={to} onChange={(e) => setTo(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ flex: '1 1 168px', minWidth: 168, maxWidth: 220 }} />
       <TextField select label={t('employees')} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} sx={{ flex: '1 1 230px', minWidth: 230 }}><MenuItem value="">{t('allEmployees')}</MenuItem>{employees.map((e) => <MenuItem key={e.id} value={e.id}>{e.fullName} · {e.employeeCode}</MenuItem>)}</TextField>
       <Button sx={{ minWidth: 108, flexShrink: 0 }} startIcon={<DownloadOutlined />} variant="outlined" onClick={() => void download('/reports/export.csv', 'hr-report.csv')}>{t('exportCsv')}</Button>
       <Button sx={{ minWidth: 116, flexShrink: 0 }} startIcon={<DownloadOutlined />} variant="outlined" onClick={() => void download('/reports/export.xlsx', 'hr-report.xlsx')}>{t('exportXlsx')}</Button>

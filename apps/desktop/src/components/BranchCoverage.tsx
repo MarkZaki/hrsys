@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Card, CardContent, Chip, CircularProgress, Divider, Stack, Typography } from '@mui/material';
+import Stack from './LayoutStack';
+import { Box, Card, CardContent, Chip, CircularProgress, Divider, Typography } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 

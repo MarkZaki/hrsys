@@ -49,7 +49,7 @@ Each choice below is configurable where practical. Change the relevant environme
 |---|---|---|
 | Shared spacing | Normalize MUI spacing to a 4px grid and use named layout tokens. | Smallest shared change that aligns spacing without changing typography or page order. |
 | Table width | Keep wide tables scrolling inside the table card and pin the name and action edges. | Preserves useful numeric widths on HR lists at narrow viewports. |
-| Browser automation | Use an isolated local Edge CDP profile with a private ephemeral DevTools port. | Playwright installation was unavailable in the earlier redesign work; no app runtime dependency or external service is introduced. |
+| Browser automation | Use Playwright with the installed local Edge binary for route, viewport, accessibility and console checks; retain isolated CDP interception for API edge-state mocks. | No browser download or app runtime dependency is needed; all browser requests stay local. |
 | Text parity | Compare normalized visible word counts and ignore only the language-control glyph and volatile last-login timestamp. | Row ordering and a login-updated timestamp vary while all labels and content remain unchanged. |
 | Icon family | Keep the installed, locally bundled Material icon package and standardize on Outlined variants. | Avoids a new package and keeps the runtime fully offline. |
 | Supplied logo | Copy `design/icons/SVG.svg` unchanged; use it as the shared brand mark, SVG favicon and source for PNG/ICO platform variants. | The blue tile keeps its white mark legible in both themes without altering the artwork. |

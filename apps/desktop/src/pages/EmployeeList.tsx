@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
+import Stack from '../components/LayoutStack';
+import { Button, Chip, FormControlLabel, Switch, Typography } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import ArchiveDialog from '../components/ArchiveDialog';

@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert, Box, Button, Card, CardContent, Checkbox, Chip, FormControl, FormControlLabel,
-  Grid, InputLabel, MenuItem, Select, Stack, Switch, TextField, Tooltip, Typography,
+  Grid, InputLabel, MenuItem, Select, Switch, TextField, Tooltip, Typography,
 } from '@mui/material';
+import Stack from '../components/LayoutStack';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import SaveOutlined from '@mui/icons-material/SaveOutlined';
 import toast from 'react-hot-toast';
@@ -113,7 +114,7 @@ const RulesPage: React.FC = () => {
     const value = values[field.key] ?? '';
     const helper = <Tooltip title={t(field.help)}><InfoOutlined color="action" fontSize="small" /></Tooltip>;
     if (field.kind === 'boolean') return <FormControlLabel sx={{ m: 0, minHeight: 56 }} control={<Checkbox checked={Boolean(value)} onChange={(event) => update(field.key, event.target.checked)} />} label={<Stack direction="row" spacing={1} alignItems="center"><span>{field.key === 'singlePunchHalfDay' ? t(value ? 'enabled' : 'disabled') : t(value ? 'deduct' : 'doNotDeduct')}</span>{helper}</Stack>} />;
-    if (field.kind === 'select') return <FormControl fullWidth size="small"><InputLabel>{t(field.label)}</InputLabel><Select value={String(value)} label={t(field.label)} onChange={(event) => update(field.key, field.key === 'weekStartsOn' ? Number(event.target.value) : event.target.value)}>{field.options?.map(([option, label]) => <MenuItem key={option} value={option}>{t(label)}</MenuItem>)}</Select></FormControl>;
+    if (field.kind === 'select') return <FormControl fullWidth size="small"><InputLabel>{t(field.label)}</InputLabel><Select aria-label={t(field.label)} value={String(value)} label={t(field.label)} onChange={(event) => update(field.key, field.key === 'weekStartsOn' ? Number(event.target.value) : event.target.value)}>{field.options?.map(([option, label]) => <MenuItem key={option} value={option}>{t(label)}</MenuItem>)}</Select></FormControl>;
     return <TextField fullWidth size="small" type={field.kind === 'number' ? 'number' : 'text'} label={<Stack direction="row" spacing={1} alignItems="center">{t(field.label)}{helper}</Stack>} value={value} onChange={(event) => update(field.key, field.kind === 'number' ? (event.target.value === '' ? null : Number(event.target.value)) : event.target.value)} slotProps={{ htmlInput: { min: field.min, max: field.max, step: field.step } }} />;
   };
 
@@ -139,7 +140,7 @@ const RulesPage: React.FC = () => {
         <Box><Typography variant="h6">{t('employeeOverrides')}</Typography><Typography variant="body2" color="text.secondary">{t('employeeOverridesHint')}</Typography></Box>
         <Chip label={t('employeesWithOverrides', { count: overrideNames.length })} variant="outlined" />
       </Stack>
-      <FormControl fullWidth size="small"><InputLabel>{t('selectEmployee')}</InputLabel><Select value={selectedEmployee} label={t('selectEmployee')} onChange={(event) => void loadEmployee(event.target.value)}><MenuItem value="">{t('selectEmployee')}</MenuItem>{employees.map((employee) => <MenuItem key={employee.id} value={employee.id}>{employee.fullName} · {employee.employeeCode}</MenuItem>)}</Select></FormControl>
+      <FormControl fullWidth size="small"><InputLabel>{t('selectEmployee')}</InputLabel><Select aria-label={t('selectEmployee')} value={selectedEmployee} label={t('selectEmployee')} onChange={(event) => void loadEmployee(event.target.value)}><MenuItem value="">{t('selectEmployee')}</MenuItem>{employees.map((employee) => <MenuItem key={employee.id} value={employee.id}>{employee.fullName} · {employee.employeeCode}</MenuItem>)}</Select></FormControl>
       {overrideNames.length > 0 && <Stack direction="row" gap={0.75} flexWrap="wrap">{overrideNames.map((employee) => <Chip key={employee.id} size="small" label={`${employee.fullName} (${employee.fields.length})`} variant="outlined" onClick={() => void loadEmployee(employee.id)} />)}</Stack>}
       {!selectedEmployee ? <Typography color="text.secondary">{t('chooseEmployeeForOverrides')}</Typography> : <>
         <Alert severity="info">{t('overrideSelected', { name: employeeName, count: overriddenFieldCount })}</Alert>

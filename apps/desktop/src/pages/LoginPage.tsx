@@ -6,7 +6,8 @@ import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
 import TickinLogo from '../components/TickinLogo';
-import { Alert, Box, Button, Card, FormControl, IconButton, InputAdornment, MenuItem, Select, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import Stack from '../components/LayoutStack';
+import { Alert, Box, Button, Card, FormControl, IconButton, InputAdornment, MenuItem, Select, TextField, Tooltip, Typography } from '@mui/material';
 import { Language, usePreferences } from '../context/PreferencesContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -100,7 +101,7 @@ const LoginPage: React.FC = () => {
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
                 required
-                InputProps={{ endAdornment: <InputAdornment position="end"><Tooltip title={showPassword ? t('hidePassword') : t('showPassword')}><IconButton aria-label={showPassword ? t('hidePassword') : t('showPassword')} onClick={() => setShowPassword((visible) => !visible)} edge="end">{showPassword ? <VisibilityOffOutlined /> : <VisibilityOutlined />}</IconButton></Tooltip></InputAdornment> }}
+                slotProps={{ input: { endAdornment: <InputAdornment position="end"><Tooltip title={showPassword ? t('hidePassword') : t('showPassword')}><IconButton aria-label={showPassword ? t('hidePassword') : t('showPassword')} onClick={() => setShowPassword((visible) => !visible)} edge="end">{showPassword ? <VisibilityOffOutlined /> : <VisibilityOutlined />}</IconButton></Tooltip></InputAdornment> }}}
               />
               <Button type="submit" variant="contained" size="large" disabled={loading} sx={{ mt: 0.8, py: 1.35, borderRadius: 2.5 }}>
                 {loading ? t('loading') : t('signIn')}
@@ -108,7 +109,7 @@ const LoginPage: React.FC = () => {
               <Button component={Link} to="/forgot-password" variant="text" size="small" sx={{ alignSelf: 'center' }}>{t('forgotPassword')}</Button>
             </Stack>
           </Card>
-          <Typography variant="caption" color="text.secondary" textAlign="center" sx={{ mt: 3 }}>{t('workspace')} · {t('appName')}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ mt: 3, textAlign: 'center' }}>{t('workspace')} · {t('appName')}</Typography>
         </Stack>
       </Stack>
     </Box>

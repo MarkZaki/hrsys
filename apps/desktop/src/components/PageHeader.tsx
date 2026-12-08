@@ -1,5 +1,6 @@
 import React from 'react';
-import { Box, Stack, Typography } from '@mui/material';
+import Stack from './LayoutStack';
+import { Box, Typography } from '@mui/material';
 
 interface PageHeaderProps {
   title: string;

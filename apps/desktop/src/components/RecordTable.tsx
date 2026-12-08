@@ -3,12 +3,13 @@ import { useTranslation } from "react-i18next";
 import ArchiveOutlined from "@mui/icons-material/ArchiveOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import SearchOffOutlined from "@mui/icons-material/SearchOffOutlined";
+import Stack from "./LayoutStack";
 import {
   Box,
   CircularProgress,
   IconButton,
   Paper,
-  Stack,
+
   Table,
   TableBody,
   TableCell,
@@ -99,7 +100,7 @@ function RecordTable<T extends { id: string }>({
               ))}
               {hasActions && (
                 <TableCell
-                  align="end"
+                  align="right"
                   sx={{
                     color: "text.secondary",
                     fontWeight: 700,
@@ -185,7 +186,7 @@ function RecordTable<T extends { id: string }>({
                     </TableCell>
                   ))}
                   {hasActions && (
-                    <TableCell align="end" sx={{ whiteSpace: "nowrap", position: 'sticky', insetInlineEnd: 0, zIndex: 2, bgcolor: 'background.paper' }}>
+                    <TableCell align="right" sx={{ whiteSpace: "nowrap", position: 'sticky', insetInlineEnd: 0, zIndex: 2, bgcolor: 'background.paper' }}>
                       {onEdit && (
                         <Tooltip title={t("edit")}>
                           <IconButton

@@ -21,7 +21,7 @@ const RecordToolbar: React.FC<Props> = ({ item, createLabel, query, onQueryChang
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
         sx={{ maxWidth: { sm: 360 }, gridColumn: 1 }}
-        InputProps={{ startAdornment: <InputAdornment position="start"><SearchOutlined fontSize="small" color="action" /></InputAdornment> }}
+        slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchOutlined fontSize="small" color="action" /></InputAdornment> } }}
       />
       {onCreate && <Button onClick={onCreate} variant="contained" startIcon={<AddOutlined />} sx={{ gridColumn: { sm: 3 }, justifySelf: { sm: 'end' }, px: 2.2 }}>{createLabel}</Button>}
     </Box>

@@ -31,6 +31,8 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "@types/leaflet": "^1.9.22",
     "@types/react": "^18.2.83",
     "@vitejs/plugin-react": "^6.3.0",

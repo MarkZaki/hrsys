@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material';
+import Stack from '../components/LayoutStack';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
@@ -37,7 +38,7 @@ export default function AttendancePage() {
   return <>
     <PageHeader title={t('attendanceTitle')} subtitle={t('attendanceSubtitle')} />
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
-      <TextField type="date" label={t('attendanceDate')} value={date} onChange={(e) => setDate(e.target.value)} InputLabelProps={{ shrink: true }} />
+      <TextField type="date" label={t('attendanceDate')} value={date} onChange={(e) => setDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
       <TextField select label={t('employees')} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} sx={{ minWidth: 200 }}><MenuItem value="">{t('allEmployees')}</MenuItem>{employees.map((e) => <MenuItem key={e.id} value={e.id}>{e.fullName} · {e.employeeCode}</MenuItem>)}</TextField>
       <TextField select label={t('attendanceStatus')} value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 180 }}><MenuItem value="">{t('allStatuses')}</MenuItem>{['on_time', 'early_arrival', 'late', 'early_departure', 'overtime', 'absent', 'incomplete', 'leave', 'day_off', 'unassigned'].map((s) => <MenuItem key={s} value={s}>{t(`attendance_${s}`)}</MenuItem>)}</TextField>
     </Stack>
@@ -45,6 +46,6 @@ export default function AttendancePage() {
       {rows.map((row) => <TableRow key={row.employeeId} hover><TableCell>{row.fullName}<br /><small>{row.employeeCode}</small></TableCell><TableCell>{time(row.shiftStart)}–{time(row.shiftEnd)}</TableCell><TableCell>{time(row.punchIn)}</TableCell><TableCell>{time(row.punchOut)}</TableCell><TableCell><StatusBadge status={row.status} label={t(`attendance_${row.status}`)} clickable onClick={() => setStatus(row.status)} /></TableCell><TableCell>{row.lateMinutes ? `${t('attendanceLateShort')} ${row.lateMinutes} · ` : ''}{row.earlyOutMinutes ? `${t('attendanceEarlyOutShort')} ${row.earlyOutMinutes} · ` : ''}{row.overtimeMinutes ? `${t('attendanceOvertimeShort')} ${row.overtimeMinutes}` : '—'}</TableCell><TableCell><Button size="small" disabled={row.closed} onClick={() => openCorrection(row)}>{t('correct')}</Button></TableCell></TableRow>)}
       {!rows.length && <TableRow><TableCell colSpan={7} align="center">{t('attendanceNoRows')}</TableCell></TableRow>}
     </TableBody></Table></TableContainer>
-    <Dialog open={Boolean(edit)} onClose={() => setEdit(null)} fullWidth maxWidth="sm"><DialogTitle>{t('attendanceCorrectTitle')}</DialogTitle><DialogContent><Stack spacing={2} sx={{ pt: 1 }}><TextField type="datetime-local" label={t('checkIn')} value={punchIn} onChange={(e) => setPunchIn(e.target.value)} InputLabelProps={{ shrink: true }} /><TextField type="datetime-local" label={t('checkOut')} value={punchOut} onChange={(e) => setPunchOut(e.target.value)} InputLabelProps={{ shrink: true }} /><TextField required multiline minRows={2} label={t('attendanceReason')} value={reason} onChange={(e) => setReason(e.target.value)} /></Stack></DialogContent><DialogActions><Button onClick={() => setEdit(null)}>{t('cancel')}</Button><Button variant="contained" disabled={!reason.trim()} onClick={() => void saveCorrection()}>{t('save')}</Button></DialogActions></Dialog>
+    <Dialog open={Boolean(edit)} onClose={() => setEdit(null)} fullWidth maxWidth="sm"><DialogTitle>{t('attendanceCorrectTitle')}</DialogTitle><DialogContent><Stack spacing={2} sx={{ pt: 1 }}><TextField type="datetime-local" label={t('checkIn')} value={punchIn} onChange={(e) => setPunchIn(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} /><TextField type="datetime-local" label={t('checkOut')} value={punchOut} onChange={(e) => setPunchOut(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} /><TextField required multiline minRows={2} label={t('attendanceReason')} value={reason} onChange={(e) => setReason(e.target.value)} /></Stack></DialogContent><DialogActions><Button onClick={() => setEdit(null)}>{t('cancel')}</Button><Button variant="contained" disabled={!reason.trim()} onClick={() => void saveCorrection()}>{t('save')}</Button></DialogActions></Dialog>
   </>;
 }

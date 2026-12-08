@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel,
-  ListItemText, MenuItem, OutlinedInput, Select, Stack, TextField, Typography,
+  ListItemText, MenuItem, OutlinedInput, Select, TextField, Typography,
 } from '@mui/material';
+import Stack from './LayoutStack';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import { multiBranchEnabled } from '../config';

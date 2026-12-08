@@ -11,6 +11,8 @@ const apiPort = env.API_HOST_PORT || '3000';
 const loginResponse = await fetch(`http://127.0.0.1:${apiPort}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: env.SEED_ADMIN_USERNAME, password: env.SEED_ADMIN_PASSWORD }) });
 if (!loginResponse.ok) throw new Error(`Login failed (${loginResponse.status}).`);
 const { token } = await loginResponse.json();
+const employeeResponse = await fetch(`http://127.0.0.1:${apiPort}/employees`, { headers: { authorization: `Bearer ${token}` } });
+const employeeSeed = employeeResponse.ok ? await employeeResponse.json() : [];
 const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter(Boolean).map((dir) => join(dir, 'Microsoft', 'Edge', 'Application', 'msedge.exe')).find(existsSync);
 if (!edge) throw new Error('Microsoft Edge is required for local state screenshots.');
 const userData = join(root, '.dev', `edge-ui-states-${process.pid}`);
@@ -28,10 +30,33 @@ await new Promise((resolveOpen, reject) => { ws.addEventListener('open', resolve
 let nextId = 0;
 const pending = new Map();
 const errors = [];
-ws.addEventListener('message', ({ data }) => { const message = JSON.parse(data.toString()); if (message.id && pending.has(message.id)) { pending.get(message.id)(message); pending.delete(message.id); } if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text); });
+let employeeMockMode = 'pass';
+ws.addEventListener('message', ({ data }) => {
+  const message = JSON.parse(data.toString());
+  if (message.id && pending.has(message.id)) { pending.get(message.id)(message); pending.delete(message.id); }
+  if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text);
+  if (message.method === 'Fetch.requestPaused') {
+    const { requestId, request } = message.params;
+    const path = new URL(request.url).pathname;
+    if (path !== '/api/employees' || employeeMockMode === 'pass') { void send('Fetch.continueRequest', { requestId }); return; }
+    const rows = employeeMockMode === 'empty' ? [] : Array.from({ length: 150 }, (_, index) => ({
+      ...employeeSeed[index % Math.max(employeeSeed.length, 1)],
+      id: `polish-edge-${index + 1}`,
+      employeeCode: `EDGE-${String(index + 1).padStart(3, '0')}`,
+      fullName: index === 0 ? 'Very Long English Employee Name for Overflow Review' : index === 1 ? 'موظفة عربية باسم طويل جداً لاختبار التفاف النص وتجاوزه للمساحة' : `Polish Demo ${index + 1}`,
+      jobTitle: index === 0 ? 'Senior International Workforce Operations and Payroll Coordinator' : index === 1 ? 'مدير عمليات الموارد البشرية والرواتب والشؤون الإدارية' : 'Demo employee',
+      department: index === 0 ? 'People Operations and Administration' : 'Sample department',
+      rateAmount: index < 2 ? 999999999.99 : employeeSeed[index % Math.max(employeeSeed.length, 1)]?.rateAmount ?? 1200,
+      rateCurrency: 'EGP',
+    }));
+    const body = Buffer.from(JSON.stringify(rows)).toString('base64');
+    void send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: 'application/json; charset=utf-8' }], body });
+  }
+});
 const send = (method, params = {}) => new Promise((resolveCommand, reject) => { const id = ++nextId; pending.set(id, (message) => message.error ? reject(new Error(message.error.message)) : resolveCommand(message.result)); ws.send(JSON.stringify({ id, method, params })); });
 const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.value;
 await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+await send('Fetch.enable', { patterns: [{ urlPattern: '*://*/api/employees*', requestStage: 'Request' }] });
 const outDir = join(root, process.env.UI_OUT_DIR || 'design/polish/before', 'states'); mkdirSync(outDir, { recursive: true });
 const themes = [{ theme: 'light', lang: 'en' }, { theme: 'dark', lang: 'en' }, { theme: 'light', lang: 'ar' }, { theme: 'dark', lang: 'ar' }];
 const states = [];
@@ -89,6 +114,14 @@ for (const combo of themes) {
   await navigate('/employees');
   await evaluate("(() => { const input=document.querySelector('input[type=text]'); if(!input)return; const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(input,'no-polish-match-999'); input.dispatchEvent(new Event('input',{bubbles:true})); input.dispatchEvent(new Event('change',{bubbles:true})); })()");
   await wait(); await capture('employees-no-results', combo, 1366);
+  await navigate('/dashboard');
+  employeeMockMode = '150';
+  await navigate('/employees'); await wait(1100); await capture('employees-edge-150', combo, 1366);
+  await navigate('/dashboard');
+  employeeMockMode = 'empty';
+  await navigate('/employees'); await wait(700); await capture('employees-zero-data', combo, 1366);
+  await navigate('/dashboard');
+  employeeMockMode = 'pass';
   await navigate('/dashboard');
   await send('Network.setBlockedURLs', { urls: ['*api/employees*'] });
   await navigate('/employees'); await wait(300);

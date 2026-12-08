@@ -2,7 +2,8 @@ import React, { useEffect, useMemo } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, Popup, useMap } from 'react-leaflet';
 import { useTranslation } from 'react-i18next';
-import { Box, Chip, Stack, Typography } from '@mui/material';
+import Stack from './LayoutStack';
+import { Box, Chip, Typography } from '@mui/material';
 
 export interface MappedBranch {
   id: string;

@@ -37,3 +37,12 @@ Baseline captured on 2026-12-09 from the seeded Docker app, before polish change
 - Employee no-results and API-error states. Offline devices are present in the device list screenshots.
 
 The current rules screen has no employee-exception dialog. The seeded payroll period is already closed, so its close confirmation is disabled; a safe draft period was not created. Restore confirmation requires selecting a backup file. Zero and 150-employee responses are mocked through CDP without modifying the database. State screenshots do not submit, archive, close payroll, restore backups, or mutate demo data.
+
+## Final automated QA (2026-12-09)
+
+- Playwright + local Microsoft Edge captured all 224 route/theme/language/viewport combinations (14 routes × 4 modes × 4 widths) into `after/`; `after/text-manifest.json` is the normalized visible-text record.
+- Browser scan reported 0 page errors, console errors, external requests, document overflow, visible clipping, offscreen overlays, interactive overlaps, placeholders, basic accessibility-name issues, or text-parity differences.
+- Axe ran on all 56 route/theme/language combinations at 1366px: 44 serious `color-contrast` instances and 0 critical violations. These palette findings are logged for a separate color-accessibility pass because color changes were out of scope.
+- The state runner captured 68 safe dialog/menu/empty/error/edge-data states; the 150-employee and zero-row API responses were intercepted in-browser and runtime errors were 0. Payroll-close and restore confirmations remain unopened because the seeded period is already closed and restore requires a selected file.
+- Desktop tests: 61/61 passed. Vite production build and API TypeScript build passed. A no-cache Docker web build and container recreation passed; full all-service no-cache build is in progress.
+- The browser request monitor observed no external requests. A physical internet-disconnect test was not performed.

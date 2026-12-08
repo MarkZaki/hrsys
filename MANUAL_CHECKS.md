@@ -1,4 +1,4 @@
-# Manual checks for project owner
+﻿# Manual checks for project owner
 
 The real terminal and a second Windows PC are not available in this workspace. Check these before relying on a production rollout.
 
@@ -7,9 +7,9 @@ The real terminal and a second Windows PC are not available in this workspace. C
 - [ ] **Windows installer:** no self-contained Windows installer has been produced yet. When the host installer is available, install on a clean PC with no Node/Python, verify data location and backup/restore, then upgrade/reinstall without losing the database.
 - [ ] **LAN sharing:** on the host PC allow TCP 5173 and 3000 through Windows Defender Firewall on the Private network only. From a second PC, connect in Client mode to `http://<host-LAN-IP>:5173`, sign in, create/update an employee on one PC, and verify it appears on the other. The two-client concurrent write/read flow passed on this host; confirm it from a real second PC and verify simultaneous conflicting edits are handled clearly.
 - [ ] **Fully offline:** disconnect the host and clients from the internet while keeping LAN enabled. Exercise login, dashboard, employees, devices, attendance, rules, payroll and exports as they become available. Confirm no external DNS/HTTP requests or missing fonts/assets. The map uses an offline coordinate grid and has no geographic tile detail. Then disconnect LAN too and confirm client writes are unavailable as expected.
-- [ ] **Docker revalidation:** Docker Desktop's Linux engine stopped responding after an image export I/O error in this session. When it is healthy, run `docker compose --env-file .dev/runtime.env -f deploy/docker-compose.yml build --no-cache` and `py scripts/dev.py`, then rerun `npm.cmd test -- --run` with the API/web services up. Confirm the API and web services become healthy.
+- [x] **Docker revalidation:** A full no-cache API/web image build completed. API and web containers were recreated; API health returned `{"status":"ok"}` and the web returned HTTP 200. The application suite, Vite build, and API TypeScript build pass.
 - [ ] **Arabic PDF:** generate employee and combined PDFs with Arabic names/text, extract text, render pages to images, and visually confirm Arabic shaping, RTL order, numerals, header/footer and page numbering.
-- [ ] **Ambiguous rule meanings:** confirm that monthly factor `1.5` multiplies `monthly × 12/52` to get weekly base pay, and that the extra cutoff is additional grace before a full-minute deduction. Confirm six working days/week, eight hours/day and Sunday week start. Update the configurable rules before closing payroll if these assumptions are wrong.
+- [ ] **Ambiguous rule meanings:** confirm that monthly factor `1.5` multiplies `monthly Ã— 12/52` to get weekly base pay, and that the extra cutoff is additional grace before a full-minute deduction. Confirm six working days/week, eight hours/day and Sunday week start. Update the configurable rules before closing payroll if these assumptions are wrong.
 - [ ] Confirm the company's recurring weekly vacation-day convention for overnight shifts: interim behavior ties leave to the shift's start day, so a Friday-start night shift can finish after midnight even when Saturday is an off day.
 - [ ] **Backups:** inspect the host backup folder, run a manual backup, restore to a disposable copy/environment, and verify expected employee/punch counts before production data is entered.
 
@@ -31,3 +31,4 @@ The real terminal and a second Windows PC are not available in this workspace. C
 - [ ] No packaged desktop executable exists in this repository output. If one is produced later, verify its icon uses the supplied logo.
 - [ ] The employee-list shift separator currently renders as `?`. It was preserved because this polish scope forbids changing visible text; replace it only in a separate text/content fix.
 - [ ] Payroll-close confirmation and backup-restore confirmation could not be opened safely against the already-closed demo period and without selecting a backup file.
+- [ ] Axe contrast findings remain for existing palette colors. Palette changes were explicitly out of scope; review contrast values in a separate color-accessibility pass.

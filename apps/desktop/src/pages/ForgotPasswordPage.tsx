@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
+import Stack from '../components/LayoutStack';
+import { Alert, Box, Button, Card, TextField, Typography } from '@mui/material';
 import { api } from '../apiWrapper';
 import { usePreferences } from '../context/PreferencesContext';
 import TickinLogo from '../components/TickinLogo';
