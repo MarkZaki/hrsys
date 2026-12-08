@@ -100,6 +100,7 @@ export async function deviceRoutes(app: FastifyInstance) {
       client = await createZkClient({ ip, port: device.port || 4370, timeout: 10000, commKey: Number(device.commKey || 0) });
       await client.connect();
       const deviceUsers = await client.getUsers(); let mappedUsers = 0;
+      const mappedPins = new Set<string>();
       for (const user of deviceUsers) {
         const userId = String(user.userId); const employee = await prisma.employee.findUnique({ where: { deviceUserId: Number(userId) } });
         await prisma.deviceUser.upsert({ where: { deviceId_userId: { deviceId: device.id, userId } }, update: { name: user.name, uid: user.uid }, create: { deviceId: device.id, userId, name: user.name, uid: user.uid } });
@@ -107,18 +108,20 @@ export async function deviceRoutes(app: FastifyInstance) {
           const existingPin = await prisma.devicePin.findFirst({ where: { deviceId: device.id, pin: userId } });
           if (existingPin) await prisma.devicePin.update({ where: { id: existingPin.id }, data: { employeeId: employee.id } });
           else await prisma.devicePin.create({ data: { deviceId: device.id, pin: userId, employeeId: employee.id } });
+          mappedPins.add(userId);
           mappedUsers++;
         }
       }
-      const attendance = await client.getAttendances(); let inserted = 0;
+      const attendance = await client.getAttendances(); let inserted = 0; let unmappedPunches = 0;
       for (const record of attendance) {
         const normalized = validAttendanceLog(record); if (!normalized) continue;
+        if (!mappedPins.has(normalized.pin)) unmappedPunches++;
         const result = await prisma.rawPunch.createMany({ data: [{ deviceId: device.id, pin: normalized.pin, punchedAt: normalized.punchedAt, statusRaw: record.punch == null ? null : String(record.punch), verifyRaw: record.status == null ? null : String(record.status), payloadRaw: JSON.stringify(record) }], skipDuplicates: true });
         inserted += result.count;
       }
       const now = new Date();
       await prisma.device.update({ where: { id: device.id }, data: { status: 'online', lastIp: ip, lastSeenAt: now, lastSyncAt: now } });
-      return { synced: true, users: deviceUsers.length, mappedUsers, punchesRead: attendance.length, punchesInserted: inserted, unmappedPunches: Math.max(0, attendance.length - mappedUsers) };
+      return { synced: true, users: deviceUsers.length, mappedUsers, punchesRead: attendance.length, punchesInserted: inserted, unmappedPunches };
     } catch (error) {
       await prisma.device.update({ where: { id: device.id }, data: { status: 'offline' } }).catch(() => undefined);
       return reply.code(502).send({ synced: false, ip, message: error instanceof Error ? error.message : 'Device sync failed.' });
@@ -128,8 +131,9 @@ export async function deviceRoutes(app: FastifyInstance) {
   app.post('/devices/:id/sync-time', async (req, reply) => {
     const device = await prisma.device.findUnique({ where: { id: (req.params as { id: string }).id } });
     if (!device) return reply.code(404).send({ error: 'Device not found.' });
+    const rules = await readGlobalRules();
     let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
-    try { client = await createZkClient({ ip: device.ip || '192.168.1.201', port: device.port || 4370, timeout: 5000, commKey: Number(device.commKey || 0) }); await client.connect(); await client.setTime(new Date()); return { synced: true, deviceTime: await client.getTime() }; }
+    try { client = await createZkClient({ ip: device.ip || rules.checkInDeviceIp, port: device.port || 4370, timeout: 5000, commKey: Number(device.commKey || 0) }); await client.connect(); await client.setTime(new Date()); return { synced: true, deviceTime: await client.getTime() }; }
     catch (error) { return reply.code(502).send({ error: error instanceof Error ? error.message : 'Device time sync failed.' }); }
     finally { await client?.disconnect().catch(() => undefined); }
   });
