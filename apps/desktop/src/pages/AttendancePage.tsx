@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
@@ -12,6 +13,7 @@ const time = (value: string | null) => value ? new Date(value).toLocaleTimeStrin
 
 export default function AttendancePage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
   const [date, setDate] = useState(localToday()); const [employeeId, setEmployeeId] = useState(''); const [status, setStatus] = useState('');
   const [rows, setRows] = useState<RecordRow[]>([]); const [employees, setEmployees] = useState<Employee[]>([]);
   const [edit, setEdit] = useState<RecordRow | null>(null); const [punchIn, setPunchIn] = useState(''); const [punchOut, setPunchOut] = useState(''); const [reason, setReason] = useState('');
@@ -19,6 +21,11 @@ export default function AttendancePage() {
     const [result, people] = await Promise.all([api.get('/attendance', { params: { date, employeeId: employeeId || undefined, status: status || undefined } }), api.get<Employee[]>('/employees')]);
     setRows(result.data.records); setEmployees(people.data);
   };
+  useEffect(() => {
+    const targetDate = searchParams.get('date'); const targetEmployee = searchParams.get('employeeId');
+    if (targetDate && /^\d{4}-\d{2}-\d{2}$/.test(targetDate)) setDate(targetDate);
+    if (targetEmployee) setEmployeeId(targetEmployee);
+  }, [searchParams]);
   useEffect(() => { void load().catch(() => toast.error(t('attendanceLoadError'))); }, [date, employeeId, status]);
   const openCorrection = (row: RecordRow) => { setEdit(row); setPunchIn(row.punchIn ? new Date(row.punchIn).toISOString().slice(0, 16) : ''); setPunchOut(row.punchOut ? new Date(row.punchOut).toISOString().slice(0, 16) : ''); setReason(''); };
   const saveCorrection = async () => {
