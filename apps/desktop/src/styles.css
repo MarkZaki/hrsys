@@ -64,7 +64,7 @@ button, a, [role='button'] { -webkit-tap-highlight-color: transparent; }
 .tickin-status-link { border-radius: var(--tickin-radius-md); color: var(--tickin-muted); }
 .tickin-status-link:hover { background: color-mix(in srgb, var(--tickin-primary) 8%, transparent); }
 .tickin-theme-control { min-width: 40px; min-height: 40px; border: 1px solid var(--tickin-border) !important; border-radius: var(--tickin-radius-pill) !important; }
-.tickin-page { width: 100%; max-width: var(--tickin-content-max, 1600px); margin-inline: auto; }
+.tickin-page { width: 100%; max-width: var(--tickin-content-max, 1600px); margin-inline: auto; overflow-x: clip; }
 
 button,
 input,
@@ -94,10 +94,10 @@ textarea {
   display: block;
   width: 28px;
   height: 28px;
-  border: 3px solid #fff;
+  border: 3px solid var(--tickin-primary-contrast);
   border-radius: 50% 50% 50% 0;
   background: var(--tickin-primary);
-  box-shadow: 0 3px 12px rgb(16 45 39 / 28%);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--tickin-text) 28%, transparent);
   transform: rotate(-45deg);
 }
 
@@ -108,7 +108,7 @@ textarea {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--tickin-primary-contrast);
   content: '';
 }
 

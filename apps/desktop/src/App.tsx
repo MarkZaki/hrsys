@@ -20,6 +20,7 @@ import ReportsPage from './pages/ReportsPage';
 import { Box, CircularProgress } from '@mui/material';
 import { multiBranchEnabled } from './config';
 import StyleGuidePage from './pages/StyleGuidePage';
+import EmployeeProfilePage from './pages/EmployeeProfilePage';
 
 const App: React.FC = () => {
   const { token, role, ready } = useAuth();
@@ -46,6 +47,7 @@ const App: React.FC = () => {
         <Route path="/dashboard" element={<DashboardPage />} />
         {multiBranchEnabled ? <Route path="/branches" element={<BranchList />} /> : <Route path="/branches/*" element={<Navigate to="/dashboard" replace />} />}
         <Route path="/devices" element={<DeviceList />} />
+        <Route path="/employees/:id" element={<EmployeeProfilePage />} />
         <Route path="/employees" element={<EmployeeList />} />
         <Route path="/attendance" element={<AttendancePage />} />
         <Route path="/reports" element={<ReportsPage />} />

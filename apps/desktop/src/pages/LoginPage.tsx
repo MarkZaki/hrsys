@@ -70,7 +70,7 @@ const LoginPage: React.FC = () => {
         <Stack justifyContent="center" sx={{ flex: 1, width: '100%', maxWidth: 448, mx: 'auto', py: 5 }}>
           <Box sx={{ textAlign: 'center', mb: 2.5 }}>
             <Box sx={{ display: 'inline-grid', placeItems: 'center', width: 48, height: 48, mb: 1.5, borderRadius: '14px', bgcolor: 'primary.main', color: 'primary.contrastText' }}><CheckRounded fontSize="large" /></Box>
-            <Typography variant="h5" sx={{ fontSize: 23 }}>{t('welcome')}</Typography>
+            <Typography variant="h5" sx={{ fontSize: 23 }}>{t('signInTitle')}</Typography>
             <Typography color="text.secondary" variant="body2" sx={{ mt: .5 }}>{t('signInHint')}</Typography>
           </Box>
 

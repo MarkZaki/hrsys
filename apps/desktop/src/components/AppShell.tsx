@@ -17,9 +17,10 @@ import LightModeRounded from '@mui/icons-material/LightModeRounded';
 import MenuRounded from '@mui/icons-material/MenuRounded';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import CheckRounded from '@mui/icons-material/CheckRounded';
+import SearchRounded from '@mui/icons-material/SearchRounded';
 import {
   AppBar, Avatar, Box, Chip, Divider, Drawer, IconButton, List, ListItemButton,
-  ListItemIcon, ListItemText, Stack, Toolbar, Tooltip, Typography, useMediaQuery, useTheme,
+  ListItemIcon, ListItemText, Stack, Toolbar, Tooltip, Typography, useMediaQuery, useTheme, Dialog, DialogTitle, DialogContent, TextField,
 } from '@mui/material';
 import { useAuth } from '../context/AuthContext';
 import { Language, usePreferences } from '../context/PreferencesContext';
@@ -37,6 +38,9 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const isCompact = useMediaQuery(theme.breakpoints.between('md', 'lg'));
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState('');
+  const [employeeOptions, setEmployeeOptions] = useState<Array<{ id: string; fullName: string; employeeCode: string }>>([]);
   const [deviceCounts, setDeviceCounts] = useState({ total: 0, online: 0 });
   useEffect(() => {
     let active = true;
@@ -49,6 +53,11 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
     void refresh();
     const timer = window.setInterval(() => void refresh(), 60_000);
     return () => { active = false; window.clearInterval(timer); };
+  }, []);
+  useEffect(() => { void api.get<Array<{ id: string; fullName: string; employeeCode: string }>>('/employees').then(({ data }) => setEmployeeOptions(data)).catch(() => setEmployeeOptions([])); }, []);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); setQuickSearchOpen(true); } if (event.key === 'Escape') setQuickSearchOpen(false); };
+    window.addEventListener('keydown', onKeyDown); return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   const navItems = [
@@ -69,8 +78,8 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
     '/rules': t('ruleSettingsTitle'), '/backup': t('backupRestore'), '/users': t('userManagement'),
     '/branches': t('branches'),
   };
-  const pageTitle = titleByPath[location.pathname] || t('appName');
-  const backable = !['/dashboard', '/'].includes(location.pathname);
+  const pageTitle = titleByPath[location.pathname] || (location.pathname.startsWith('/employees/') ? t('employeeProfile') : t('appName'));
+  const backable = location.pathname.startsWith('/employees/');
   const navigation = (
     <Box className="tickin-sidebar" dir={direction} sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: 1.5, py: 2, borderInlineEnd: 1 }}>
       <Stack direction="row" spacing={1.4} alignItems="center" sx={{ px: 1.25, pb: 3 }}>
@@ -82,7 +91,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
       </Stack>
       <List disablePadding sx={{ display: 'grid', gap: .5 }}>
         {navItems.map((item) => {
-          const selected = location.pathname === item.to || (item.to === '/dashboard' && location.pathname === '/');
+          const selected = location.pathname === item.to || (item.to === '/employees' && location.pathname.startsWith('/employees/')) || (item.to === '/dashboard' && location.pathname === '/');
           return <Tooltip key={item.to} title={isCompact ? item.label : ''} placement={direction === 'rtl' ? 'left' : 'right'}><ListItemButton className={`tickin-nav-item${isCompact ? ' tickin-sidebar-item' : ''}`} component={Link} to={item.to} selected={selected} aria-current={selected ? 'page' : undefined} aria-label={item.label} onClick={() => setMobileOpen(false)} sx={{ px: isCompact ? 1 : 1.25 }}>
             <ListItemIcon sx={{ minWidth: isCompact ? 0 : 38, color: 'inherit' }}>{item.icon}</ListItemIcon>{!isCompact && <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 13, fontWeight: selected ? 700 : 550 }} />}
           </ListItemButton></Tooltip>;
@@ -92,7 +101,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
       <Divider sx={{ mb: 1.5 }} />
       <ListItemButton component={Link} to="/devices" className="tickin-status-link" sx={{ px: 1.25, py: 1 }} aria-label={t('deviceLiveStatus')}>
         <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: deviceCounts.online === deviceCounts.total && deviceCounts.total > 0 ? 'success.main' : 'warning.main', mr: 1.25, flexShrink: 0 }} />
-        {!isCompact && <Box sx={{ minWidth: 0 }}><Typography variant="caption" display="block" fontWeight={650}>{deviceCounts.online === deviceCounts.total && deviceCounts.total > 0 ? t('deviceLiveSync') : t('deviceSyncAttention')}</Typography><Typography variant="caption" color="text.secondary">{t('deviceCount', { count: deviceCounts.total })}</Typography></Box>}
+        {!isCompact && <Stack spacing={.5} sx={{ minWidth: 0 }}><Typography variant="caption" display="block" noWrap fontWeight={650}>{deviceCounts.online === deviceCounts.total && deviceCounts.total > 0 ? t('deviceLiveSync') : t('deviceSyncAttention')}</Typography><Typography variant="caption" color="text.secondary" dir="ltr" noWrap>{t('deviceCount', { count: deviceCounts.total })}</Typography></Stack>}
       </ListItemButton>
     </Box>
   );
@@ -107,6 +116,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
           {!isDesktop && <IconButton aria-label={t('openNavigation')} onClick={() => setMobileOpen(true)}><MenuRounded /></IconButton>}
           {backable && <Tooltip title={t('back')}><IconButton aria-label={t('back')} onClick={() => navigate(-1)} sx={{ border: 1, borderColor: 'divider' }}><ArrowBackRounded sx={{ transform: direction === 'rtl' ? 'rotate(180deg)' : undefined }} /></IconButton></Tooltip>}
           <Typography variant="h6" sx={{ fontSize: 20, fontWeight: 700 }}>{pageTitle}</Typography>
+          <Tooltip title={t('quickSearchHint')}><IconButton onClick={() => setQuickSearchOpen(true)} aria-label={t('quickSearch')} sx={{ border: 1, borderColor: 'divider', borderRadius: 2.5 }}><SearchRounded fontSize="small" /></IconButton></Tooltip>
           <Box sx={{ flex: 1 }} />
           <Tooltip title={t('toggleLanguage')}><Chip clickable onClick={() => setLanguage((language === 'ar' ? 'en' : 'ar') as Language)} icon={<span aria-hidden="true">文</span>} label={language === 'ar' ? t('languageEnglish') : t('languageArabic')} variant="outlined" sx={{ borderRadius: 99, px: .5, bgcolor: 'background.paper' }} /></Tooltip>
           <Tooltip title={mode === 'light' ? t('dark') : t('light')}><IconButton className="tickin-theme-control" onClick={toggleMode} aria-label={mode === 'light' ? t('dark') : t('light')}>{mode === 'light' ? <DarkModeRounded fontSize="small" /> : <LightModeRounded fontSize="small" />}</IconButton></Tooltip>
@@ -120,6 +130,16 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
       </AppBar>
       <Box component="main" className="tickin-page" sx={{ p: { xs: 2, sm: 2.5, lg: 3 }, flex: 1 }}>{children}</Box>
     </Box>
+    <Dialog open={quickSearchOpen} onClose={() => setQuickSearchOpen(false)} fullWidth maxWidth="sm" aria-labelledby="tickin-quick-search-title">
+      <DialogTitle id="tickin-quick-search-title">{t('quickSearch')}</DialogTitle>
+      <DialogContent>
+        <TextField autoFocus value={quickQuery} onChange={(event) => setQuickQuery(event.target.value)} placeholder={t('quickSearchPlaceholder')} InputProps={{ startAdornment: <SearchRounded fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} /> }} />
+        <List sx={{ mt: 1 }}>{[
+          ...navItems.filter((item) => !quickQuery || item.label.toLocaleLowerCase().includes(quickQuery.toLocaleLowerCase())).map((item) => ({ label: item.label, sub: t('navigateToPage'), to: item.to, icon: item.icon })),
+          ...employeeOptions.filter((employee) => quickQuery && `${employee.fullName} ${employee.employeeCode}`.toLocaleLowerCase().includes(quickQuery.toLocaleLowerCase())).slice(0, 8).map((employee) => ({ label: employee.fullName, sub: employee.employeeCode, to: `/employees/${employee.id}`, icon: <Groups2Outlined /> })),
+        ].map((item) => <ListItemButton key={`${item.to}-${item.label}`} component={Link} to={item.to} onClick={() => { setQuickSearchOpen(false); setQuickQuery(''); }} sx={{ borderRadius: 2 }}><ListItemIcon>{item.icon}</ListItemIcon><ListItemText primary={item.label} secondary={item.sub} /></ListItemButton>)}</List>
+      </DialogContent>
+    </Dialog>
   </Box>;
 };
 

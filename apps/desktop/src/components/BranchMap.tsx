@@ -69,7 +69,7 @@ const BranchMap: React.FC<Props> = ({ branches, height = 360, interactive = true
         scrollWheelZoom={interactive}
         dragging={interactive}
         zoomControl={interactive}
-        style={{ height, width: '100%', background: '#e7eeec' }}
+        style={{ height, width: '100%', background: 'var(--tickin-page)' }}
       >
         <FitMarkers branches={located} />
         {located.map((branch) => (

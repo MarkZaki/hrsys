@@ -15,7 +15,6 @@ import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import BranchMap from '../components/BranchMap';
 import BranchCoverage from '../components/BranchCoverage';
-import PageHeader from '../components/PageHeader';
 import StatCard from '../components/ui/StatCard';
 import { multiBranchEnabled } from '../config';
 
@@ -48,10 +47,10 @@ const DashboardPage: React.FC = () => {
   const workforce = summary?.employees;
   const statusTotal = workforce?.total || 0;
   const statusSegments = [
-    { key: 'active', value: workforce?.active ?? 0, color: 'success.main', bar: '#21836e' },
-    { key: 'inactive', value: workforce?.inactive ?? 0, color: 'text.secondary', bar: '#9ba9a5' },
-    { key: 'onLeave', value: workforce?.onLeave ?? 0, color: 'warning.main', bar: '#d78b48' },
-    { key: 'archived', value: workforce?.archived ?? 0, color: 'error.main', bar: '#c76b63' },
+    { key: 'active', value: workforce?.active ?? 0, bar: 'success.main' },
+    { key: 'inactive', value: workforce?.inactive ?? 0, bar: 'text.disabled' },
+    { key: 'onLeave', value: workforce?.onLeave ?? 0, bar: 'warning.main' },
+    { key: 'archived', value: workforce?.archived ?? 0, bar: 'error.main' },
   ];
 
   const stats = [
@@ -65,10 +64,8 @@ const DashboardPage: React.FC = () => {
 
   return (
     <Stack spacing={{ xs: 2.5, md: 3 }}>
-      <PageHeader title={t('dashboardTitle')} subtitle={t('dashboardSubtitle')} />
-
       <Grid container spacing={1.75}>
-        {stats.map((stat) => <Grid key={stat.label} size={{ xs: 12, sm: 6, lg: 4, xl: 2.4 }}>
+        {stats.map((stat) => <Grid key={stat.label} size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }}>
           <StatCard {...stat} loading={loading} />
         </Grid>)}
       </Grid>

@@ -36,7 +36,7 @@ const BranchLocationPicker: React.FC<Props> = ({ latitude, longitude, onChange }
           center={latitude != null && longitude != null ? [latitude, longitude] : fallbackCenter}
           zoom={latitude != null && longitude != null ? 12 : 6}
           scrollWheelZoom
-          style={{ height: 240, width: '100%', background: '#e7eeec' }}
+          style={{ height: 240, width: '100%', background: 'var(--tickin-page)' }}
         >
           <ClickToChoose onChange={onChange} />
           <MoveToSelection latitude={latitude} longitude={longitude} />

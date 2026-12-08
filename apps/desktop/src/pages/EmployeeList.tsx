@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
-import { Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Button, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import ArchiveDialog from '../components/ArchiveDialog';
@@ -19,6 +19,8 @@ interface Employee {
   phone?: string;
   jobTitle?: string;
   department?: string;
+  shiftStart?: string | null;
+  shiftEnd?: string | null;
   rateAmount: number;
   rateUnit: string;
   rateCurrency: string;
@@ -28,6 +30,7 @@ interface Employee {
 
 const EmployeeList: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,17 +85,19 @@ const EmployeeList: React.FC = () => {
   }[status] ?? status), [t]);
 
   const columns = useMemo<Column<Employee>[]>(() => [
-    { key: 'employee', label: t('employees'), render: (employee) => <Stack spacing={0.25}><Typography fontWeight={700}>{employee.fullName}</Typography><Typography variant="caption" color="text.secondary">{employee.employeeCode}{employee.email ? ` · ${employee.email}` : employee.phone ? ` · ${employee.phone}` : ''}</Typography></Stack>, searchValue: (employee) => `${employee.fullName} ${employee.employeeCode} ${employee.email || ''} ${employee.phone || ''}` },
+    { key: 'employee', label: t('employees'), render: (employee) => <Stack spacing={0.25}><Typography component={Link} to={`/employees/${employee.id}`} fontWeight={700} sx={{ color: 'text.primary', textDecoration: 'none', '&:hover': { color: 'primary.main', textDecoration: 'underline' } }}>{employee.fullName}</Typography><Typography variant="caption" color="text.secondary">{employee.employeeCode}{employee.email ? ` · ${employee.email}` : employee.phone ? ` · ${employee.phone}` : ''}</Typography></Stack>, searchValue: (employee) => `${employee.fullName} ${employee.employeeCode} ${employee.email || ''} ${employee.phone || ''}` },
     { key: 'job', label: t('jobTitle'), render: (employee) => <Stack spacing={0.25}><Typography variant="body2">{employee.jobTitle || '—'}</Typography><Typography variant="caption" color="text.secondary">{employee.department || ''}</Typography></Stack>, searchValue: (employee) => `${employee.jobTitle || ''} ${employee.department || ''}` },
+    { key: 'shift', label: t('shift'), render: (employee) => <Typography variant="body2" dir="ltr" sx={{ fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{employee.shiftStart && employee.shiftEnd ? `${employee.shiftStart} ? ${employee.shiftEnd}` : '?'}</Typography>, searchValue: (employee) => `${employee.shiftStart || ''} ${employee.shiftEnd || ''}` },
     ...(multiBranchEnabled ? [{ key: 'branch', label: t('branch'), render: (employee: Employee) => <Typography variant="body2">{employee.branch?.name || t('noBranch')}</Typography>, searchValue: (employee: Employee) => employee.branch?.name || '' }] : []),
     { key: 'rate', label: t('rateAmount'), render: (employee) => <Typography variant="body2" fontWeight={650}>{new Intl.NumberFormat(undefined, { style: 'currency', currency: employee.rateCurrency || 'EGP', maximumFractionDigits: 2 }).format(employee.rateAmount)} <Typography component="span" variant="caption" color="text.secondary">/{t(employee.rateUnit === 'week' ? 'weekly' : employee.rateUnit === 'hour' ? 'hourly' : employee.rateUnit === 'day' ? 'daily' : 'monthly').toLowerCase()}</Typography></Typography> },
-    { key: 'status', label: t('status'), render: (employee) => <Stack direction="row" spacing={0.5} alignItems="center"><Chip size="small" label={statusLabel(employee.status)} color={employee.status === 'active' ? 'success' : employee.status === 'on_leave' ? 'warning' : 'default'} variant="outlined" /><FormControlLabel sx={{ m: 0, ml: 0.5 }} control={<Switch size="small" checked={employee.status === 'active'} onChange={() => { void handleStatusToggle(employee); }} slotProps={{ input: { 'aria-label': t(employee.status === 'active' ? 'deactivateEmployee' : 'activateEmployee') } }} />} label="" /></Stack> },
+    { key: 'status', label: t('status'), render: (employee) => <Stack direction="row" spacing={0.5} alignItems="center"><Chip component={Link} to={`/employees?status=${employee.status}`} clickable size="small" label={statusLabel(employee.status)} color={employee.status === 'active' ? 'success' : employee.status === 'on_leave' ? 'warning' : 'default'} variant="outlined" /><FormControlLabel sx={{ m: 0, ml: 0.5 }} control={<Switch size="small" checked={employee.status === 'active'} onChange={() => { void handleStatusToggle(employee); }} slotProps={{ input: { 'aria-label': t(employee.status === 'active' ? 'deactivateEmployee' : 'activateEmployee') } }} />} label="" /></Stack> },
   ], [handleStatusToggle, statusLabel, t]);
 
   return (
     <>
       <PageHeader title={t('employees')} subtitle={t('employeesSubtitle')} />
       <RecordToolbar item={t('employees')} createLabel={t('addEmployee')} query={query} onQueryChange={setQuery} onCreate={() => { setEditing(null); setShowForm(true); }} />
+      {statusFilter && <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.5 }}><Chip label={statusLabel(statusFilter)} color="primary" onDelete={() => navigate('/employees')} /><Button size="small" onClick={() => navigate('/employees')}>{t('clearFilters')}</Button></Stack>}
       <RecordTable rows={visibleEmployees} columns={columns} loading={loading} query={query} emptyLabel={t('employees')} onEdit={(employee) => { setEditing(employee); setShowForm(true); }} onArchive={setArchiving} />
       {showForm && <EmployeeForm employee={editing ?? undefined} onClose={() => setShowForm(false)} onSaved={() => { void fetchEmployees(); }} />}
       <ArchiveDialog open={Boolean(archiving)} onClose={() => setArchiving(null)} onConfirm={() => { void handleArchive(); }} />

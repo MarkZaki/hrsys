@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import AddRounded from '@mui/icons-material/AddRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
-import { Button, InputAdornment, Stack, TextField } from '@mui/material';
+import { Box, Button, InputAdornment, TextField } from '@mui/material';
 
 interface Props {
   item: string;
@@ -15,16 +15,16 @@ interface Props {
 const RecordToolbar: React.FC<Props> = ({ item, createLabel, query, onQueryChange, onCreate }) => {
   const { t } = useTranslation();
   return (
-    <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1.5} justifyContent="space-between" sx={{ mb: 2 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(240px, 360px) 1fr auto' }, alignItems: 'center', gap: 1.5, width: '100%', mb: 2 }}>
       <TextField
         placeholder={t('searchPlaceholder', { item: item.toLowerCase() })}
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
-        sx={{ maxWidth: { sm: 360 } }}
+        sx={{ maxWidth: { sm: 360 }, gridColumn: 1 }}
         InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded fontSize="small" color="action" /></InputAdornment> }}
       />
-      {onCreate && <Button onClick={onCreate} variant="contained" startIcon={<AddRounded />} sx={{ alignSelf: { sm: 'center' }, px: 2.2 }}>{createLabel}</Button>}
-    </Stack>
+      {onCreate && <Button onClick={onCreate} variant="contained" startIcon={<AddRounded />} sx={{ gridColumn: { sm: 3 }, justifySelf: { sm: 'end' }, px: 2.2 }}>{createLabel}</Button>}
+    </Box>
   );
 };
 

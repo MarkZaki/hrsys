@@ -18,7 +18,7 @@ See [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) for LAN/firewall setu
 
 ## UI development
 
-Read [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) before changing UI. Start the Docker stack with `py scripts/dev.py`, then from `apps/desktop` run `npm run dev:web`; while signed in, open `/__styleguide` to inspect shared UI states in both themes and LTR/RTL. Run frontend tests with `npm test -- --run`. Visual and click-through Playwright checks and screenshots are tracked under `design/after/` when available.
+Read [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) before changing UI. Start the Docker stack with `py scripts/dev.py`, then while signed in open `/__styleguide` to inspect shared UI states in both themes and LTR/RTL. Run frontend tests with `npm test -- --run`. With Docker running and Microsoft Edge installed, run `node scripts/ui_visual_check.mjs` from the repo root to capture 88 screens at 1440px/1100px across light/dark and English/Arabic, check navigation/profile links, external HTTP calls, empty pages, placeholder text, accessible names and horizontal overflow. Screenshots go to `design/after/`; the private run summary is `.dev/ui-visual-check.json`.
 
 ## Developer services
 
