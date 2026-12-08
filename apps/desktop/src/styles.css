@@ -22,6 +22,11 @@ body {
 .MuiDialog-paper,
 .MuiDrawer-paper,
 .MuiPopover-paper { transition-duration: 180ms !important; }
+.MuiButton-root,
+.MuiIconButton-root,
+.MuiChip-clickable,
+.MuiListItemButton-root,
+.MuiCardActionArea-root { transition-duration: 160ms !important; }
 
 :root {
   color-scheme: light;
@@ -59,7 +64,7 @@ body {
 }
 
 * { scrollbar-color: var(--tickin-border) transparent; }
-body { background: var(--tickin-page); color: var(--tickin-text); transition: background-color var(--tickin-transition), color var(--tickin-transition); }
+body { background: var(--tickin-page); color: var(--tickin-text); transition: background-color 160ms ease, color 160ms ease; }
 button, a, [role='button'] { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: none !important; box-shadow: var(--tickin-focus) !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
