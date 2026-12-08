@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createZkClient, resetZkClientFactory, setZkClientFactory, validAttendanceLog } from '../../../api/src/services/zk-device';
+import { parseAdmsAttendance } from '../../../api/src/routes/iclock';
 
 afterEach(() => resetZkClientFactory());
 
@@ -25,5 +26,18 @@ describe('ZKTeco integration adapter', () => {
     ['blank ID', '', new Date(), null],
   ])('normalizes %s', (_label, id, time, expected) => {
     expect(validAttendanceLog({ deviceUserId: id as string | number, recordTime: time as Date })).toEqual(expected);
+  });
+
+  it('simulates an ADMS ATTLOG upload and retains numeric unknown employee IDs', () => {
+    const rows = parseAdmsAttendance([
+      '12\t2026-12-01 09:15:00\t0\t1',
+      '999\t2026-12-01 17:05:00\t1\t1',
+      'bad-id\t2026-12-01 12:00:00\t0\t1',
+      '13\tinvalid\t0\t1',
+    ].join('\r\n'), 'Africa/Cairo');
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.pin)).toEqual(['12', '999']);
+    expect(rows[0].punchedAt.toISOString()).toBe('2026-12-01T07:15:00.000Z');
+    expect(rows[1].payloadRaw).toBe('999\t2026-12-01 17:05:00\t1\t1');
   });
 });

@@ -157,7 +157,9 @@ export async function authRoutes(app: FastifyInstance) {
   // Authenticated routes below use the current database account, not only stale JWT claims.
   app.addHook('preHandler', async (req, reply) => {
     const routePath = req.url.split('?')[0];
-    if (publicRoutes.has(routePath)) return;
+    // ADMS devices cannot send browser bearer tokens. The handlers validate the
+    // device serial number and accept only attendance rows, never biometrics.
+    if (publicRoutes.has(routePath) || routePath.startsWith('/iclock/')) return;
 
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) return reply.code(401).send({ error: 'Missing token' });
