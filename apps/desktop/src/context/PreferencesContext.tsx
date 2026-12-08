@@ -5,6 +5,7 @@ import { prefixer } from 'stylis';
 import rtlPlugin from '@mui/stylis-plugin-rtl';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import i18n from '../i18n';
+import { designTokens, layoutTokens } from '../design-tokens';
 
 export type Language = 'en' | 'ar' | 'fr';
 export type ThemeMode = 'light' | 'dark';
@@ -24,7 +25,7 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
     (localStorage.getItem('hr-language') as Language) || 'en',
   );
   const [mode, setMode] = useState<ThemeMode>(
-    (localStorage.getItem('hr-theme') as ThemeMode) || 'light',
+    (localStorage.getItem('hr-theme') as ThemeMode) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
   );
   const direction = language === 'ar' ? 'rtl' : 'ltr';
 
@@ -38,6 +39,10 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
 
   useEffect(() => {
     localStorage.setItem('hr-theme', mode);
+    document.documentElement.dataset.theme = mode;
+    const root = document.documentElement.style;
+    const palette = designTokens[mode];
+    Object.entries({ ...palette, ...layoutTokens }).forEach(([key, value]) => root.setProperty(`--tickin-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`, value));
   }, [mode]);
 
   const cache = useMemo(() => createCache({
@@ -45,19 +50,18 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
     stylisPlugins: direction === 'rtl' ? [prefixer, rtlPlugin] : undefined,
   }), [direction]);
 
-  const theme = useMemo(() => createTheme({
+  const theme = useMemo(() => {
+    const tokens = designTokens[mode];
+    return createTheme({
     direction,
     palette: {
       mode,
-      primary: { main: mode === 'light' ? '#126b5b' : '#65c5ae', contrastText: '#fff' },
-      secondary: { main: mode === 'light' ? '#d38a58' : '#e3a879' },
-      background: mode === 'light'
-        ? { default: '#f5f7f8', paper: '#ffffff' }
-        : { default: '#101718', paper: '#172121' },
-      divider: mode === 'light' ? '#e5e9e9' : '#2b3838',
-      text: mode === 'light'
-        ? { primary: '#172422', secondary: '#687572' }
-        : { primary: '#edf4f1', secondary: '#a6b7b2' },
+      primary: { main: tokens.primary, contrastText: tokens.primaryContrast },
+      secondary: { main: tokens.teal },
+      success: { main: tokens.success }, warning: { main: tokens.warning }, error: { main: tokens.danger }, info: { main: tokens.info },
+      background: { default: tokens.page, paper: tokens.surface },
+      divider: tokens.border,
+      text: { primary: tokens.text, secondary: tokens.muted },
     },
     shape: { borderRadius: 14 },
     typography: {
@@ -75,12 +79,13 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
         },
       },
       MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
-      MuiCard: { styleOverrides: { root: { border: `1px solid ${mode === 'light' ? '#e8edeb' : '#293735'}`, boxShadow: '0 8px 28px rgba(20, 42, 37, .035)' } } },
+      MuiCard: { styleOverrides: { root: { border: `1px solid ${tokens.border}`, borderRadius: 16, boxShadow: tokens.shadow } } },
       MuiButton: { styleOverrides: { root: { borderRadius: 10, minHeight: 40 } } },
       MuiTextField: { defaultProps: { size: 'small', fullWidth: true } },
       MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 10 } } },
     },
-  }), [direction, mode]);
+  });
+  }, [direction, mode]);
 
   const value = useMemo<Preferences>(() => ({
     language,

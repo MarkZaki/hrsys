@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined';
@@ -15,34 +15,18 @@ import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
 import LightModeRounded from '@mui/icons-material/LightModeRounded';
 import MenuRounded from '@mui/icons-material/MenuRounded';
+import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
+import CheckRounded from '@mui/icons-material/CheckRounded';
 import {
-  AppBar,
-  Avatar,
-  Box,
-  Chip,
-  Divider,
-  Drawer,
-  FormControl,
-  IconButton,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  MenuItem,
-  Select,
-  Stack,
-  Toolbar,
-  Tooltip,
-  Typography,
-  useMediaQuery,
-  useTheme,
+  AppBar, Avatar, Box, Chip, Divider, Drawer, IconButton, List, ListItemButton,
+  ListItemIcon, ListItemText, Stack, Toolbar, Tooltip, Typography, useMediaQuery, useTheme,
 } from '@mui/material';
 import { useAuth } from '../context/AuthContext';
 import { Language, usePreferences } from '../context/PreferencesContext';
 import { multiBranchEnabled } from '../config';
+import { api } from '../apiWrapper';
 
-const drawerWidth = 256;
-
+const drawerWidth = 248;
 const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { t } = useTranslation();
   const { logout, role, fullName } = useAuth();
@@ -52,6 +36,19 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [deviceCounts, setDeviceCounts] = useState({ total: 0, online: 0 });
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const { data } = await api.get<Array<{ status?: string }>>('/devices');
+        if (active) setDeviceCounts({ total: data.length, online: data.filter((item) => item.status === 'online').length });
+      } catch { if (active) setDeviceCounts({ total: 0, online: 0 }); }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 60_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
 
   const navItems = [
     { label: t('overview'), to: '/dashboard', icon: <DashboardOutlined /> },
@@ -65,104 +62,64 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
     ...(role === 'admin' ? [{ label: t('backupRestore'), to: '/backup', icon: <BackupOutlined /> }] : []),
     ...(role === 'admin' ? [{ label: t('userManagement'), to: '/users', icon: <ManageAccountsOutlined /> }] : []),
   ];
-
+  const titleByPath: Record<string, string> = {
+    '/dashboard': t('overview'), '/devices': t('devices'), '/employees': t('employees'),
+    '/attendance': t('attendanceTitle'), '/reports': t('reportsTitle'), '/payroll': t('payroll'),
+    '/rules': t('ruleSettingsTitle'), '/backup': t('backupRestore'), '/users': t('userManagement'),
+    '/branches': t('branches'),
+  };
+  const pageTitle = titleByPath[location.pathname] || t('appName');
+  const backable = !['/dashboard', '/'].includes(location.pathname);
   const navigation = (
-    <Box dir={direction} sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: 2, py: 2.5 }}>
-      <Stack direction="row" spacing={1.4} alignItems="center" sx={{ px: 1.2, pb: 3.5 }}>
-        <Box sx={{ width: 42, height: 42, borderRadius: 2.3, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 800, fontSize: 21 }}>H</Box>
-        <Box>
-          <Typography variant="subtitle1" fontWeight={800} lineHeight={1.1}>{t('appName')}</Typography>
-          <Typography variant="caption" color="text.secondary">{t('workspace')}</Typography>
+    <Box className="tickin-sidebar" dir={direction} sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: 1.5, py: 2, borderInlineEnd: 1 }}>
+      <Stack direction="row" spacing={1.4} alignItems="center" sx={{ px: 1.25, pb: 3 }}>
+        <Box className="tickin-brand-mark" sx={{ width: 38, height: 38, borderRadius: '12px', display: 'grid', placeItems: 'center' }}><CheckRounded /></Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontSize: 17, fontWeight: 750, lineHeight: 1.15 }}>{t('appName')}</Typography>
+          <Typography variant="caption" color="text.secondary" noWrap>{t('workspace')}</Typography>
         </Box>
       </Stack>
-
-      <Typography variant="overline" color="text.secondary" sx={{ px: 1.5, mb: 1, letterSpacing: '.12em' }}>
-        {t('overview')}
-      </Typography>
-      <List disablePadding sx={{ display: 'grid', gap: 0.5 }}>
+      <List disablePadding sx={{ display: 'grid', gap: .5 }}>
         {navItems.map((item) => {
           const selected = location.pathname === item.to || (item.to === '/dashboard' && location.pathname === '/');
-          return (
-            <ListItemButton
-              key={item.to}
-              component={Link}
-              to={item.to}
-              selected={selected}
-              onClick={() => setMobileOpen(false)}
-              sx={{ borderRadius: 2.5, minHeight: 48, px: 1.5, color: selected ? 'primary.main' : 'text.secondary', '&.Mui-selected': { bgcolor: 'action.selected', fontWeight: 700 }, '&.Mui-selected:hover': { bgcolor: 'action.selected' } }}
-            >
-              <ListItemIcon sx={{ minWidth: 40, color: 'inherit' }}>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 14, fontWeight: selected ? 700 : 550 }} />
-            </ListItemButton>
-          );
+          return <ListItemButton key={item.to} className="tickin-nav-item" component={Link} to={item.to} selected={selected} aria-current={selected ? 'page' : undefined} onClick={() => setMobileOpen(false)} sx={{ px: 1.25 }}>
+            <ListItemIcon sx={{ minWidth: 38, color: 'inherit' }}>{item.icon}</ListItemIcon><ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 13, fontWeight: selected ? 700 : 550 }} />
+          </ListItemButton>;
         })}
       </List>
-
       <Box sx={{ flex: 1 }} />
-      <Divider sx={{ mb: 2 }} />
-      <Stack direction="row" spacing={1.2} alignItems="center" sx={{ px: 1, py: 0.5 }}>
-        <Avatar sx={{ width: 36, height: 36, bgcolor: 'secondary.main', color: '#fff', fontWeight: 700 }}>A</Avatar>
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="body2" fontWeight={700} noWrap>{fullName || t('account')}</Typography>
-          <Typography variant="caption" color="text.secondary">{role || t('account')}</Typography>
-        </Box>
-        <Tooltip title={t('logout')}>
-          <IconButton size="small" aria-label={t('logout')} onClick={() => { logout(); navigate('/'); }}>
-            <LogoutRounded fontSize="small" />
-          </IconButton>
-        </Tooltip>
+      <Divider sx={{ mb: 1.5 }} />
+      <ListItemButton component={Link} to="/devices" className="tickin-status-link" sx={{ px: 1.25, py: 1 }} aria-label={t('deviceLiveStatus')}>
+        <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: deviceCounts.online === deviceCounts.total && deviceCounts.total > 0 ? 'success.main' : 'warning.main', mr: 1.25, flexShrink: 0 }} />
+        <Box sx={{ minWidth: 0 }}><Typography variant="caption" display="block" fontWeight={650}>{deviceCounts.online === deviceCounts.total && deviceCounts.total > 0 ? t('deviceLiveSync') : t('deviceSyncAttention')}</Typography><Typography variant="caption" color="text.secondary">{t('deviceCount', { count: deviceCounts.total })}</Typography></Box>
+      </ListItemButton>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ px: 1, pt: 1.5 }}>
+        <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 13, fontWeight: 700 }}>{(fullName || 'A').trim().charAt(0).toLocaleUpperCase()}</Avatar>
+        <Box sx={{ minWidth: 0, flex: 1 }}><Typography variant="body2" fontWeight={650} noWrap>{fullName || t('account')}</Typography><Typography variant="caption" color="text.secondary">{role === 'admin' ? t('adminRole') : role || t('account')}</Typography></Box>
+        <Tooltip title={t('logout')}><IconButton size="small" aria-label={t('logout')} onClick={() => { logout(); navigate('/'); }}><LogoutRounded fontSize="small" /></IconButton></Tooltip>
       </Stack>
     </Box>
   );
 
-  return (
-    <Box dir={direction} sx={{ minHeight: '100vh', bgcolor: 'background.default', display: 'flex' }}>
-      <Box component="nav" id="app-navigation" sx={{ width: { md: drawerWidth }, flexShrink: { md: 0 } }} aria-label={t('overview')}>
-        <Drawer
-          variant={isDesktop ? 'permanent' : 'temporary'}
-          // MUI's RTL stylis plugin mirrors the drawer's physical `left` anchor.
-          // Passing `right` here gets mirrored back to the left in Arabic.
-          anchor="left"
-          open={isDesktop || mobileOpen}
-          onClose={() => setMobileOpen(false)}
-          ModalProps={{ keepMounted: true }}
-          sx={{ '& .MuiDrawer-paper': { width: { xs: 'min(86vw, 320px)', md: drawerWidth }, boxSizing: 'border-box', border: 0, borderInlineEnd: 1, borderColor: 'divider', bgcolor: 'background.paper' } }}
-        >
-          {navigation}
-        </Drawer>
-      </Box>
-
-      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-        <AppBar position="sticky" color="transparent" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-          <Toolbar sx={{ minHeight: '72px !important', gap: 1.5, px: { xs: 2, md: 3 } }}>
-            {!isDesktop && <IconButton aria-label={t('overview')} aria-expanded={mobileOpen} aria-controls="app-navigation" onClick={() => setMobileOpen(true)}><MenuRounded /></IconButton>}
-            <Box sx={{ flex: 1 }} />
-            <Chip label={t('account')} size="small" variant="outlined" sx={{ display: { xs: 'none', sm: 'inline-flex' }, borderColor: 'divider', color: 'text.secondary' }} />
-            <FormControl size="small" sx={{ minWidth: 126 }}>
-              <Select
-                value={language}
-                onChange={(event) => setLanguage(event.target.value as Language)}
-                inputProps={{ 'aria-label': t('language') }}
-                sx={{ borderRadius: 2.5, '& .MuiSelect-select': { py: 1 } }}
-              >
-                <MenuItem value="en">{t('languageEnglish')}</MenuItem>
-                <MenuItem value="ar">{t('languageArabic')}</MenuItem>
-                <MenuItem value="fr">{t('languageFrench')}</MenuItem>
-              </Select>
-            </FormControl>
-            <Tooltip title={mode === 'light' ? t('dark') : t('light')}>
-              <IconButton onClick={toggleMode} aria-label={mode === 'light' ? t('dark') : t('light')} sx={{ border: 1, borderColor: 'divider', borderRadius: 2.5 }}>
-                {mode === 'light' ? <DarkModeRounded fontSize="small" /> : <LightModeRounded fontSize="small" />}
-              </IconButton>
-            </Tooltip>
-          </Toolbar>
-        </AppBar>
-        <Box component="main" sx={{ width: '100%', maxWidth: 1500, mx: 'auto', p: { xs: 2, sm: 3, lg: 4 }, flex: 1 }}>
-          {children}
-        </Box>
-      </Box>
+  return <Box className="tickin-shell" dir={direction} sx={{ minHeight: '100vh', display: 'flex' }}>
+    <Box component="nav" sx={{ width: { md: drawerWidth }, flexShrink: { md: 0 } }} aria-label={t('overview')}>
+      <Drawer variant={isDesktop ? 'permanent' : 'temporary'} anchor="left" open={isDesktop || mobileOpen} onClose={() => setMobileOpen(false)} ModalProps={{ keepMounted: true }} sx={{ '& .MuiDrawer-paper': { width: { xs: 'min(86vw, 320px)', md: drawerWidth }, boxSizing: 'border-box', border: 0, bgcolor: 'background.paper' } }}>{navigation}</Drawer>
     </Box>
-  );
+    <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+      <AppBar className="tickin-topbar" position="sticky" color="transparent" elevation={0} sx={{ borderBottom: 1 }}>
+        <Toolbar sx={{ minHeight: 'var(--tickin-header) !important', gap: 1, px: { xs: 1.5, md: 3 } }}>
+          {!isDesktop && <IconButton aria-label={t('openNavigation')} onClick={() => setMobileOpen(true)}><MenuRounded /></IconButton>}
+          {backable && <Tooltip title={t('back')}><IconButton aria-label={t('back')} onClick={() => navigate(-1)} sx={{ border: 1, borderColor: 'divider' }}><ArrowBackRounded sx={{ transform: direction === 'rtl' ? 'rotate(180deg)' : undefined }} /></IconButton></Tooltip>}
+          <Typography variant="h6" sx={{ fontSize: 20, fontWeight: 700 }}>{pageTitle}</Typography>
+          <Box sx={{ flex: 1 }} />
+          <Tooltip title={t('toggleLanguage')}><Chip clickable onClick={() => setLanguage((language === 'ar' ? 'en' : 'ar') as Language)} icon={<span aria-hidden="true">文</span>} label={language === 'ar' ? t('languageEnglish') : t('languageArabic')} variant="outlined" sx={{ borderRadius: 99, px: .5, bgcolor: 'background.paper' }} /></Tooltip>
+          <Tooltip title={mode === 'light' ? t('dark') : t('light')}><IconButton className="tickin-theme-control" onClick={toggleMode} aria-label={mode === 'light' ? t('dark') : t('light')}>{mode === 'light' ? <DarkModeRounded fontSize="small" /> : <LightModeRounded fontSize="small" />}</IconButton></Tooltip>
+          <Chip label={role === 'admin' ? t('adminRole') : role || t('account')} sx={{ bgcolor: 'action.selected', color: 'primary.main', fontWeight: 700 }} />
+        </Toolbar>
+      </AppBar>
+      <Box component="main" className="tickin-page" sx={{ p: { xs: 2, sm: 2.5, lg: 3 }, flex: 1 }}>{children}</Box>
+    </Box>
+  </Box>;
 };
 
 export default AppShell;

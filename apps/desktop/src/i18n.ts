@@ -2,7 +2,8 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 const en = {
-  appName: 'HR System',
+  appName: 'Tickin',
+  deviceLiveStatus: 'Device connection status', deviceLiveSync: 'ADMS live sync', deviceSyncAttention: 'Device sync needs attention', deviceCount: '{{count}} devices', openNavigation: 'Open navigation', back: 'Back', toggleLanguage: 'Switch language',
   appTagline: 'People operations, made clear.',
   workspace: 'HR workspace',
   overview: 'Overview',
@@ -379,7 +380,8 @@ const fr: Record<keyof typeof en, string> = {
   deviceUserId: 'ID utilisateur du terminal', deviceUserIdHelp: 'Identifiant numérique unique utilisé pour associer les pointages ZKTeco.',
   attendanceTitle: 'Présences quotidiennes', attendanceSubtitle: 'Comparez les pointages aux horaires attribués.', attendanceDate: 'Date de travail', attendanceStatus: 'Statut', allEmployees: 'Tous les employés', allStatuses: 'Tous les statuts', attendanceMinutes: 'Minutes', attendanceLateShort: 'Retard', attendanceEarlyOutShort: 'Départ anticipé', attendanceOvertimeShort: 'Heures sup.', attendanceNoRows: 'Aucune présence pour cette date.', correct: 'Corriger', attendanceCorrectTitle: 'Corriger les pointages', attendanceReason: 'Motif (obligatoire)', attendanceLoadError: 'Impossible de charger les présences.', attendanceCorrectionSaved: 'Correction enregistrée.', attendanceCorrectionError: 'Impossible d’enregistrer la correction.',
   attendance_on_time: 'À l’heure', attendance_early_arrival: 'Arrivée anticipée', attendance_late: 'En retard', attendance_early_departure: 'Départ anticipé', attendance_overtime: 'Heures supplémentaires', attendance_absent: 'Absent', attendance_incomplete: 'Incomplet', attendance_leave: 'Congé approuvé', attendance_day_off: 'Repos / jour férié', attendance_unassigned: 'Aucun horaire attribué',
-  appName: 'HR System',
+  appName: 'Tickin',
+  deviceLiveStatus: 'État de connexion des appareils', deviceLiveSync: 'Synchronisation ADMS active', deviceSyncAttention: 'Vérifier la synchronisation', deviceCount: '{{count}} appareils', openNavigation: 'Ouvrir la navigation', back: 'Retour', toggleLanguage: 'Changer de langue',
   appTagline: 'La gestion du personnel, en toute clarté.',
   workspace: 'Espace RH',
   overview: 'Vue d’ensemble',
@@ -743,7 +745,8 @@ const ar: Record<keyof typeof en, string> = {
   deviceUserId: 'رقم مستخدم جهاز البصمة', deviceUserIdHelp: 'رقم فريد لمطابقة بصمات موظف جهاز ZKTeco.',
   attendanceTitle: 'الحضور اليومي', attendanceSubtitle: 'مراجعة البصمات مقارنة بجدول دوام كل موظف.', attendanceDate: 'تاريخ العمل', attendanceStatus: 'الحالة', allEmployees: 'كل الموظفين', allStatuses: 'كل الحالات', attendanceMinutes: 'الدقائق', attendanceLateShort: 'تأخير', attendanceEarlyOutShort: 'انصراف مبكر', attendanceOvertimeShort: 'إضافي', attendanceNoRows: 'لا توجد سجلات حضور لهذا التاريخ.', correct: 'تصحيح', attendanceCorrectTitle: 'تصحيح بصمات الحضور', attendanceReason: 'السبب (مطلوب)', attendanceLoadError: 'تعذر تحميل الحضور.', attendanceCorrectionSaved: 'تم حفظ تصحيح الحضور.', attendanceCorrectionError: 'تعذر حفظ التصحيح.',
   attendance_on_time: 'في الموعد', attendance_early_arrival: 'حضور مبكر', attendance_late: 'متأخر', attendance_early_departure: 'انصراف مبكر', attendance_overtime: 'عمل إضافي', attendance_absent: 'غائب', attendance_incomplete: 'غير مكتمل', attendance_leave: 'إجازة معتمدة', attendance_day_off: 'عطلة / يوم راحة', attendance_unassigned: 'لا يوجد جدول دوام',
-  appName: 'HR System',
+  appName: 'Tickin',
+  deviceLiveStatus: 'حالة اتصال الأجهزة', deviceLiveSync: 'مزامنة ADMS مباشرة', deviceSyncAttention: 'تحقق من مزامنة الأجهزة', deviceCount: '{{count}} أجهزة', openNavigation: 'فتح القائمة', back: 'رجوع', toggleLanguage: 'تغيير اللغة',
   appTagline: 'إدارة شؤون الموظفين بوضوح.',
   workspace: 'مساحة الموارد البشرية',
   overview: 'نظرة عامة',

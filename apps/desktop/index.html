@@ -3,9 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#126b5b" />
+    <meta name="theme-color" content="#5B5BF0" />
     <meta name="description" content="HR workspace" />
     <title>HR System</title>
+    <script>
+      try {
+        const saved = localStorage.getItem('hr-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? 'dark' : 'light');
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
