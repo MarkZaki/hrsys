@@ -36,7 +36,10 @@ def read_env(path: Path) -> dict[str, str]:
 
 
 def write_runtime_env() -> dict[str, str]:
-    values = read_env(ROOT / ".env")
+    # Keep generated credentials stable across helper scripts. PostgreSQL stores
+    # its initial password in the named volume and ignores later env changes.
+    values = read_env(RUNTIME_ENV)
+    values.update(read_env(ROOT / ".env"))
     known = set(values) | {
         "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "JWT_SECRET", "SEED_ADMIN_USERNAME",
         "SEED_ADMIN_PASSWORD", "WEB_HOST_PORT", "API_HOST_PORT", "MULTI_BRANCH_ENABLED",
