@@ -58,3 +58,14 @@ Update this table after each task and record each task commit hash.
 
 Validation: Docker API and web containers are healthy; the rebuilt web image serves the app. Frontend suite: **61 passed**. Vite production build passes with the existing ~1.3 MB bundle warning. Edge CDP matrix covers 11 routes (including an employee profile) × 4 theme/language combinations × 2 widths = **88 screenshots** and reports browser/runtime, request, overflow, placeholder, and basic accessibility-name issues. Playwright installation stalled without output and was cancelled; package manifests remain unchanged. `design/before/` could not be captured before redesign because the phase work began after the redesign branch was already underway; do not interpret `design/after/` as a true before/after pair. Reference images in `design/screens/` are untouched.
 
+## UI polish phases (`feature/ui-polish`)
+
+| Phase | Status | Work / validation | Known issues |
+|---|---|---|---|
+| 1. Audit and baseline | DONE-WITH-CAVEATS | Branched from `feature/ui-redesign`. Re-ran the idempotent demo seed against healthy Docker services (0 new records; existing demo records reused), and baseline desktop suite passed **61/61**. Captured 224 page screenshots (14 routes × 4 themes/languages × 4 widths) and 60 state screenshots into `design/polish/before/`; documented screen-level findings in `design/polish/AUDIT.md`. Edge CDP reported no runtime exceptions, external requests, page-level horizontal overflow, raw placeholders, or missing accessible names. | The seed already contained data; a true zero-employee API response is not yet mocked. Payroll close is disabled for the seeded closed period, and backup restore requires file selection. CDP is the current browser fallback; no Playwright package has been installed in this pass yet. |
+| 2. Shared spacing and controls | TODO | | |
+| 3. Screen-by-screen fixes | TODO | | |
+| 4. Icons and supplied logo | TODO | | |
+| 5. Motion | TODO | | |
+| 6. QA and docs | TODO | | |
+
