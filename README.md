@@ -16,6 +16,10 @@ If this is a first run, the generated admin login is saved to `.dev/admin-creden
 
 See [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) for LAN/firewall setup, backup and restore commands, and troubleshooting.
 
+## UI development
+
+Read [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) before changing UI. Start the Docker stack with `py scripts/dev.py`, then from `apps/desktop` run `npm run dev:web`; while signed in, open `/__styleguide` to inspect shared UI states in both themes and LTR/RTL. Run frontend tests with `npm test -- --run`. Visual and click-through Playwright checks and screenshots are tracked under `design/after/` when available.
+
 ## Developer services
 
 | Service | Host URL |

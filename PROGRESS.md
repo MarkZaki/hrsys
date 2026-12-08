@@ -45,3 +45,16 @@ Source: `meeting_2.md` and its execution prompt. Work is on `feature/meeting-2`.
 
 Update this table after each task and record each task commit hash.
 
+## UI redesign phases (`feature/ui-redesign`)
+
+| Phase | Status | Work / validation | Known issues |
+|---|---|---|---|
+| 1. Tokens, theme, shell | DONE-WITH-CAVEATS | Added centralized light/dark design tokens, OS theme default with local persistence and early theme selection, indigo Tickin app shell, language/theme controls, responsive navigation drawer, role/user controls, clickable device-status footer, and RTL-aware back control. Vite production bundle passes. Commit: `80d06f1`. | Dedicated font files are not bundled; system fonts are used. Docker Desktop currently has no engine pipe, so browser screenshots not captured yet. |
+| 2. Shared library/style guide | DONE-WITH-CAVEATS | Added `/__styleguide` development route with MUI action, field, status, people and LTR/RTL examples; documented tokens and patterns in `DESIGN_SYSTEM.md`, added `AGENTS.md`, README entry. Commit: recorded below. | Existing `RecordTable` and toolbar serve as shared table patterns; further extraction is ongoing. Playwright package installation stalled and was cancelled; add/run visual and click-through coverage remains. |
+| 3. Reference screens | TODO | | |
+| 4. Derived screens | TODO | | |
+| 5. Click-through audit | TODO | | |
+| 6. Polish and QA | TODO | | |
+
+Baseline redesign validation: prior API health was restored during credential recovery; current Docker engine later became unavailable. The old frontend build passed before visual changes. No `design/before/` screenshots were captured because there is no available browser automation and Docker proxy service is currently down. Latest `vite build` passes; the full Vitest suite has 58 passes and 3 API-proxy integration failures due `localhost:5173` being unavailable. `npm install @playwright/test` stalled without output and was cancelled; package manifests remain unchanged. Reference images are user-provided in `design/screens/` and will not be modified.
+
