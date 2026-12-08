@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Grid, Stack, Typography } from '@mui/material';
-import EditRounded from '@mui/icons-material/EditRounded';
+import EditOutlined from '@mui/icons-material/EditOutlined';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import SummarizeOutlined from '@mui/icons-material/SummarizeOutlined';
 import toast from 'react-hot-toast';
@@ -20,7 +20,7 @@ const EmployeeProfilePage: React.FC = () => {
   const rateUnit = employee?.rateUnit === 'month' ? t('monthly') : employee?.rateUnit === 'day' ? t('daily') : employee?.rateUnit === 'hour' ? t('hourly') : t('weekly');
   const shift = employee?.shiftStart && employee.shiftEnd ? `${employee.shiftStart} – ${employee.shiftEnd}` : '—';
   return <>
-    <PageHeader title={employee?.fullName || t('employeeProfile')} subtitle={employee?.jobTitle || t('employeeDetails')} action={employee ? <Button variant="contained" startIcon={<EditRounded />} onClick={() => setEditing(true)}>{t('edit')}</Button> : undefined} />
+    <PageHeader title={employee?.fullName || t('employeeProfile')} subtitle={employee?.jobTitle || t('employeeDetails')} action={employee ? <Button variant="contained" startIcon={<EditOutlined />} onClick={() => setEditing(true)}>{t('edit')}</Button> : undefined} />
     {loading ? <Box sx={{ minHeight: 240, display: 'grid', placeItems: 'center' }}><CircularProgress aria-label={t('loading')} /></Box> : !employee ? <Alert severity="error">{t('employeeProfileUnavailable')}</Alert> : <Stack spacing={2.5}>
       <Card><CardContent><Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={2}><Box sx={{ width: 56, height: 56, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 22, fontWeight: 700 }}>{employee.fullName.trim().charAt(0)}</Box><Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="h5" fontWeight={700}>{employee.fullName}</Typography><Typography color="text.secondary" dir="ltr" sx={{ textAlign: 'start', fontFamily: 'monospace' }}>{employee.employeeCode}{employee.jobTitle ? ` · ${employee.jobTitle}` : ''}</Typography></Box><Chip label={t(employee.status === 'on_leave' ? 'onLeave' : employee.status)} color={employee.status === 'active' ? 'success' : employee.status === 'on_leave' ? 'info' : 'default'} /></Stack></CardContent></Card>
       <Grid container spacing={2}><Grid size={{ xs: 12, md: 6 }}><Card sx={{ height: '100%' }}><CardContent><Typography variant="h6" sx={{ mb: 2 }}>{t('employeeContact')}</Typography><Stack spacing={1.5}><Detail label={t('email')} value={employee.email} /><Detail label={t('phone')} value={employee.phone} /><Detail label={t('department')} value={employee.department} /><Detail label={t('hireDate')} value={employee.hireDate ? <bdi dir="ltr">{new Date(employee.hireDate).toLocaleDateString()}</bdi> : null} /></Stack></CardContent></Card></Grid>
@@ -30,5 +30,5 @@ const EmployeeProfilePage: React.FC = () => {
     {editing && employee && <EmployeeForm employee={employee as never} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load(); }} />}
   </>;
 };
-const Detail: React.FC<{label:string;value?:React.ReactNode|null}> = ({label,value}) => <Stack direction="row" justifyContent="space-between" gap={2}><Typography color="text.secondary">{label}</Typography><Typography sx={{ textAlign: 'end', overflowWrap: 'anywhere', '& bdi': { direction: 'ltr', unicodeBidi: 'isolate', display: 'inline-block' } }}>{value || '—'}</Typography></Stack>;
+const Detail: React.FC<{label:string;value?:React.ReactNode|null}> = ({label,value}) => <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={3}><Typography color="text.secondary" sx={{ flexShrink: 0 }}>{label}</Typography><Typography sx={{ minWidth: 0, textAlign: 'end', overflowWrap: 'anywhere', '& bdi': { direction: 'ltr', unicodeBidi: 'isolate', display: 'inline-block' } }}>{value || '—'}</Typography></Stack>;
 export default EmployeeProfilePage;

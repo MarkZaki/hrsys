@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Card, CardContent, Chip, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
-import DownloadRounded from '@mui/icons-material/DownloadRounded';
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
@@ -30,11 +30,11 @@ export default function ReportsPage() {
       <TextField type="date" label={t('reportFrom')} value={from} onChange={(e) => setFrom(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ flex: '1 1 168px', minWidth: 168, maxWidth: 220 }} />
       <TextField type="date" label={t('reportTo')} value={to} onChange={(e) => setTo(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ flex: '1 1 168px', minWidth: 168, maxWidth: 220 }} />
       <TextField select label={t('employees')} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} sx={{ flex: '1 1 230px', minWidth: 230 }}><MenuItem value="">{t('allEmployees')}</MenuItem>{employees.map((e) => <MenuItem key={e.id} value={e.id}>{e.fullName} · {e.employeeCode}</MenuItem>)}</TextField>
-      <Button sx={{ minWidth: 108 }} startIcon={<DownloadRounded />} variant="outlined" onClick={() => void download('/reports/export.csv', 'hr-report.csv')}>{t('exportCsv')}</Button>
-      <Button sx={{ minWidth: 116 }} startIcon={<DownloadRounded />} variant="outlined" onClick={() => void download('/reports/export.xlsx', 'hr-report.xlsx')}>{t('exportXlsx')}</Button>
-      <Button sx={{ minWidth: 132 }} startIcon={<DownloadRounded />} variant="outlined" onClick={() => void download('/reports/combined.pdf', 'hr-report.pdf')}>{t('exportCombinedPdf')}</Button>
-      <Button sx={{ minWidth: 132 }} startIcon={<DownloadRounded />} variant="outlined" onClick={() => void download('/reports/export.zip', 'hr-reports.zip')}>{t('exportBulkPdf')}</Button>
-      {employeeId && <Button sx={{ minWidth: 132 }} startIcon={<DownloadRounded />} variant="contained" onClick={() => void download('/reports/employee.pdf', 'employee-report.pdf')}>{t('exportEmployeePdf')}</Button>}
+      <Button sx={{ minWidth: 108, flexShrink: 0 }} startIcon={<DownloadOutlined />} variant="outlined" onClick={() => void download('/reports/export.csv', 'hr-report.csv')}>{t('exportCsv')}</Button>
+      <Button sx={{ minWidth: 116, flexShrink: 0 }} startIcon={<DownloadOutlined />} variant="outlined" onClick={() => void download('/reports/export.xlsx', 'hr-report.xlsx')}>{t('exportXlsx')}</Button>
+      <Button sx={{ minWidth: 132, flexShrink: 0 }} startIcon={<DownloadOutlined />} variant="outlined" onClick={() => void download('/reports/combined.pdf', 'hr-report.pdf')}>{t('exportCombinedPdf')}</Button>
+      <Button sx={{ minWidth: 132, flexShrink: 0 }} startIcon={<DownloadOutlined />} variant="outlined" onClick={() => void download('/reports/export.zip', 'hr-reports.zip')}>{t('exportBulkPdf')}</Button>
+      {employeeId && <Button sx={{ minWidth: 132, flexShrink: 0 }} startIcon={<DownloadOutlined />} variant="contained" onClick={() => void download('/reports/employee.pdf', 'employee-report.pdf')}>{t('exportEmployeePdf')}</Button>}
     </Stack>
     <Stack direction="row" flexWrap="wrap" gap={1.5} sx={{ mb: 2 }}>
       {report?.totalsByCurrency.map((total) => <Card key={total.currency} sx={{ minWidth: 200, borderRadius: 3 }}><CardContent><Typography variant="caption">{t('reportTotalNet')} · {total.currency}</Typography><Typography variant="h5" fontWeight={750}>{new Intl.NumberFormat(i18n.language, { style: 'currency', currency: total.currency }).format(total.amount)}</Typography><Typography variant="caption" color="text.secondary">{t('employeesIncluded', { count: report.employeeCount })}</Typography></CardContent></Card>)}

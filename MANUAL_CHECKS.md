@@ -21,3 +21,13 @@ The real terminal and a second Windows PC are not available in this workspace. C
 - [ ] Check Arabic shaping and RTL order on the actual Windows host. Current fonts are local system fonts; no dedicated font files were added.
 - [ ] Review employee/combined PDF and print previews in both themes and languages.
 - [ ] Confirm the header language and theme controls persist after restart, and the device status link opens Devices with an understandable offline warning.
+
+## Tickin UI polish
+
+- [ ] Review overall spacing and table density at normal HR usage, including pages with unusually wide payroll breakdowns.
+- [ ] Check the supplied logo in the sidebar, login/recovery screens, favicon and PWA icons in both themes; inspect the 16px icon in the browser tab.
+- [ ] Review Arabic screens on the target Windows machine, especially employee details, tables, dates and directional arrows.
+- [ ] Generate and inspect print/PDF reports; current export headers carry text but no logo mark.
+- [ ] No packaged desktop executable exists in this repository output. If one is produced later, verify its icon uses the supplied logo.
+- [ ] The employee-list shift separator currently renders as `?`. It was preserved because this polish scope forbids changing visible text; replace it only in a separate text/content fix.
+- [ ] Payroll-close confirmation and backup-restore confirmation could not be opened safely against the already-closed demo period and without selecting a backup file.
