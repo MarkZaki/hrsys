@@ -3,7 +3,7 @@ import prisma from '../prisma';
 /** Stable implicit branch for single-branch deployments; existing branches are retained. */
 export async function ensureDefaultBranch() {
   const code = process.env.DEFAULT_BRANCH_CODE || 'DEFAULT';
-  return prisma.branch.upsert({
+  const branch = await prisma.branch.upsert({
     where: { code },
     update: {},
     create: {
@@ -13,4 +13,8 @@ export async function ensureDefaultBranch() {
       active: true,
     },
   });
+  // Preserve prior assignments while assigning legacy unassigned employees
+  // to the implicit single branch.
+  await prisma.employee.updateMany({ where: { homeBranchId: null }, data: { homeBranchId: branch.id } });
+  return branch;
 }

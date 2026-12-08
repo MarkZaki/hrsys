@@ -12,6 +12,7 @@ COPY assets ./assets
 COPY tsconfig.json ./tsconfig.json
 RUN npm run build
 COPY docker-start.sh ./docker-start.sh
+RUN sed -i 's/\r$//' ./docker-start.sh
 RUN chmod +x ./docker-start.sh
 EXPOSE 3000
 CMD ["./docker-start.sh"]
