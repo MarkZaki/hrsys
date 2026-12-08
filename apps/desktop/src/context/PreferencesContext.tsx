@@ -20,6 +20,8 @@ interface Preferences {
 
 const PreferencesContext = createContext<Preferences | undefined>(undefined);
 
+const spacingOnFourPixelGrid = (factor: number) => `${Math.round(factor * 2) * 4}px`;
+
 export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>(
     (localStorage.getItem('hr-language') as Language) || 'en',
@@ -54,6 +56,7 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
     const tokens = designTokens[mode];
     return createTheme({
     direction,
+    spacing: spacingOnFourPixelGrid,
     palette: {
       mode,
       primary: { main: tokens.primary, contrastText: tokens.primaryContrast },
@@ -80,12 +83,36 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
       },
       MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
       MuiCard: { styleOverrides: { root: { border: `1px solid ${tokens.border}`, borderRadius: layoutTokens.radiusLg, boxShadow: tokens.shadow } } },
-      MuiButton: { styleOverrides: { root: { borderRadius: layoutTokens.radiusMd, minHeight: 40 } } },
+      MuiButton: { styleOverrides: {
+        root: { borderRadius: layoutTokens.radiusMd, minHeight: layoutTokens.controlHeight, whiteSpace: 'nowrap', flexShrink: 0 },
+        sizeSmall: { minHeight: layoutTokens.compactActionHeight, paddingInline: '12px' },
+      } },
+      MuiIconButton: { styleOverrides: {
+        root: { minWidth: layoutTokens.controlHeight, minHeight: layoutTokens.controlHeight },
+        sizeSmall: { minWidth: layoutTokens.compactActionHeight, minHeight: layoutTokens.compactActionHeight },
+      } },
       MuiChip: { styleOverrides: { root: { borderRadius: layoutTokens.radiusPill, fontWeight: 600 } } },
-      MuiTableCell: { styleOverrides: { head: { color: tokens.muted, fontWeight: 700, fontSize: 12 }, root: { borderColor: tokens.border } } },
-      MuiTableRow: { styleOverrides: { root: { '&:hover': { backgroundColor: `color-mix(in srgb, ${tokens.primary} 5%, transparent)` } } } },
+      MuiTable: { styleOverrides: { root: { minWidth: '960px' } } },
+      MuiTableCell: { styleOverrides: {
+        head: { color: tokens.muted, fontWeight: 700, fontSize: 12, padding: '10px 16px' },
+        body: { padding: '8px 16px' },
+        root: { borderColor: tokens.border },
+      } },
+      MuiTableRow: { styleOverrides: { root: {
+        height: layoutTokens.tableRowHeight,
+        '&:hover': { backgroundColor: `color-mix(in srgb, ${tokens.primary} 5%, transparent)` },
+        '&.MuiTableRow-head': { height: layoutTokens.tableHeadHeight },
+      } } },
       MuiTextField: { defaultProps: { size: 'small', fullWidth: true } },
-      MuiOutlinedInput: { styleOverrides: { root: { borderRadius: layoutTokens.radiusSm } } },
+      MuiOutlinedInput: { styleOverrides: {
+        root: { borderRadius: layoutTokens.radiusSm, minHeight: layoutTokens.controlHeight },
+        input: { padding: '10px 12px', lineHeight: '20px' },
+        multiline: { minHeight: 'auto' },
+      } },
+      MuiDialog: { styleOverrides: { paper: { maxHeight: 'calc(100dvh - 32px)', display: 'flex', flexDirection: 'column' } } },
+      MuiDialogTitle: { styleOverrides: { root: { padding: '24px 24px 16px', flexShrink: 0 } } },
+      MuiDialogContent: { styleOverrides: { root: { padding: '0 24px 20px', overflowY: 'auto', flex: '1 1 auto' } } },
+      MuiDialogActions: { styleOverrides: { root: { padding: '16px 24px 24px', gap: '12px', flexWrap: 'wrap', flexShrink: 0, '& > :not(style) ~ :not(style)': { marginLeft: 0 } } } },
     },
   });
   }, [direction, mode]);

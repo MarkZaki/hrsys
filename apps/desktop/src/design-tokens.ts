@@ -17,5 +17,6 @@ export const layoutTokens = {
   sidebar: '248px', sidebarCollapsed: '76px', header: '64px', contentMax: '1600px',
   radiusSm: '8px', radiusMd: '12px', radiusLg: '16px', radiusPill: '999px',
   space1: '4px', space2: '8px', space3: '12px', space4: '16px', space5: '20px', space6: '24px',
+  space7: '28px', space8: '32px', controlHeight: '40px', compactActionHeight: '32px', tableRowHeight: '52px', tableHeadHeight: '42px',
   focus: '0 0 0 3px rgb(91 91 240 / 28%)', transition: '160ms ease',
 } as const;

@@ -22,6 +22,16 @@
 
 The spacing rhythm is 4px. Shared radii are 8px (inputs), 12px (controls), 16px (cards), and pill. The shell uses a 248px sidebar and a 64px top bar. Transitions are short and reduced-motion preferences are respected.
 
+### UI polish sizes
+
+- Use the 4px spacing grid. Numeric MUI spacing is normalized to the nearest 4px; use `layoutTokens` for named values.
+- Page padding stays within 24–32px, section gaps are 24px, and card content padding is 20–24px.
+- Standard buttons, inputs and selects are 40px high; compact actions are 32px. Icon-only targets remain at least 32px.
+- Shared tables use 52px body rows and 42px headers with 16px horizontal cell padding. Give columns a useful minimum width, keep identifiers and numeric values unbroken, and keep table scrolling inside its card. The employee/name and actions columns stay pinned while scrolling.
+- Dialogs are capped to the viewport height with a scrolling body and a visible footer; use 24px padding and 12px between footer actions.
+- Long names and titles use a one-line ellipsis with a title tooltip where a table needs compact density. Do not truncate currency, time, date or IDs.
+- Keep changes in shared tokens and components first. Do not add page-level color, typography or component-shape overrides during a spacing polish pass.
+
 ## Typography and icons
 
 Use the local/system stack `Inter, Segoe UI, Noto Sans Arabic, Tahoma, sans-serif`. The app has no remote font or icon loading; Material UI icons are bundled with the installed package. Keep IDs, times, serials and money LTR and use tabular/monospace numerals when presenting dense numeric columns. Arabic follows the browser's locally available Arabic-capable system font. A dedicated bundled font is not yet included.

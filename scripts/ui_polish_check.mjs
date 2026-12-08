@@ -62,7 +62,7 @@ await evaluate(`localStorage.setItem('jwt',${JSON.stringify(token)});`);
 
 const outDir = resolve(root, process.env.UI_OUT_DIR || 'design/polish/after'); mkdirSync(outDir, { recursive: true });
 const allScreens = ['/dashboard', '/devices', '/employees', employeePath, '/attendance', '/reports', '/payroll', '/rules', '/backup', '/users', '/__styleguide'];
-const screens = process.env.UI_ROUTE ? [process.env.UI_ROUTE] : allScreens;
+const screens = process.env.UI_ROUTE ? [process.env.UI_ROUTE] : process.env.UI_ROUTES ? process.env.UI_ROUTES.split(',').map((route) => route.trim()).filter(Boolean) : allScreens;
 const combinations = [
   { theme: 'light', lang: 'en' }, { theme: 'dark', lang: 'en' },
   { theme: 'light', lang: 'ar' }, { theme: 'dark', lang: 'ar' },
@@ -77,7 +77,9 @@ const saveCapture = async (route, viewport, combo, bodyText) => {
   const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   writeFileSync(join(outDir, file), Buffer.from(screenshot.data, 'base64'));
   const key = `${viewport.width}/${combo.theme}/${combo.lang}${route}`;
-  textManifest[key] = bodyText.replace(/\s+/g, ' ').trim();
+  // Compare visible words and counts independent of list ordering; API result
+  // order can change between baseline and after captures.
+  textManifest[key] = bodyText.replace(/\s+/g, ' ').trim().split(' ').sort().join(' ');
   results.push({ viewport: viewport.width, ...combo, route, screenshot: file });
 };
 for (const viewport of viewports) {
@@ -122,7 +124,8 @@ const kpiClick = await evaluate(`(() => { const a=document.querySelector('a[href
 await delay(500);
 if (!kpiClick || !(await evaluate('location.pathname + location.search')).includes('/employees?status=active')) issues.placeholders.push('Active employees KPI did not open its filtered list.');
 
-const textIssues = baseline ? Object.entries(textManifest).filter(([key, text]) => baseline[key] !== undefined && baseline[key] !== text).map(([key, text]) => ({ key, before: baseline[key], after: text })) : [];
+const normalizeText = (text) => String(text).replace(/\s+/g, ' ').trim().split(' ').sort().join(' ');
+const textIssues = baseline ? Object.entries(textManifest).filter(([key, text]) => baseline[key] !== undefined && normalizeText(baseline[key]) !== text).map(([key, text]) => ({ key, before: baseline[key], after: text })) : [];
 const summary = { screenshots: results.length, issues, textIssues };
 writeFileSync(join(outDir, 'text-manifest.json'), JSON.stringify(textManifest, null, 2));
 writeFileSync(join(root, '.dev', 'ui-visual-check.json'), JSON.stringify(summary, null, 2));

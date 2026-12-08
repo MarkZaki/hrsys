@@ -23,6 +23,7 @@ import {
 export interface Column<T> {
   key: string;
   label: string;
+  minWidth?: number;
   render: (row: T) => ReactNode;
   searchValue?: (row: T) => string;
 }
@@ -68,6 +69,7 @@ function RecordTable<T extends { id: string }>({
     page * rowsPerPage + rowsPerPage,
   );
   const hasActions = Boolean(onEdit || onArchive);
+  const tableMinWidth = Math.max(960, columns.reduce((total, column) => total + (column.minWidth ?? 144), 0) + (hasActions ? 88 : 0));
 
   React.useEffect(() => setPage(0), [query, rows.length]);
 
@@ -77,18 +79,19 @@ function RecordTable<T extends { id: string }>({
       sx={{ overflow: "hidden", borderColor: "divider", borderRadius: 3 }}
     >
       <TableContainer>
-        <Table>
+        <Table sx={{ minWidth: tableMinWidth, tableLayout: 'auto' }}>
           <TableHead>
             <TableRow sx={{ bgcolor: "action.hover" }}>
-              {columns.map((column) => (
+              {columns.map((column, columnIndex) => (
                 <TableCell
                   key={column.key}
                   sx={{
-                    py: 1.5,
                     color: "text.secondary",
                     fontWeight: 700,
                     fontSize: 12,
                     whiteSpace: "nowrap",
+                    minWidth: column.minWidth,
+                    ...(columnIndex === 0 ? { position: 'sticky', insetInlineStart: 0, zIndex: 2, bgcolor: 'action.hover' } : {}),
                   }}
                 >
                   {column.label}
@@ -98,10 +101,15 @@ function RecordTable<T extends { id: string }>({
                 <TableCell
                   align="end"
                   sx={{
-                    py: 1.5,
                     color: "text.secondary",
                     fontWeight: 700,
                     fontSize: 12,
+                    position: 'sticky',
+                    insetInlineEnd: 0,
+                    zIndex: 3,
+                    // Keep the pinned cell opaque so scrolling columns cannot
+                    // show through its label at the initial scroll position.
+                    bgcolor: 'background.paper',
                   }}
                 >
                   {t("actions")}
@@ -171,13 +179,13 @@ function RecordTable<T extends { id: string }>({
             ) : (
               visibleRows.map((row) => (
                 <TableRow key={row.id} hover>
-                  {columns.map((column) => (
-                    <TableCell key={column.key} sx={{ py: 1.65 }}>
+                    {columns.map((column, columnIndex) => (
+                    <TableCell key={column.key} sx={{ minWidth: column.minWidth, ...(columnIndex === 0 ? { position: 'sticky', insetInlineStart: 0, zIndex: 1, bgcolor: 'background.paper' } : {}) }}>
                       {column.render(row)}
                     </TableCell>
                   ))}
                   {hasActions && (
-                    <TableCell align="end" sx={{ whiteSpace: "nowrap" }}>
+                    <TableCell align="end" sx={{ whiteSpace: "nowrap", position: 'sticky', insetInlineEnd: 0, zIndex: 2, bgcolor: 'background.paper' }}>
                       {onEdit && (
                         <Tooltip title={t("edit")}>
                           <IconButton

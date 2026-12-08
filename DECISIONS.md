@@ -36,3 +36,9 @@ Each choice below is configurable where practical. Change the relevant environme
 | Local font availability | No font files existed in the repository. Keep runtime fully offline and use the local system stack (Segoe UI/Tahoma/Noto Sans Arabic when installed) rather than fetching a font. | Bundle licensed Latin and Arabic fonts later if the host image does not provide sufficiently shaped Arabic glyphs. |
 | Language control | Reference shows Arabic/English. Keep the existing French option on the login/preferences flow and add a fast Arabic/English shell toggle to match the reference. | No translation or language capability is removed. |
 | Dashboard data | Do not fabricate attendance counts, live check-ins, deductions, or trends absent from the current dashboard API. Make employee/device totals clickable and retain the real workforce/device status widgets. | Add extra dashboard data only from an existing or separately authorized backend contract. |
+
+## UI polish decisions (2026-12-09)
+
+- Normalize numeric MUI spacing to a 4px grid and use named tokens for control and table dimensions. This changes spacing only and keeps current palette, font choices, labels and screen order.
+- Apply table density and overflow fixes in the shared table and shared theme. Table scroll remains inside the table card; pinned columns use explicit stacking order and an opaque existing surface token so their labels do not collide with scrolling columns.
+- Keep Edge CDP as the current local visual runner. It uses an isolated profile and private ephemeral DevTools port; text parity compares word counts without depending on API row order.
