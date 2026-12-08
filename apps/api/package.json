@@ -9,7 +9,8 @@
     "prisma": "prisma generate",
     "migrate": "prisma db push --skip-generate",
     "seed": "node -r ./scripts/node-userinfo-shim.cjs ./node_modules/tsx/dist/cli.mjs prisma/seed.ts",
-    "seed:demo": "node -r ./scripts/node-userinfo-shim.cjs ./node_modules/tsx/dist/cli.mjs prisma/seed-demo.ts"
+    "seed:demo": "node -r ./scripts/node-userinfo-shim.cjs ./node_modules/tsx/dist/cli.mjs prisma/seed-demo.ts",
+    "seed:meeting-2": "node -r ./scripts/node-userinfo-shim.cjs ./node_modules/tsx/dist/cli.mjs prisma/seed-meeting-2.ts"
   },
   "dependencies": {
     "@fastify/swagger": "^9.5.1",
@@ -22,7 +23,8 @@
     "jsonwebtoken": "^9.0.2",
     "nodemailer": "^10.6.1",
     "pdf-lib": "^1.17.1",
-    "rtl-pdf": "^0.1.0"
+    "rtl-pdf": "^0.1.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.10",
