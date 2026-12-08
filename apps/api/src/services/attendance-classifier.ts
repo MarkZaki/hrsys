@@ -9,6 +9,17 @@ export interface Classification {
   status: AttendanceStatus; earlyMinutes: number; lateMinutes: number; earlyOutMinutes: number; overtimeMinutes: number;
 }
 
+/** Retain the first timestamp in each configurable duplicate-punch window. */
+export function deduplicatePunches(punches: Date[], windowMinutes: number): Date[] {
+  const ordered = [...punches].sort((a, b) => a.getTime() - b.getTime());
+  const windowMs = Math.max(0, windowMinutes) * 60_000;
+  const result: Date[] = [];
+  for (const punch of ordered) {
+    if (!result.length || punch.getTime() - result[result.length - 1].getTime() >= windowMs) result.push(punch);
+  }
+  return result;
+}
+
 export function classifyAttendance(input: ClassificationInput): Classification {
   const empty = (status: AttendanceStatus): Classification => ({ status, earlyMinutes: 0, lateMinutes: 0, earlyOutMinutes: 0, overtimeMinutes: 0 });
   if (input.leaveKind) return empty('leave');

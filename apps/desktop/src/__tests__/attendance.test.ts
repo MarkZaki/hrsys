@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyAttendance } from '../../../api/src/services/attendance-classifier';
+import { classifyAttendance, deduplicatePunches } from '../../../api/src/services/attendance-classifier';
 
 const base = new Date('2026-12-01T09:00:00.000Z');
 const at = (minutes: number) => new Date(base.getTime() + minutes * 60_000);
@@ -39,5 +39,16 @@ describe('shift attendance classification', () => {
   ])('%s', (_name, inMinute, outMinute, status, early, late, earlyOut, overtime, extra = {}) => {
     const result = classifyAttendance(input(inMinute as number | null, outMinute as number | null, extra as object));
     expect(result).toEqual({ status, earlyMinutes: early, lateMinutes: late, earlyOutMinutes: earlyOut, overtimeMinutes: overtime });
+  });
+});
+
+describe('duplicate fingerprint handling', () => {
+  it('ignores repeated punches inside the configured window and keeps the next valid punch', () => {
+    const punches = [at(4), at(0), at(2), at(480), at(481)];
+    expect(deduplicatePunches(punches, 3)).toEqual([at(0), at(4), at(480)]);
+  });
+
+  it('keeps all punches when the configured window is zero', () => {
+    expect(deduplicatePunches([at(0), at(1)], 0)).toEqual([at(0), at(1)]);
   });
 });

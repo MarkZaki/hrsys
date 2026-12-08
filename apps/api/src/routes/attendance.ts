@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import prisma from '../prisma';
 import { readGlobalRules } from '../services/rules';
-import { classifyAttendance } from '../services/attendance-classifier';
+import { classifyAttendance, deduplicatePunches } from '../services/attendance-classifier';
 
 const dayStart = (day: string) => new Date(`${day}T00:00:00.000Z`);
 const plusDays = (date: Date, days: number) => new Date(date.getTime() + days * 86_400_000);
@@ -32,15 +32,15 @@ export async function attendanceRoutes(app: FastifyInstance) {
       prisma.shiftAssignment.findMany({ where: { employeeId: { in: employeeIds }, effectiveFrom: { lte: day }, OR: [{ effectiveTo: null }, { effectiveTo: { gte: day } }] }, orderBy: { effectiveFrom: 'desc' } }),
       prisma.attendanceRecord.findMany({ where: { employeeId: { in: employeeIds }, workDate: day } }),
       prisma.publicHoliday.findUnique({ where: { date: day } }),
-      prisma.devicePin.findMany({ where: { employeeId: { in: employeeIds } }, select: { employeeId: true, pin: true } }),
+      prisma.devicePin.findMany({ where: { employeeId: { in: employeeIds } }, select: { employeeId: true, deviceId: true, pin: true } }),
       readGlobalRules(),
       prisma.employeeRuleOverride.findMany({ where: { employeeId: { in: employeeIds } } }),
       prisma.branch.findFirst({ where: { code: 'DEFAULT' }, select: { timezone: true } }),
     ]);
-    const rawPunches = await prisma.rawPunch.findMany({ where: { pin: { in: pins.map((p) => p.pin) }, punchedAt: { gte: plusDays(day, -1), lt: plusDays(next, 1) } }, orderBy: { punchedAt: 'asc' } });
-    const pinEmployee = new Map(pins.map((p) => [p.pin, p.employeeId]));
+    const rawPunches = await prisma.rawPunch.findMany({ where: { OR: pins.map((p) => ({ deviceId: p.deviceId, pin: p.pin })), punchedAt: { gte: plusDays(day, -1), lt: plusDays(next, 1) } }, orderBy: { punchedAt: 'asc' } });
+    const pinEmployee = new Map(pins.map((p) => [`${p.deviceId}:${p.pin}`, p.employeeId]));
     const punchByEmployee = new Map<string, Date[]>();
-    for (const raw of rawPunches) { const id = pinEmployee.get(raw.pin); if (id) punchByEmployee.set(id, [...(punchByEmployee.get(id) || []), raw.punchedAt]); }
+    for (const raw of rawPunches) { const id = pinEmployee.get(`${raw.deviceId}:${raw.pin}`); if (id) punchByEmployee.set(id, [...(punchByEmployee.get(id) || []), raw.punchedAt]); }
     const assignmentByEmployee = new Map<string, typeof assignments[number]>();
     for (const assignment of assignments) if (!assignmentByEmployee.has(assignment.employeeId)) assignmentByEmployee.set(assignment.employeeId, assignment);
     const recordByEmployee = new Map(existingRows.map((r) => [r.employeeId, r]));
@@ -59,9 +59,11 @@ export async function attendanceRoutes(app: FastifyInstance) {
       const existing = recordByEmployee.get(employee.id);
       const rule = { ...globalRules, ...(overrideByEmployee.get(employee.id) || {}) } as Record<string, unknown>;
       const allowedEarly = toMinutes(Number(rule.minimumCheckInEarly), rule.minimumCheckInUnit);
+      const duplicateWindowMinutes = toMinutes(Number(rule.duplicatePunchWindow), rule.duplicatePunchWindowUnit);
       const valid = (punchByEmployee.get(employee.id) || []).filter((p) => p >= new Date(shiftStart.getTime() - allowedEarly * 60_000) && p <= new Date(shiftEnd.getTime() + 12 * 60 * 60_000));
-      const punchIn = existing?.punchIn ?? valid[0] ?? null;
-      const punchOut = existing?.punchOut ?? (valid.length > 1 ? valid[valid.length - 1] : null);
+      const distinctPunches = deduplicatePunches(valid, duplicateWindowMinutes);
+      const punchIn = existing?.punchIn ?? distinctPunches[0] ?? null;
+      const punchOut = existing?.punchOut ?? (distinctPunches.length > 1 ? distinctPunches[distinctPunches.length - 1] : null);
       const result = classifyAttendance({
         shiftStart, shiftEnd, punchIn, punchOut, leaveKind: existing?.leaveKind,
         dayOff: Boolean(holiday || isDayOff),
