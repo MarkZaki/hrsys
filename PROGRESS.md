@@ -45,3 +45,34 @@ Source: `meeting_2.md` and its execution prompt. Work is on `feature/meeting-2`.
 
 Update this table after each task and record each task commit hash.
 
+
+## Manual attendance and simulator mission (2026-12-09)
+
+Branch: `feature/meeting_2`, created from the existing `feature/meeting-2` base per the user's branch correction.
+
+### Ordered plan
+
+1. **Baseline and design** — inspect the selected branch, run Compose/API/web and current tests, record baseline and decisions.
+2. **Manual punch foundation** — additive/reversible schema for sourced punches, audited versions/voids and manual status; protect closed payroll periods and preserve device raw rows.
+3. **Manual attendance workflows** — quick add, shift fill, bulk/group operations, review/conflict queue, audit visibility and device outage awareness in the existing localized design.
+4. **Network simulator** — implement the ZKTeco TCP subset used by the real `@graphland/zkteco` client, expose control API/CLI/scenarios/failure injection, and gate app controls behind a dev flag.
+5. **Integration and safety** — reconcile manual/device duplicates, flag mismatches, mark simulator source, warn before closing periods with simulated punches, and add safe simulator-data cleanup.
+6. **Docs and validation** — document commands/protocol/manual real-device checks; run tests, Playwright/browser checks, clean build and offline validation where available; record caveats and commit each phase.
+
+### Baseline
+
+- **Status: DONE-WITH-CAVEATS.** Docker stack launched via `py scripts/dev.py`; PostgreSQL, API, web and Mailpit reported healthy. API TypeScript build passed. API/web remain running in the shared Compose stack.
+- **Status: DONE.** Frontend test suite after stack readiness: **61 passed**. An initial concurrent run before API/web readiness had three proxy failures (502); rerun after startup passed.
+- **Status: DONE-WITH-CAVEATS.** Existing Compose configuration uses `prisma db push`, not versioned production migrations. New schema changes will be additive and accompanied by SQL apply/rollback scripts; clean and rollback validation will be performed against a disposable local test DB where possible.
+- Existing model has only device-linked `RawPunch` rows. Daily attendance is derived from those rows plus an `AttendanceRecord`; `/attendance/corrections` directly overwrites the daily punch pair with a single reason audit row. Roles currently authenticate only `admin` and `hr`; no view-only role exists.
+- The native driver is `@graphland/zkteco` TCP/UDP client. Device sync downloads user rows and the complete attendance log on each poll, then deduplicates at the database key `(deviceId,pin,punchedAt)`. Simulator target is this actual driver path; simulator protocol scope will be measured from this library's command implementation.
+- Existing attendance imports are file parsing in the desktop and upload to `/devices/:id/import-attendance`; imports are currently persisted in `RawPunch` without source metadata. Existing leave is represented in `AttendanceRecord` with `leaveKind`; absence notification is already payroll-aware.
+
+| Phase | Status | Work / validation | Known issues |
+|---|---|---|---|
+| 1. Baseline and design | DONE-WITH-CAVEATS | Branch selected; stack healthy; API build passed; frontend 61/61 after readiness. | Existing model/API gaps and migration baseline noted above. |
+| 2. Manual punch foundation | NOT STARTED | | |
+| 3. Manual attendance workflows | NOT STARTED | | |
+| 4. Network simulator | NOT STARTED | | |
+| 5. Integration and safety | NOT STARTED | | |
+| 6. Docs and validation | NOT STARTED | | |
