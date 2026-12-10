@@ -30,8 +30,8 @@ interface Summary {
 
 const StatCard: React.FC<{ label: string; value: number; detail: string; icon: React.ReactNode; tone: string; loading: boolean }> = ({ label, value, detail, icon, tone, loading }) => (
   <Card sx={{ height: '100%', transition: 'transform .18s ease, box-shadow .18s ease', '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 14px 34px rgba(20,42,37,.09)' } }}>
-    <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+    <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" color="text.secondary" noWrap>{label}</Typography>
           <Typography variant="h4" sx={{ mt: 1.1, letterSpacing: '-.04em' }}>
@@ -88,11 +88,11 @@ const DashboardPage: React.FC = () => {
         </Grid>)}
       </Grid>
 
-      <Grid container spacing={1.75} alignItems="stretch">
+      <Grid container spacing={2} sx={{ alignItems: 'stretch' }}>
         {multiBranchEnabled && <Grid size={{ xs: 12, lg: 7 }}>
           <Card sx={{ height: '100%' }}>
-            <CardContent sx={{ p: { xs: 1.75, sm: 2.5 } }}>
-              <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1.5} sx={{ mb: 1.75 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' } }}>
                 <Box>
                   <Typography variant="h6">{t('branchLocations')}</Typography>
                   <Typography variant="body2" color="text.secondary">{t('branchMapHint')}</Typography>
@@ -106,8 +106,8 @@ const DashboardPage: React.FC = () => {
 
         <Grid size={{ xs: 12, lg: multiBranchEnabled ? 5 : 12 }}>
           <Card sx={{ height: '100%' }}>
-            <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1} sx={{ mb: 2.25 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+              <Stack direction="row" spacing={1} sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <Box>
                   <Typography variant="h6">{t('workforceStatus')}</Typography>
                   <Typography variant="body2" color="text.secondary">{t('employeeStatusBreakdown')}</Typography>
@@ -120,7 +120,7 @@ const DashboardPage: React.FC = () => {
                     {statusSegments.filter((item) => item.value > 0).map((item) => <Box key={item.key} sx={{ width: `${statusTotal ? item.value / statusTotal * 100 : 0}%`, bgcolor: item.bar, borderRadius: 99, transition: 'width .35s ease' }} />)}
                   </Stack>
                   {statusSegments.map((item) => (
-                    <Stack key={item.key} direction="row" alignItems="center" spacing={1}>
+                    <Stack key={item.key} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       <Box sx={{ width: 9, height: 9, borderRadius: 99, bgcolor: item.bar, flex: '0 0 auto' }} />
                       <Typography variant="body2" sx={{ flex: 1 }}>{t(item.key)}</Typography>
                       <Typography variant="body2" fontWeight={750}>{item.value.toLocaleString()}</Typography>
@@ -131,7 +131,7 @@ const DashboardPage: React.FC = () => {
               )}
               <Box sx={{ mt: 2.8, p: 1.6, borderRadius: 2.5, bgcolor: 'action.hover' }}>
                 <Typography variant="body2" fontWeight={700}>{t('deviceHealth')}</Typography>
-                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
+                <Stack direction="row" sx={{ mt: 1, justifyContent: 'space-between', alignItems: 'center' }}>
                   <Typography variant="body2" color="text.secondary">{t('onlineDevices')}</Typography>
                   <Typography variant="body2" fontWeight={700}>{summary?.devices.online ?? 0} / {summary?.devices.total ?? 0}</Typography>
                 </Stack>
@@ -143,7 +143,7 @@ const DashboardPage: React.FC = () => {
       </Grid>
 
       {multiBranchEnabled && <Card>
-        <CardContent sx={{ p: { xs: 1.75, sm: 2.5 } }}>
+        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ mb: 2 }}>
             <Typography variant="h6">{t('branchCoverage')}</Typography>
             <Typography variant="body2" color="text.secondary">{t('branchCoverageSubtitle')}</Typography>
@@ -155,8 +155,8 @@ const DashboardPage: React.FC = () => {
       {multiBranchEnabled && <Grid container spacing={1.75}>
         <Grid size={{ xs: 12, lg: 8 }}>
           <Card>
-            <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+              <Stack direction="row" spacing={1} sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box>
                   <Typography variant="h6">{t('employeesByBranch')}</Typography>
                   <Typography variant="body2" color="text.secondary">{t('activeEmployeesPerBranch')}</Typography>
@@ -168,7 +168,7 @@ const DashboardPage: React.FC = () => {
               ) : (
                 <Stack spacing={1.55} sx={{ maxHeight: 355, overflowY: 'auto', pr: 0.75 }}>
                   {branchData.map((branch) => (
-                    <Stack key={branch.id} direction="row" alignItems="center" spacing={1.25}>
+                    <Stack key={branch.id} direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                       <Box sx={{ width: { xs: 100, sm: 150 }, flex: '0 0 auto', minWidth: 0 }}>
                         <Typography variant="body2" fontWeight={650} noWrap>{branch.name}</Typography>
                         <Typography variant="caption" color="text.secondary">{branch.code}{!branch.active ? ` · ${t('inactive')}` : ''}</Typography>
@@ -186,7 +186,7 @@ const DashboardPage: React.FC = () => {
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }}>
           <Card sx={{ height: '100%' }}>
-            <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
               <Typography variant="h6">{t('quickActions')}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35, mb: 1.75 }}>{t('dashboardActionsHint')}</Typography>
               <Stack spacing={1}>

@@ -54,7 +54,7 @@ const LoginPage: React.FC = () => {
         <Box sx={{ position: 'absolute', width: 440, height: 440, border: '1px solid rgba(255,255,255,.09)', borderRadius: '50%', insetInlineEnd: -150, top: '10%' }} />
         <Box sx={{ position: 'absolute', width: 300, height: 300, border: '1px solid rgba(255,255,255,.07)', borderRadius: '50%', insetInlineEnd: -80, top: '20%' }} />
         <Stack sx={{ position: 'relative', zIndex: 1, width: '100%' }}>
-          <Stack direction="row" spacing={1.5} alignItems="center">
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <Box sx={{ width: 44, height: 44, borderRadius: 2.5, display: 'grid', placeItems: 'center', bgcolor: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.2)', fontWeight: 800, fontSize: 23 }}>H</Box>
             <Typography variant="h6" fontWeight={800}>{t('appName')}</Typography>
           </Stack>
@@ -79,7 +79,7 @@ const LoginPage: React.FC = () => {
       </Box>
 
       <Stack sx={{ minHeight: '100vh', px: { xs: 2.5, sm: 5, lg: 7 }, py: 3.2 }}>
-        <Stack direction="row" alignItems="center" justifyContent="flex-end" spacing={1.2}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
           <FormControl size="small" sx={{ minWidth: 132 }}>
             <Select value={language} onChange={(event) => setLanguage(event.target.value as Language)} inputProps={{ 'aria-label': t('language') }}>
               <MenuItem value="en">{t('languageEnglish')}</MenuItem>
@@ -94,9 +94,9 @@ const LoginPage: React.FC = () => {
           </Tooltip>
         </Stack>
 
-        <Stack justifyContent="center" sx={{ flex: 1, width: '100%', maxWidth: 440, mx: 'auto', py: 5 }}>
+        <Stack sx={{ flex: 1, width: '100%', maxWidth: 440, mx: 'auto', py: 5, justifyContent: 'center' }}>
           <Box sx={{ display: { xs: 'block', lg: 'none' }, mb: 4 }}>
-            <Stack direction="row" spacing={1.2} alignItems="center">
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
               <Box sx={{ width: 42, height: 42, borderRadius: 2.3, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: '#fff', fontWeight: 800, fontSize: 22 }}>H</Box>
               <Typography variant="h6" fontWeight={800}>{t('appName')}</Typography>
             </Stack>
@@ -105,7 +105,7 @@ const LoginPage: React.FC = () => {
           <Typography variant="h4" sx={{ mt: 1, fontSize: { xs: 32, sm: 38 } }}>{t('welcome')}</Typography>
           <Typography color="text.secondary" sx={{ mt: 1, mb: 3.5, lineHeight: 1.7 }}>{t('signInHint')}</Typography>
 
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} alignItems={{ xs: 'stretch', sm: 'center' }} sx={{ mb: 2 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2, alignItems: { xs: 'stretch', sm: 'center' } }}>
             <FormControl size="small" sx={{ minWidth: 190 }}>
               <Select value={connectionMode} onChange={(event) => setConnectionMode(event.target.value as 'host' | 'client')} inputProps={{ 'aria-label': t('connectionMode') }}>
                 <MenuItem value="host">{t('hostMode')}</MenuItem>
@@ -118,7 +118,7 @@ const LoginPage: React.FC = () => {
             </> : <Typography variant="caption" color="text.secondary">{t('hostShareHint', { url: import.meta.env.VITE_LAN_URL || window.location.host })}</Typography>}
           </Stack>
 
-          <Card sx={{ p: { xs: 2.2, sm: 3.5 }, borderRadius: 4 }}>
+          <Card sx={{ p: { xs: 2, sm: 4 } }}>
             <Stack component="form" onSubmit={handleSubmit} spacing={2.2}>
               {error && <Alert severity="error" sx={{ borderRadius: 2 }}>{error}</Alert>}
               {typeof location.state?.notice === 'string' && <Alert severity="success" sx={{ borderRadius: 2 }}>{location.state.notice}</Alert>}
@@ -131,7 +131,7 @@ const LoginPage: React.FC = () => {
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
                 required
-                InputProps={{ endAdornment: <InputAdornment position="end"><IconButton aria-label={showPassword ? t('hidePassword') : t('showPassword')} onClick={() => setShowPassword((visible) => !visible)} edge="end">{showPassword ? <VisibilityOffRounded /> : <VisibilityRounded />}</IconButton></InputAdornment> }}
+                slotProps={{ input: { endAdornment: <InputAdornment position="end"><IconButton aria-label={showPassword ? t('hidePassword') : t('showPassword')} onClick={() => setShowPassword((visible) => !visible)} edge="end">{showPassword ? <VisibilityOffRounded /> : <VisibilityRounded />}</IconButton></InputAdornment> }}}
               />
               <Button type="submit" variant="contained" size="large" disabled={loading} sx={{ mt: 0.8, py: 1.35, borderRadius: 2.5 }}>
                 {loading ? t('loading') : t('signIn')}
@@ -139,7 +139,7 @@ const LoginPage: React.FC = () => {
               <Button component={Link} to="/forgot-password" variant="text" size="small" sx={{ alignSelf: 'center' }}>{t('forgotPassword')}</Button>
             </Stack>
           </Card>
-          <Typography variant="caption" color="text.secondary" textAlign="center" sx={{ mt: 3 }}>{t('appTagline')}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ mt: 3, textAlign: 'center' }}>{t('appTagline')}</Typography>
         </Stack>
       </Stack>
     </Box>

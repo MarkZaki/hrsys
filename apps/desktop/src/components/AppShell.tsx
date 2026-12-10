@@ -69,11 +69,11 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   ];
 
   const navigation = (
-    <Box dir={direction} sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: 2, py: 2.5 }}>
-      <Stack direction="row" spacing={1.4} alignItems="center" sx={{ px: 1.2, pb: 3.5 }}>
+    <Box dir={direction} sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: 2, py: 2 }}>
+      <Stack direction="row" spacing={1.5} sx={{ px: 1, pb: 3, alignItems: 'center' }}>
         <Box sx={{ width: 42, height: 42, borderRadius: 2.3, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 800, fontSize: 21 }}>H</Box>
         <Box>
-          <Typography variant="subtitle1" fontWeight={800} lineHeight={1.1}>{t('appName')}</Typography>
+          <Typography variant="subtitle1" fontWeight={800} sx={{ lineHeight: 1.1 }}>{t('appName')}</Typography>
           <Typography variant="caption" color="text.secondary">{t('workspace')}</Typography>
         </Box>
       </Stack>
@@ -94,7 +94,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
               sx={{ borderRadius: 2.5, minHeight: 48, px: 1.5, color: selected ? 'primary.main' : 'text.secondary', '&.Mui-selected': { bgcolor: 'action.selected', fontWeight: 700 }, '&.Mui-selected:hover': { bgcolor: 'action.selected' } }}
             >
               <ListItemIcon sx={{ minWidth: 40, color: 'inherit' }}>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 14, fontWeight: selected ? 700 : 550 }} />
+              <ListItemText primary={item.label} slotProps={{ primary: { sx: { fontSize: 14, fontWeight: selected ? 700 : 550 } } }} />
             </ListItemButton>
           );
         })}
@@ -102,7 +102,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
 
       <Box sx={{ flex: 1 }} />
       <Divider sx={{ mb: 2 }} />
-      <Stack direction="row" spacing={1.2} alignItems="center" sx={{ px: 1, py: 0.5 }}>
+      <Stack direction="row" spacing={1.5} sx={{ px: 1, py: 0.5, alignItems: 'center' }}>
         <Avatar sx={{ width: 36, height: 36, bgcolor: 'secondary.main', color: '#fff', fontWeight: 700 }}>A</Avatar>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography variant="body2" fontWeight={700} noWrap>{fullName || t('account')}</Typography>
@@ -159,7 +159,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
             </Tooltip>
           </Toolbar>
         </AppBar>
-        <Box component="main" sx={{ width: '100%', maxWidth: 1500, mx: 'auto', p: { xs: 2, sm: 3, lg: 4 }, flex: 1 }}>
+        <Box component="main" sx={{ width: '100%', minWidth: 0, maxWidth: 1500, mx: 'auto', p: { xs: 2, sm: 3, lg: 4 }, flex: 1 }}>
           {children}
         </Box>
       </Box>

@@ -32,7 +32,7 @@ const SetPasswordPage: React.FC = () => {
   };
   if (loading && !account) return <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
   return <Box dir={direction} sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
-    <Card sx={{ width: '100%', maxWidth: 440, p: { xs: 2.5, sm: 4 }, borderRadius: 4 }}>
+      <Card sx={{ width: '100%', maxWidth: 440, p: { xs: 2, sm: 4 } }}>
       <Typography variant="overline" color="primary.main">{t('appName')}</Typography>
       <Typography variant="h5" sx={{ mt: 1 }}>{t('setPasswordTitle')}</Typography>
       <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>{kind === 'invite' ? t('setPasswordInviteHint') : t('setPasswordResetHint')}</Typography>

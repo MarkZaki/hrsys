@@ -19,7 +19,7 @@ const ForgotPasswordPage: React.FC = () => {
     finally { setLoading(false); }
   };
   return <Box dir={direction} sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
-    <Card sx={{ width: '100%', maxWidth: 440, p: { xs: 2.5, sm: 4 }, borderRadius: 4 }}>
+    <Card sx={{ width: '100%', maxWidth: 440, p: { xs: 2, sm: 4 } }}>
       <Typography variant="overline" color="primary.main">{t('appName')}</Typography>
       <Typography variant="h5" sx={{ mt: 1 }}>{t('forgotPassword')}</Typography>
       <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>{t('forgotPasswordHint')}</Typography>
