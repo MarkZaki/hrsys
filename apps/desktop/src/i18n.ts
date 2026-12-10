@@ -2,7 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 const en = {
-  appName: 'HR System',
+  appName: 'Tickin',
   appTagline: 'People operations, made clear.',
   workspace: 'HR workspace',
   overview: 'Overview',
@@ -381,7 +381,7 @@ const fr: Record<keyof typeof en, string> = {
   deviceUserId: 'ID utilisateur du terminal', deviceUserIdHelp: 'Identifiant numérique unique utilisé pour associer les pointages ZKTeco.',
   attendanceTitle: 'Présences quotidiennes', attendanceSubtitle: 'Comparez les pointages aux horaires attribués.', attendanceDate: 'Date de travail', attendanceStatus: 'Statut', allEmployees: 'Tous les employés', allStatuses: 'Tous les statuts', attendanceMinutes: 'Minutes', attendanceLateShort: 'Retard', attendanceEarlyOutShort: 'Départ anticipé', attendanceOvertimeShort: 'Heures sup.', attendanceNoRows: 'Aucune présence pour cette date.', correct: 'Corriger', attendanceCorrectTitle: 'Corriger les pointages', attendanceReason: 'Motif (obligatoire)', attendanceLoadError: 'Impossible de charger les présences.', attendanceCorrectionSaved: 'Correction enregistrée.', attendanceCorrectionError: 'Impossible d’enregistrer la correction.',
   attendance_on_time: 'À l’heure', attendance_early_arrival: 'Arrivée anticipée', attendance_late: 'En retard', attendance_early_departure: 'Départ anticipé', attendance_overtime: 'Heures supplémentaires', attendance_absent: 'Absent', attendance_incomplete: 'Incomplet', attendance_leave: 'Congé approuvé', attendance_day_off: 'Repos / jour férié', attendance_unassigned: 'Aucun horaire attribué',
-  appName: 'HR System',
+  appName: 'Tickin',
   appTagline: 'La gestion du personnel, en toute clarté.',
   workspace: 'Espace RH',
   overview: 'Vue d’ensemble',
@@ -747,7 +747,7 @@ const ar: Record<keyof typeof en, string> = {
   addAttendance: 'إضافة حضور', fillFromShift: 'إكمال حسب الوردية', bulkAttendance: 'إدخال جماعي', manualPunch: 'يدوي', simulator: 'محاكي', punchTime: 'وقت البصمة', punchType: 'نوع البصمة', checkIn: 'حضور', checkOut: 'انصراف', autoDetect: 'تلقائي', reasonDeviceDown: 'تعطل الجهاز', reasonForgot: 'نسي تسجيل البصمة', reasonFingerprint: 'لم تُقرأ البصمة', reasonFieldWork: 'مهمة خارجية', reasonOther: 'أخرى', punchNote: 'ملاحظة (اختيارية)', chooseEmployee: 'اختر موظفاً', attendanceAdded: 'تمت إضافة الحضور اليدوي.', attendanceAddError: 'تعذرت إضافة الحضور.', fillShiftDone: 'تم تسجيل الوردية لـ {{count}} موظفين.', auditTrail: 'سجل التدقيق', editPunch: 'تعديل البصمة', voidPunch: 'إلغاء البصمة', resolveConflicts: 'حل التعارضات', useManualPunch: 'اعتماد البصمة اليدوية', useDevicePunch: 'اعتماد بصمة الجهاز', keepBothPunches: 'الإبقاء على البصمتين', conflictMinutes: 'الفارق: {{count}} دقيقة', simulatorTitle: 'محاكي الجهاز', simulatorHelp: 'اختبر مزامنة الجهاز والحضور باستخدام جهاز افتراضي.', simulatorOpenControl: 'فتح لوحة المحاكي', simulatorScenario: 'تشغيل سيناريو', simulatorFailure: 'ضبط نمط العطل', simulatorState: 'تحديث الحالة', simulatorDataWarning: 'تحتوي هذه الفترة على {{count}} بصمات محاكاة.', simulatorConfirmClose: 'إغلاق مع بيانات المحاكاة', simulatorConnectionError: 'تعذر الاتصال بخدمة المحاكي.', simulatorActionDone: 'تم تحديث المحاكي.', simulatorSafety: 'تؤثر عناصر المحاكاة في جهاز الاختبار المحلي فقط.', simulatorFirePunch: 'تسجيل بصمة تجريبية', simulatorUnknownId: 'رقم اختبار غير مربوط', simulatorFireNow: 'إضافة بصمة الآن', simulatorReset: 'إعادة ضبط المحاكي', simulatorStoredPunches: 'بصمات محفوظة', simulatorDevice: 'هذا جهاز افتراضي', simulatorDeviceWarning: 'ستتم المزامنة مع محاكي ZKTeco المحلي. لا تستخدمه في رواتب الإنتاج.',
   markGroupStatus: 'تسجيل حالة للمجموعة', groupStatusConfirm: 'سيتم تحديث {{count}} موظفاً في {{date}}. راجع حالة اليوم قبل الحفظ.', bulkFormatHint: 'الصق صفوف Excel: كود الموظف، التاريخ، الوقت (HH:mm أو ISO كامل)، وملاحظة اختيارية. افصل الأعمدة بعلامة تبويب أو فاصلة.', preview: 'معاينة الصفوف', bulkPreviewCount: '{{count}} صف صحيح جاهز. تم تجاهل الصفوف غير الصحيحة أو غير المربوطة.', deviceDownBanner: 'يوجد جهاز بصمة غير متصل. أضف الحضور يدوياً أو أعد المحاولة أو استورد الملف.', noAttendanceConflicts: 'لا توجد تعارضات يدوية/جهاز غير محسومة لهذا اليوم.', noAuditEntries: 'لا توجد تغييرات حضور مسجلة لهذا اليوم.', absenceWithPermission: 'إخطار مسبق', close: 'إغلاق', deleteSimulatorData: 'حذف بيانات المحاكي', deleteSimulatorConfirm: 'سيؤدي ذلك إلى حذف بصمات المحاكي نهائياً. ستبقى البصمات اليدوية والحقيقية محفوظة.', simulatorDataDeleted: 'تم حذف {{count}} بصمة محاكاة.', unknownUser: 'مستخدم غير معروف',
   attendance_on_time: 'في الموعد', attendance_early_arrival: 'حضور مبكر', attendance_late: 'متأخر', attendance_early_departure: 'انصراف مبكر', attendance_overtime: 'عمل إضافي', attendance_absent: 'غائب', attendance_incomplete: 'غير مكتمل', attendance_leave: 'إجازة معتمدة', attendance_day_off: 'عطلة / يوم راحة', attendance_unassigned: 'لا يوجد جدول دوام',
-  appName: 'HR System',
+  appName: 'Tickin',
   appTagline: 'إدارة شؤون الموظفين بوضوح.',
   workspace: 'مساحة الموارد البشرية',
   overview: 'نظرة عامة',

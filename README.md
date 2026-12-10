@@ -1,4 +1,4 @@
-﻿# HR System
+# Tickin
 
 Monorepo for an Arabic/English/French HR and attendance workspace. It contains a Fastify/Prisma API, PostgreSQL data store, React/Vite UI, Mailpit development inbox, and Docker-based host/client workflow.
 

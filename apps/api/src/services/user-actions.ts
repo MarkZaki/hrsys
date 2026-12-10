@@ -58,7 +58,7 @@ export async function createAndSendUserAction(input: {
   const baseUrl = (configuredBaseUrl || 'http://127.0.0.1:5173').replace(/\/$/, '');
   const link = `${baseUrl}/set-password?token=${encodeURIComponent(rawToken)}`;
   const isInvite = input.kind === 'invite';
-  const subject = isInvite ? 'Your HR System account' : 'Reset your HR System password';
+  const subject = isInvite ? 'Your Tickin account' : 'Reset your Tickin password';
   const greeting = escapeHtml(input.fullName || input.email);
   const heading = isInvite ? 'Set up your account' : 'Reset your password';
   const action = isInvite ? 'Set password' : 'Choose a new password';
@@ -68,7 +68,7 @@ export async function createAndSendUserAction(input: {
     let deliveryStatus: EmailDeliveryStatus = 'sent';
     if (transport) {
       await transport.sendMail({
-        from: process.env.SMTP_FROM || 'HR System <no-reply@localhost>',
+        from: process.env.SMTP_FROM || 'Tickin <no-reply@localhost>',
         to: input.email,
         subject,
         text,

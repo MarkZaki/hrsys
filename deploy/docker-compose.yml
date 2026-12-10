@@ -47,7 +47,7 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       SMTP_SECURE: "false"
-      SMTP_FROM: ${SMTP_FROM:-HR System <no-reply@example.com>}
+      SMTP_FROM: ${SMTP_FROM:-Tickin <no-reply@example.com>}
       BACKUP_DIR: /backups
     depends_on:
       db:

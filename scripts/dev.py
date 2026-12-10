@@ -1,5 +1,5 @@
 ﻿#!/usr/bin/env python3
-"""Start the full offline-capable HR System stack with Docker Compose."""
+"""Start the full offline-capable Tickin stack with Docker Compose."""
 from __future__ import annotations
 
 import os
@@ -84,7 +84,7 @@ def write_runtime_env() -> dict[str, str]:
         values["APP_BASE_URL"] = f"http://{local_ip()}:{values['WEB_HOST_PORT']}"
     else:
         values["APP_BASE_URL"] = app_url
-    values.setdefault("SMTP_FROM", "HR System <no-reply@example.com>")
+    values.setdefault("SMTP_FROM", "Tickin <no-reply@example.com>")
     RUNTIME_ENV.parent.mkdir(parents=True, exist_ok=True)
     RUNTIME_ENV.write_text("".join(f"{key}={value}\n" for key, value in values.items()), encoding="utf-8")
     try:
@@ -163,7 +163,7 @@ def main() -> int:
         check=False, capture=True,
     )
     admin_exists = existing.returncode == 0 and existing.stdout.strip() == "1"
-    print("Building and starting the complete HR System Docker stack...", flush=True)
+    print("Building and starting the complete Tickin Docker stack...", flush=True)
     compose("up", "-d", "--build")
     web_port, api_port = env["WEB_HOST_PORT"], env["API_HOST_PORT"]
     web = f"http://localhost:{web_port}/"
@@ -176,7 +176,7 @@ def main() -> int:
         raise RuntimeError("Frontend health check failed; see the web container logs above.")
     save_new_admin_credentials(env, admin_exists)
     host = local_ip()
-    print("\nHR System is ready; the app bundles local assets and requires no internet services at runtime.", flush=True)
+    print("\nTickin is ready; the app bundles local assets and requires no internet services at runtime.", flush=True)
     print(f"Frontend (host): http://localhost:{web_port}/", flush=True)
     print(f"Frontend (LAN):  http://{host}:{web_port}/", flush=True)
     print(f"Backend:         http://{host}:{api_port}/", flush=True)

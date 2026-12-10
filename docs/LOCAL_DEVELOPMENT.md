@@ -24,13 +24,13 @@ The host PC runs the containers and holds the only database. Clients need no app
 The web and API ports default to TCP 5173 and 3000. PostgreSQL (5432), Mailpit SMTP (1025), and Mailpit UI (8025) are bound to localhost only. Allow web and API inbound connections on the Windows host's **Private** firewall profile. In an elevated PowerShell window, if the ports are unchanged:
 
 ```powershell
-New-NetFirewallRule -DisplayName "HR System LAN" -Direction Inbound -Protocol TCP -LocalPort 5173,3000 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "Tickin LAN" -Direction Inbound -Protocol TCP -LocalPort 5173,3000 -Action Allow -Profile Private
 ```
 
 Remove the rule when LAN access is no longer needed:
 
 ```powershell
-Remove-NetFirewallRule -DisplayName "HR System LAN"
+Remove-NetFirewallRule -DisplayName "Tickin LAN"
 ```
 
 Use a reserved/static LAN address if clients need a stable bookmark. The launcher identifies the active route address and prints it; set `APP_BASE_URL` in `.env` if invitation emails must use another stable URL. Set `WEB_HOST_PORT` and `API_HOST_PORT` to change the published ports.

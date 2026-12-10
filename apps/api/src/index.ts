@@ -28,7 +28,7 @@ const start = async () => {
     await ensureRuleSettings();
     await ensureDeviceUserIds();
     await server.register(swagger, {
-      openapi: { info: { title: 'HR System API', version: '0.1.0' } },
+      openapi: { info: { title: 'Tickin API', version: '0.1.0' } },
     });
     await server.register(ws);
 

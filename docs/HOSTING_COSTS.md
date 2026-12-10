@@ -1,4 +1,4 @@
-# HR System hosting and domain budget
+# Tickin hosting and domain budget
 
 **Estimate date:** 21 November 2026  
 **Budget exchange rate:** USD 1 = **EGP 54**, rounded from the Central Bank of Egypt's latest listed USD sell rate of EGP 53.7753 (17 November 2026). The card or bank settlement rate may differ.
