@@ -4,9 +4,10 @@ import toast from 'react-hot-toast';
 import AddRounded from '@mui/icons-material/AddRounded';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material';
 import { api } from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
+import SectionCard from '../components/SectionCard';
 
 type UserRecord = {
   id: string; username: string; email: string | null; fullName: string; role: 'admin' | 'hr'; active: boolean;
@@ -75,9 +76,9 @@ const UsersPage: React.FC = () => {
 
   return <Stack spacing={3}>
     <PageHeader title={t('userManagement')} subtitle={t('usersSubtitle')} action={<Button variant="contained" startIcon={<AddRounded />} onClick={openCreate}>{t('addUser')}</Button>} />
-    <Paper sx={{ overflowX: 'auto', borderRadius: 3 }}>
+    <SectionCard sx={{ overflow: 'hidden' }} contentSx={{ p: 0, '&:last-child': { pb: 0 } }}>
       {error && <Alert severity="error">{error}</Alert>}
-      <Table size="medium" sx={{ minWidth: 900 }}>
+      <Box sx={{ overflowX: 'auto' }}><Table size="medium" sx={{ minWidth: 900 }}>
         <TableHead><TableRow><TableCell>{t('userFullName')}</TableCell><TableCell>{t('email')}</TableCell><TableCell>{t('systemRole')}</TableCell><TableCell>{t('accountStatus')}</TableCell><TableCell>{t('invitationStatus')}</TableCell><TableCell>{t('lastLogin')}</TableCell><TableCell align="right">{t('actions')}</TableCell></TableRow></TableHead>
         <TableBody>
           {!users.length && !loading && <TableRow><TableCell colSpan={7}><Box sx={{ py: 5, textAlign: 'center' }}><Typography color="text.secondary">{t('noResults')}</Typography></Box></TableCell></TableRow>}
@@ -94,9 +95,9 @@ const UsersPage: React.FC = () => {
           </TableRow>)}
           {loading && <TableRow><TableCell colSpan={7}>{t('loading')}</TableCell></TableRow>}
         </TableBody>
-      </Table>
+      </Table></Box>
       <TablePagination component="div" count={total} page={page} onPageChange={(_, nextPage) => setPage(nextPage)} rowsPerPage={pageSize} onRowsPerPageChange={event => { setPageSize(Number.parseInt(event.target.value, 10)); setPage(0); }} rowsPerPageOptions={[10, 25, 50]} />
-    </Paper>
+    </SectionCard>
     <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} onClick={() => setAnchor(null)}>
       {actionUser && (actionUser.status === 'invited' || !actionUser.emailVerifiedAt) && <MenuItem onClick={() => void perform('invite')}>{t('resendInvitation')}</MenuItem>}
       {actionUser?.status === 'active' && actionUser.emailVerifiedAt && <MenuItem onClick={() => void perform('reset')}>{t('sendPasswordReset')}</MenuItem>}

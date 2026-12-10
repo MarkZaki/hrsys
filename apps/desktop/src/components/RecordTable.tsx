@@ -7,7 +7,6 @@ import {
   Box,
   CircularProgress,
   IconButton,
-  Paper,
   Stack,
   Table,
   TableBody,
@@ -19,6 +18,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import SectionCard from './SectionCard';
 
 export interface Column<T> {
   key: string;
@@ -72,11 +72,8 @@ function RecordTable<T extends { id: string }>({
   React.useEffect(() => setPage(0), [query, rows.length]);
 
   return (
-    <Paper
-      variant="outlined"
-      sx={{ overflow: "hidden", borderColor: "divider", borderRadius: 3 }}
-    >
-      <TableContainer>
+    <SectionCard sx={{ overflow: 'hidden' }} contentSx={{ p: 0, '&:last-child': { pb: 0 } }}>
+      <TableContainer sx={{ overflowX: 'auto' }}>
         <Table>
           <TableHead>
             <TableRow sx={{ bgcolor: "action.hover" }}>
@@ -96,7 +93,7 @@ function RecordTable<T extends { id: string }>({
               ))}
               {hasActions && (
                 <TableCell
-                  align="end"
+                  align="right"
                   sx={{
                     py: 1.5,
                     color: "text.secondary",
@@ -116,11 +113,7 @@ function RecordTable<T extends { id: string }>({
                   colSpan={columns.length + Number(hasActions)}
                   sx={{ height: 200 }}
                 >
-                  <Stack
-                    alignItems="center"
-                    justifyContent="center"
-                    spacing={1.5}
-                  >
+                  <Stack spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'center' }}>
                     <CircularProgress size={28} />
                     <Typography color="text.secondary" variant="body2">
                       {t("loading")}
@@ -134,13 +127,7 @@ function RecordTable<T extends { id: string }>({
                   colSpan={columns.length + Number(hasActions)}
                   sx={{ height: 230 }}
                 >
-                  <Stack
-                    alignItems="center"
-                    justifyContent="center"
-                    textAlign="center"
-                    sx={{ textAlign: "center" }}
-                    spacing={1}
-                  >
+                  <Stack spacing={1} sx={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
                     <Box
                       sx={{
                         display: "grid",
@@ -172,12 +159,12 @@ function RecordTable<T extends { id: string }>({
               visibleRows.map((row) => (
                 <TableRow key={row.id} hover>
                   {columns.map((column) => (
-                    <TableCell key={column.key} sx={{ py: 1.65 }}>
+                    <TableCell key={column.key}>
                       {column.render(row)}
                     </TableCell>
                   ))}
                   {hasActions && (
-                    <TableCell align="end" sx={{ whiteSpace: "nowrap" }}>
+                    <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                       {onEdit && (
                         <Tooltip title={t("edit")}>
                           <IconButton
@@ -225,7 +212,7 @@ function RecordTable<T extends { id: string }>({
           labelDisplayedRows={(pagination) => t("pagination", pagination)}
         />
       )}
-    </Paper>
+    </SectionCard>
   );
 }
 

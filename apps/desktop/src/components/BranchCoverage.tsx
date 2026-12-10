@@ -52,18 +52,18 @@ const BranchCoverage: React.FC = () => {
         const midnightPercent = (1440 - branch.minuteOfDay) / 1440 * 100;
         const minutesUntilMidnight = 1440 - branch.minuteOfDay;
         return (
-          <Card key={branch.id} variant="outlined" sx={{ borderRadius: 3, opacity: branch.active ? 1 : 0.72 }}>
+          <Card key={branch.id} variant="outlined" sx={{ opacity: branch.active ? 1 : 0.72 }}>
             <CardContent sx={{ p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
               <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} gap={1}>
                 <Stack spacing={0.2}>
-                  <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
+                  <Stack direction="row" gap={1} alignItems="center" sx={{ flexWrap: 'wrap' }}>
                     <Typography fontWeight={750}>{branch.name}</Typography>
                     {!branch.active && <Chip size="small" label={t('branchClosed')} variant="outlined" />}
                     <Typography variant="caption" color="text.secondary">{branch.timezone} · {t(`day_${branch.weekday}`)} · {branch.localTime}</Typography>
                   </Stack>
                   <Typography variant="caption" color="text.secondary">{t('nextDayStartsIn', { day: t(`day_${branch.nextWeekday}`), hours: Math.floor(minutesUntilMidnight / 60), minutes: minutesUntilMidnight % 60 })}</Typography>
                 </Stack>
-                <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap">
+                <Stack direction="row" alignItems="center" gap={0.75} sx={{ flexWrap: 'wrap' }}>
                   <Chip size="small" color={branch.workingNowCount ? 'success' : 'default'} label={branch.workingNowCount ? `${branch.workingNowCount} ${t('workingNow').toLowerCase()}` : t('noOneScheduledNow')} />
                   {branch.workingNow.map((employee) => <Chip key={employee.id} size="small" variant="outlined" label={`${employee.fullName} · ${employee.shiftStart}–${employee.shiftEnd}`} />)}
                 </Stack>

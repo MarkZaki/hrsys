@@ -58,7 +58,7 @@ const BranchMap: React.FC<Props> = ({ branches, height = 360, interactive = true
 
   return (
     <Stack spacing={1}>
-      <Stack direction="row" spacing={1} justifyContent="flex-end" useFlexGap flexWrap="wrap">
+      <Stack direction="row" spacing={1} justifyContent="flex-end" useFlexGap sx={{ flexWrap: 'wrap' }}>
         <Chip size="small" label={`${located.length} / ${branches.length} ${t('branches').toLowerCase()}`} variant="outlined" />
         {branches.length > located.length && <Chip size="small" color="warning" label={`${branches.length - located.length} ${t('locationsMissing')}`} variant="outlined" />}
       </Stack>
@@ -89,7 +89,7 @@ const BranchMap: React.FC<Props> = ({ branches, height = 360, interactive = true
         ))}
         </MapContainer>
       </Box>
-      {unlocated.length > 0 && <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap" alignItems="center">
+      {unlocated.length > 0 && <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }} alignItems="center">
         <Typography variant="caption" color="text.secondary">{t('locationsPending')}:</Typography>
         {unlocated.map((branch) => <Chip key={branch.id} size="small" label={branch.name} variant="outlined" />)}
       </Stack>}

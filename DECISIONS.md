@@ -2,6 +2,16 @@
 
 Each choice below is configurable where practical. Change the relevant environment setting, rule, or schema value where noted.
 
+## UI polish mission (2026-12-10)
+
+- **Offline validation boundary:** Playwright blocked non-loopback requests and observed none while exercising the app; clean Docker images and healthy services were also verified. The Docker bridge and host were not globally disconnected, so keep a real internet-disconnected LAN check in the manual list.
+- **Existing Arabic rules keys:** Preserve these untranslated labels rather than invent wording because this mission permits copy changes only for the Tickin rename. Track translation work separately.
+
+- **Branch:** The requested work branch `feature/polishing_main_design` already existed and was checked out at the `feature/meeting_2` commit. Both `feature/meeting_2` and `feature/meeting-2` exist, so keep the exact underscore branch as the base.
+- **Spacing:** Reuse the MUI 8 px base scale in 4 px steps (`0.5`, `1`, `1.5`, `2`, `3`, `4`); keep existing palette, font and typography unchanged. If the owner wants a different scale, adjust `DESIGN_SYSTEM.md` and shared components together.
+- **Brand scope:** Replace user-facing product labels with `Tickin` in English and Arabic, while keeping internal package, database, service and environment names stable. No About page or installer metadata exists in this checkout; do not invent a new screen or alter package identity to simulate one.
+- **Validation fallback:** Use a temporary `npx` Playwright install if available rather than adding a runtime or UI dependency. The Windows packaging command currently lacks `electron-builder`; record this as a caveat instead of changing package dependencies or lockfiles.
+
 | Topic | Decision | Why / how to change |
 |---|---|---|
 | Branch scope | `meeting_2.md` and this request override the older multi-branch `plan.md`: ship with one implicit default branch, but preserve branch code/data behind `MULTI_BRANCH_ENABLED` / `VITE_MULTI_BRANCH_ENABLED` (default false). | Keep existing rows and branch tables. Set both flags to `true` and rebuild/restart to restore multi-branch UI. |

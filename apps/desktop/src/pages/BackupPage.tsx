@@ -44,12 +44,12 @@ const BackupPage: React.FC = () => {
   return <Stack spacing={3}>
     <PageHeader title={t('backupRestore')} subtitle={t('backupSubtitle')} />
     <Alert severity="info">{t('automaticBackupInfo')}</Alert>
-    <Card><CardContent><Stack spacing={2} alignItems="flex-start">
+    <Card><CardContent><Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
       <Typography variant="h6">{t('manualBackup')}</Typography>
       <Typography color="text.secondary">{t('manualBackupHint')}</Typography>
       <Button variant="contained" startIcon={<BackupRounded />} disabled={busy} onClick={() => void downloadBackup()}>{t('downloadBackup')}</Button>
     </Stack></CardContent></Card>
-    <Card><CardContent><Stack spacing={2} alignItems="flex-start">
+    <Card><CardContent><Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
       <Typography variant="h6">{t('restoreBackup')}</Typography>
       <Typography color="text.secondary">{t('restoreBackupHint')}</Typography>
       <input ref={input} hidden type="file" accept=".dump,.backup,application/octet-stream" onChange={(event) => void restoreBackup(event.target.files?.[0])} />

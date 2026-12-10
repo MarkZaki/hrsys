@@ -170,7 +170,7 @@ const EmployeeForm: React.FC<Props> = ({ employee, onClose, onSaved }) => {
               value={vacationDays}
               onChange={(event) => setVacationDays(typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value)}
               input={<OutlinedInput label={t('vacationDays')} />}
-              renderValue={(selected) => <Stack direction="row" gap={0.5} flexWrap="wrap">{selected.map((day) => <Chip key={day} size="small" label={t(`day_${day}`)} />)}</Stack>}
+              renderValue={(selected) => <Stack direction="row" gap={0.5} sx={{ flexWrap: 'wrap' }}>{selected.map((day) => <Chip key={day} size="small" label={t(`day_${day}`)} />)}</Stack>}
             >
               {weekdays.map((day) => <MenuItem key={day} value={day}><Checkbox checked={vacationDays.includes(day)} /><ListItemText primary={t(`day_${day}`)} /></MenuItem>)}
             </Select>

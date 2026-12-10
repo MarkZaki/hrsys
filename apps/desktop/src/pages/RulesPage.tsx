@@ -112,9 +112,9 @@ const RulesPage: React.FC = () => {
   const renderInput = (field: RuleDef, values: Record<string, unknown>, update: (key: string, value: unknown) => void) => {
     const value = values[field.key] ?? '';
     const helper = <Tooltip title={t(field.help)}><InfoOutlined color="action" fontSize="small" /></Tooltip>;
-    if (field.kind === 'boolean') return <FormControlLabel sx={{ m: 0, minHeight: 56 }} control={<Checkbox checked={Boolean(value)} onChange={(event) => update(field.key, event.target.checked)} />} label={<Stack direction="row" spacing={1} alignItems="center"><span>{field.key === 'singlePunchHalfDay' ? t(value ? 'enabled' : 'disabled') : t(value ? 'deduct' : 'doNotDeduct')}</span>{helper}</Stack>} />;
+    if (field.kind === 'boolean') return <FormControlLabel sx={{ m: 0, minHeight: 56 }} control={<Checkbox checked={Boolean(value)} onChange={(event) => update(field.key, event.target.checked)} />} label={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><span>{field.key === 'singlePunchHalfDay' ? t(value ? 'enabled' : 'disabled') : t(value ? 'deduct' : 'doNotDeduct')}</span>{helper}</Stack>} />;
     if (field.kind === 'select') return <FormControl fullWidth size="small"><InputLabel>{t(field.label)}</InputLabel><Select value={String(value)} label={t(field.label)} onChange={(event) => update(field.key, field.key === 'weekStartsOn' ? Number(event.target.value) : event.target.value)}>{field.options?.map(([option, label]) => <MenuItem key={option} value={option}>{t(label)}</MenuItem>)}</Select></FormControl>;
-    return <TextField fullWidth size="small" type={field.kind === 'number' ? 'number' : 'text'} label={<Stack direction="row" spacing={1} alignItems="center">{t(field.label)}{helper}</Stack>} value={value} onChange={(event) => update(field.key, field.kind === 'number' ? (event.target.value === '' ? null : Number(event.target.value)) : event.target.value)} slotProps={{ htmlInput: { min: field.min, max: field.max, step: field.step } }} />;
+    return <TextField fullWidth size="small" type={field.kind === 'number' ? 'number' : 'text'} label={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>{t(field.label)}{helper}</Stack>} value={value} onChange={(event) => update(field.key, field.kind === 'number' ? (event.target.value === '' ? null : Number(event.target.value)) : event.target.value)} slotProps={{ htmlInput: { min: field.min, max: field.max, step: field.step } }} />;
   };
 
   const overriddenFieldCount = useMemo(() => Object.keys(overrides).length, [overrides]);
@@ -123,7 +123,7 @@ const RulesPage: React.FC = () => {
     <PageHeader title={t('ruleSettingsTitle')} subtitle={t('ruleSettingsSubtitle')} />
     <Card><CardContent>
       <Stack spacing={2.5}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' } }}>
           <Box><Typography variant="h6">{t('globalRules')}</Typography><Typography variant="body2" color="text.secondary">{t('globalRulesHint')}</Typography></Box>
           <Button variant="contained" startIcon={<SaveRounded />} disabled={savingGlobal || !Object.keys(globalDraft).length} onClick={() => void saveGlobal()}>{savingGlobal ? t('saving') : t('saveRules')}</Button>
         </Stack>
@@ -135,12 +135,12 @@ const RulesPage: React.FC = () => {
     </CardContent></Card>
 
     <Card><CardContent><Stack spacing={2.5}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={1}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' } }}>
         <Box><Typography variant="h6">{t('employeeOverrides')}</Typography><Typography variant="body2" color="text.secondary">{t('employeeOverridesHint')}</Typography></Box>
         <Chip label={t('employeesWithOverrides', { count: overrideNames.length })} variant="outlined" />
       </Stack>
       <FormControl fullWidth size="small"><InputLabel>{t('selectEmployee')}</InputLabel><Select value={selectedEmployee} label={t('selectEmployee')} onChange={(event) => void loadEmployee(event.target.value)}><MenuItem value="">{t('selectEmployee')}</MenuItem>{employees.map((employee) => <MenuItem key={employee.id} value={employee.id}>{employee.fullName} · {employee.employeeCode}</MenuItem>)}</Select></FormControl>
-      {overrideNames.length > 0 && <Stack direction="row" gap={0.75} flexWrap="wrap">{overrideNames.map((employee) => <Chip key={employee.id} size="small" label={`${employee.fullName} (${employee.fields.length})`} variant="outlined" onClick={() => void loadEmployee(employee.id)} />)}</Stack>}
+      {overrideNames.length > 0 && <Stack direction="row" gap={0.75} sx={{ flexWrap: 'wrap' }}>{overrideNames.map((employee) => <Chip key={employee.id} size="small" label={`${employee.fullName} (${employee.fields.length})`} variant="outlined" onClick={() => void loadEmployee(employee.id)} />)}</Stack>}
       {!selectedEmployee ? <Typography color="text.secondary">{t('chooseEmployeeForOverrides')}</Typography> : <>
         <Alert severity="info">{t('overrideSelected', { name: employeeName, count: overriddenFieldCount })}</Alert>
         <Grid container spacing={2}>
@@ -163,7 +163,7 @@ const RulesPage: React.FC = () => {
 
     <Card><CardContent><Stack spacing={1.5}>
       <Typography variant="h6">{t('ruleChangeHistory')}</Typography>
-      {history.length === 0 ? <Typography color="text.secondary">{t('noRuleChanges')}</Typography> : history.map((entry) => <Stack key={entry.id} direction={{ xs: 'column', sm: 'row' }} spacing={0.5} justifyContent="space-between" sx={{ py: 1, borderBottom: 1, borderColor: 'divider' }}>
+      {history.length === 0 ? <Typography color="text.secondary">{t('noRuleChanges')}</Typography> : history.map((entry) => <Stack key={entry.id} direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ py: 1, borderBottom: 1, borderColor: 'divider', justifyContent: 'space-between' }}>
         <Typography variant="body2" fontWeight={650}>{t(entry.field)} · {entry.scope === 'global' ? t('globalScope') : t('employeeScope')}</Typography>
         <Typography variant="caption" color="text.secondary">{entry.changedByName || t('unknownActor')} · {new Date(entry.changedAt).toLocaleString()} · {entry.oldValue ?? t('inherited')} → {entry.newValue ?? t('inherited')}</Typography>
       </Stack>)}

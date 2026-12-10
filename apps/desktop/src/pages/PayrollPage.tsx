@@ -80,25 +80,25 @@ const PayrollPage: React.FC = () => {
   return (
     <>
       <PageHeader title={t('weeklyPayroll')} subtitle={t('weeklyPayrollSubtitle')} />
-      <Card sx={{ mb: 3, borderRadius: 3 }}><CardContent>
+      <Card sx={{ mb: 3 }}><CardContent>
         <Typography variant="h6" fontWeight={750} sx={{ mb: 1 }}>{t('payrollPeriodTitle')}</Typography>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
-          <TextField type="date" label={t('periodStart')} value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} InputLabelProps={{ shrink: true }} />
-          <TextField type="date" label={t('periodEnd')} value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} InputLabelProps={{ shrink: true }} />
+          <TextField type="date" label={t('periodStart')} value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+          <TextField type="date" label={t('periodEnd')} value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
           <Button variant="contained" disabled={periodBusy || !period} onClick={() => void recalculate()}>{t('recalculatePeriod')}</Button>
           <Button variant="outlined" disabled={periodBusy || !periodId || periodClosed} onClick={() => void closePeriod()}>{periodClosed ? t('periodClosed') : t('closePeriod')}</Button>
-          {period && <Typography alignSelf="center" color={periodClosed ? 'success.main' : 'text.secondary'}>{periodClosed ? t('periodClosed') : t('periodDraft')}</Typography>}
+          {period && <Typography sx={{ alignSelf: 'center' }} color={periodClosed ? 'success.main' : 'text.secondary'}>{periodClosed ? t('periodClosed') : t('periodDraft')}</Typography>}
         </Stack>
         {period && <>
           <Alert severity="info" sx={{ mb: 1 }}>{t('payrollBreakdownHelp')}</Alert>
-          <TableContainer sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}><Table size="small"><TableHead><TableRow><TableCell>{t('employees')}</TableCell><TableCell align="end">{t('payrollBase')}</TableCell><TableCell align="end">{t('reportDeductions')}</TableCell><TableCell align="end">{t('payrollAdditions')}</TableCell><TableCell align="end">{t('reportNetPay')}</TableCell><TableCell>{t('payrollBreakdown')}</TableCell></TableRow></TableHead><TableBody>{period.employees.map((employee) => <TableRow key={employee.employeeId}><TableCell>{employee.fullName}<br /><small>{employee.employeeCode}</small></TableCell><TableCell align="end">{money(employee.baseAmount, employee.currency)}</TableCell><TableCell align="end">{money(employee.deductions, employee.currency)}</TableCell><TableCell align="end">{money(employee.additions, employee.currency)}</TableCell><TableCell align="end"><b>{money(employee.netAmount, employee.currency)}</b></TableCell><TableCell>{employee.lines.map((line, index) => <Stack key={`${line.type}-${index}`} spacing={0.25} sx={{ mb: 0.75 }}><Typography variant="caption">{line.type}: {line.count} · {line.quantity} {line.unit} · {money(line.amount, employee.currency)} ({line.source}: {line.rule})</Typography><Stack direction="row" gap={0.25} flexWrap="wrap">{line.dates.map((date) => <Button key={date} size="small" component={Link} to={`/attendance?date=${date}&employeeId=${employee.employeeId}`} sx={{ minWidth: 0, p: 0.25, fontSize: '0.7rem' }}>{date}</Button>)}</Stack></Stack>)}</TableCell></TableRow>)}</TableBody></Table></TableContainer>
+          <TableContainer sx={{ overflowX: 'auto' }}><Table size="small"><TableHead><TableRow><TableCell>{t('employees')}</TableCell><TableCell align="right">{t('payrollBase')}</TableCell><TableCell align="right">{t('reportDeductions')}</TableCell><TableCell align="right">{t('payrollAdditions')}</TableCell><TableCell align="right">{t('reportNetPay')}</TableCell><TableCell>{t('payrollBreakdown')}</TableCell></TableRow></TableHead><TableBody>{period.employees.map((employee) => <TableRow key={employee.employeeId}><TableCell>{employee.fullName}<br /><small>{employee.employeeCode}</small></TableCell><TableCell align="right">{money(employee.baseAmount, employee.currency)}</TableCell><TableCell align="right">{money(employee.deductions, employee.currency)}</TableCell><TableCell align="right">{money(employee.additions, employee.currency)}</TableCell><TableCell align="right"><b>{money(employee.netAmount, employee.currency)}</b></TableCell><TableCell>{employee.lines.map((line, index) => <Stack key={`${line.type}-${index}`} spacing={0.5} sx={{ mb: 1 }}><Typography variant="caption">{line.type}: {line.count} · {line.quantity} {line.unit} · {money(line.amount, employee.currency)} ({line.source}: {line.rule})</Typography><Stack direction="row" gap={0.5} sx={{ flexWrap: 'wrap' }}>{line.dates.map((date) => <Button key={date} size="small" component={Link} to={`/attendance?date=${date}&employeeId=${employee.employeeId}`} sx={{ minWidth: 0, p: 0.5, fontSize: '0.7rem' }}>{date}</Button>)}</Stack></Stack>)}</TableCell></TableRow>)}</TableBody></Table></TableContainer>
         </>}
       </CardContent></Card>
       <Dialog open={simulatorPunchCount > 0} onClose={() => setSimulatorPunchCount(0)}><DialogTitle>{t('simulatorTitle')}</DialogTitle><DialogContent><Alert severity="warning">{t('simulatorDataWarning', { count: simulatorPunchCount })}</Alert></DialogContent><DialogActions><Button onClick={() => setSimulatorPunchCount(0)}>{t('cancel')}</Button><Button color="warning" variant="contained" onClick={() => void closePeriod(true)}>{t('simulatorConfirmClose')}</Button></DialogActions></Dialog>
       {loading ? <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 240 }}><CircularProgress /></Box> : summary && <>
-        <Stack direction="row" flexWrap="wrap" gap={2} sx={{ mb: 3 }}>
+        <Stack direction="row" gap={2} sx={{ flexWrap: 'wrap', mb: 3 }}>
           {summary.totalsByCurrency.map(({ currency, amount }) => (
-            <Card key={currency} sx={{ flex: '1 1 220px', borderRadius: 3 }}>
+            <Card key={currency} sx={{ flex: '1 1 220px' }}>
               <CardContent>
                 <Typography variant="body2" color="text.secondary">{t('weeklyTotal')} · {currency}</Typography>
                 <Typography variant="h4" fontWeight={750} sx={{ mt: 0.5 }}>{money(amount, currency)}</Typography>
@@ -106,14 +106,14 @@ const PayrollPage: React.FC = () => {
               </CardContent>
             </Card>
           ))}
-          {summary.totalsByCurrency.length === 0 && <Card sx={{ flex: '1 1 220px', borderRadius: 3 }}><CardContent><Typography color="text.secondary">{t('noPayroll')}</Typography></CardContent></Card>}
+          {summary.totalsByCurrency.length === 0 && <Card sx={{ flex: '1 1 220px' }}><CardContent><Typography color="text.secondary">{t('noPayroll')}</Typography></CardContent></Card>}
         </Stack>
         <Alert severity="info" sx={{ mb: 2, borderRadius: 2.5 }}>{t('weeklyConversionNote', summary.assumptions)}</Alert>
-        <TableContainer component={Card} sx={{ borderRadius: 3 }}>
+        <TableContainer component={Card}>
           <Table size="small">
             <TableHead><TableRow>
               <TableCell>{t('employees')}</TableCell><TableCell>{t('department')}</TableCell>{multiBranchEnabled && <TableCell>{t('branch')}</TableCell>}
-              <TableCell align="end">{t('rateAmount')}</TableCell><TableCell align="end">{t('weeklyEquivalent')}</TableCell>
+              <TableCell align="right">{t('rateAmount')}</TableCell><TableCell align="right">{t('weeklyEquivalent')}</TableCell>
             </TableRow></TableHead>
             <TableBody>
               {summary.employees.map((employee) => (
@@ -121,8 +121,8 @@ const PayrollPage: React.FC = () => {
                   <TableCell><Stack spacing={0.2}><Typography variant="body2" fontWeight={650}>{employee.fullName}</Typography><Typography variant="caption" color="text.secondary">{employee.employeeCode}</Typography></Stack></TableCell>
                   <TableCell>{employee.department || employee.jobTitle || '—'}</TableCell>
                   {multiBranchEnabled && <TableCell>{employee.branch || t('noBranch')}</TableCell>}
-                  <TableCell align="end" sx={{ whiteSpace: 'nowrap' }}>{money(employee.rateAmount, employee.rateCurrency)} / {t(employee.rateUnit === 'week' ? 'weekly' : employee.rateUnit === 'hour' ? 'hourly' : employee.rateUnit === 'day' ? 'daily' : 'monthly').toLowerCase()}</TableCell>
-                  <TableCell align="end" sx={{ whiteSpace: 'nowrap', fontWeight: 700 }}>{money(employee.weeklyAmount, employee.rateCurrency)} / {t('weekly').toLowerCase()}</TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{money(employee.rateAmount, employee.rateCurrency)} / {t(employee.rateUnit === 'week' ? 'weekly' : employee.rateUnit === 'hour' ? 'hourly' : employee.rateUnit === 'day' ? 'daily' : 'monthly').toLowerCase()}</TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 700 }}>{money(employee.weeklyAmount, employee.rateCurrency)} / {t('weekly').toLowerCase()}</TableCell>
                 </TableRow>
               ))}
               {summary.employees.length === 0 && <TableRow><TableCell colSpan={multiBranchEnabled ? 5 : 4} align="center" sx={{ py: 5, color: 'text.secondary' }}>{t('noPayroll')}</TableCell></TableRow>}
