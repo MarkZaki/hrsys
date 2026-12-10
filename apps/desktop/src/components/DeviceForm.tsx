@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel, MenuItem, Select, Stack, TextField } from '@mui/material';
+import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Stack, TextField } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
-import { multiBranchEnabled } from '../config';
+import { multiBranchEnabled, simulatorEnabled } from '../config';
 
 interface Device {
   id: string;
@@ -13,6 +13,7 @@ interface Device {
   firmware?: string;
   protocol: string;
   ip?: string | null; port?: number; pollSeconds?: number;
+  isSimulator?: boolean;
   branch?: { id: string; name: string };
 }
 interface BranchOption { id: string; name: string }
@@ -28,6 +29,7 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
   const [ip, setIp] = useState(device?.ip ?? '192.168.1.201');
   const [port, setPort] = useState(device?.port ?? 4370);
   const [pollSeconds, setPollSeconds] = useState(device?.pollSeconds ?? 120);
+  const [isSimulator, setIsSimulator] = useState(device?.isSimulator ?? false);
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -40,7 +42,7 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
     event.preventDefault();
     setSaving(true);
     try {
-      const payload = { ...(multiBranchEnabled ? { branchId } : {}), serialNumber: serialNumber.trim(), model: model.trim() || undefined, firmware: firmware.trim() || undefined, protocol, ip: ip.trim() || null, port, pollSeconds };
+      const payload = { ...(multiBranchEnabled ? { branchId } : {}), serialNumber: serialNumber.trim(), model: model.trim() || undefined, firmware: firmware.trim() || undefined, protocol, ip: ip.trim() || null, port, pollSeconds, isSimulator };
       if (device) await api.put(`/devices/${device.id}`, payload);
       else await api.post('/devices', payload);
       toast.success(t(device ? 'deviceUpdated' : 'deviceCreated'));
@@ -65,6 +67,10 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
           </Stack>
         ) : (
           <Stack component="form" id="device-form" onSubmit={handleSubmit} spacing={2}>
+            {simulatorEnabled && <>
+              <FormControlLabel control={<Checkbox checked={isSimulator} onChange={(event) => { const enabled = event.target.checked; setIsSimulator(enabled); if (enabled) { setProtocol('zkteco'); setIp('simulator'); setPort(4370); setSerialNumber(serialNumber || 'SIM-MEETING2-PULL'); } else if (ip === 'simulator') setIp('192.168.1.201'); }} />} label={t('simulatorDevice')} />
+              {isSimulator && <Alert severity="warning">{t('simulatorDeviceWarning')}</Alert>}
+            </>}
             {multiBranchEnabled && <FormControl fullWidth size="small" required>
               <InputLabel>{t('branch')}</InputLabel>
               <Select value={branchId} label={t('branch')} onChange={(event) => setBranchId(event.target.value)}>

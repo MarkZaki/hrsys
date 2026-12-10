@@ -43,6 +43,7 @@ services:
       SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME:-hradmin}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Set SEED_ADMIN_PASSWORD in .env}
       MULTI_BRANCH_ENABLED: ${MULTI_BRANCH_ENABLED:-false}
+      SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-false}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       SMTP_SECURE: "false"
@@ -72,6 +73,7 @@ services:
     environment:
       VITE_API_URL: http://api:3000
       VITE_MULTI_BRANCH_ENABLED: ${VITE_MULTI_BRANCH_ENABLED:-false}
+      VITE_SIMULATOR_ENABLED: ${VITE_SIMULATOR_ENABLED:-false}
       VITE_LAN_URL: ${HOST_LAN_URL:-http://localhost:5173}
     depends_on:
       api:
@@ -103,6 +105,27 @@ services:
         condition: service_healthy
     entrypoint: ["sh", "-c", "until pg_isready -h db -p 5432 -U \"$$PGUSER\"; do sleep 2; done; while true; do stamp=$$(date -u +%Y%m%dT%H%M%SZ); if ! pg_dump --format=custom --file=/backups/hrsys-$$stamp.dump; then rm -f /backups/hrsys-$$stamp.dump; echo 'scheduled database backup failed'; fi; find /backups -type f -name 'hrsys-*.dump' -mtime +$$BACKUP_RETENTION_DAYS -delete; sleep $$BACKUP_INTERVAL_SECONDS; done"]
     restart: unless-stopped
+
+  simulator:
+    build:
+      context: ../scripts/simulator
+      dockerfile: Dockerfile
+    profiles: ["simulator"]
+    environment:
+      SIMULATOR_SERIAL: ${SIMULATOR_SERIAL:-SIM-MEETING2-PULL}
+      SIMULATOR_MODEL: ${SIMULATOR_MODEL:-ZKTeco Eco simulator}
+      SIMULATOR_TCP_PORT: 4370
+      SIMULATOR_CONTROL_PORT: 8787
+      SIMULATOR_STATE_FILE: /state/state.json
+      SIMULATOR_CORS_ORIGIN: ${SIMULATOR_CORS_ORIGIN:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:${SIMULATOR_TCP_HOST_PORT:-4371}:4370"
+      - "127.0.0.1:${SIMULATOR_CONTROL_HOST_PORT:-8787}:8787"
+    volumes:
+      - ../.dev/simulator:/state
+    networks:
+      default:
+        aliases: [simulator]
 
 volumes:
   pgdata:

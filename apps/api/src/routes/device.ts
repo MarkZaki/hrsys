@@ -32,10 +32,12 @@ export async function deviceRoutes(app: FastifyInstance) {
       port?: number;
       pollSeconds?: number;
       commKey?: string;
+      isSimulator?: boolean;
     };
+    if (data.isSimulator && process.env.SIMULATOR_ENABLED !== 'true') return reply.code(403).send({ error: 'Simulated devices require SIMULATOR_ENABLED=true.' });
     if (data.port !== undefined && (!Number.isInteger(data.port) || data.port < 1 || data.port > 65535)) return reply.code(400).send({ error: 'Device port must be between 1 and 65535.' });
     if (data.pollSeconds !== undefined && (!Number.isInteger(data.pollSeconds) || data.pollSeconds < 60 || data.pollSeconds > 7200)) return reply.code(400).send({ error: 'Poll interval must be between 60 and 7200 seconds.' });
-    if (data.ip && isIP(data.ip) !== 4) return reply.code(400).send({ error: 'Device IP must be a valid IPv4 address.' });
+    if (data.ip && isIP(data.ip) !== 4 && !(data.isSimulator && /^[a-z0-9.-]+$/i.test(data.ip))) return reply.code(400).send({ error: 'Device IP must be a valid IPv4 address (simulator devices may use a Compose hostname).' });
     const branchId = process.env.MULTI_BRANCH_ENABLED === 'true' ? data.branchId : (await ensureDefaultBranch()).id;
     if (!branchId) return reply.code(400).send({ error: 'A branch is required.' });
     const device = await prisma.device.create({ data: { ...data, branchId } });
@@ -56,10 +58,12 @@ export async function deviceRoutes(app: FastifyInstance) {
       pollSeconds: number;
       commKey: string | null;
       status: string;
+      isSimulator: boolean;
     }>;
+    if (data.isSimulator && process.env.SIMULATOR_ENABLED !== 'true') return reply.code(403).send({ error: 'Simulated devices require SIMULATOR_ENABLED=true.' });
     if (data.port !== undefined && (!Number.isInteger(data.port) || data.port < 1 || data.port > 65535)) return reply.code(400).send({ error: 'Device port must be between 1 and 65535.' });
     if (data.pollSeconds !== undefined && (!Number.isInteger(data.pollSeconds) || data.pollSeconds < 60 || data.pollSeconds > 7200)) return reply.code(400).send({ error: 'Poll interval must be between 60 and 7200 seconds.' });
-    if (data.ip && isIP(data.ip) !== 4) return reply.code(400).send({ error: 'Device IP must be a valid IPv4 address.' });
+    if (data.ip && isIP(data.ip) !== 4 && !(data.isSimulator && /^[a-z0-9.-]+$/i.test(data.ip))) return reply.code(400).send({ error: 'Device IP must be a valid IPv4 address (simulator devices may use a Compose hostname).' });
     const updated = await prisma.device.update({ where: { id }, data });
     return updated;
   });
@@ -116,8 +120,9 @@ export async function deviceRoutes(app: FastifyInstance) {
       for (const record of attendance) {
         const normalized = validAttendanceLog(record); if (!normalized) continue;
         if (!mappedPins.has(normalized.pin)) unmappedPunches++;
-        const result = await prisma.rawPunch.createMany({ data: [{ deviceId: device.id, pin: normalized.pin, punchedAt: normalized.punchedAt, statusRaw: record.punch == null ? null : String(record.punch), verifyRaw: record.status == null ? null : String(record.status), payloadRaw: JSON.stringify(record) }], skipDuplicates: true });
+        const result = await prisma.rawPunch.createMany({ data: [{ deviceId: device.id, pin: normalized.pin, punchedAt: normalized.punchedAt, source: device.isSimulator ? 'simulator' : 'device', statusRaw: record.punch == null ? null : String(record.punch), verifyRaw: record.status == null ? null : String(record.status), payloadRaw: JSON.stringify(record) }], skipDuplicates: true });
         inserted += result.count;
+        if (result.count) await confirmNearbyManualPunch(device.id, normalized.pin, normalized.punchedAt);
       }
       const now = new Date();
       await prisma.device.update({ where: { id: device.id }, data: { status: 'online', lastIp: ip, lastSeenAt: now, lastSyncAt: now } });
@@ -142,7 +147,7 @@ export async function deviceRoutes(app: FastifyInstance) {
     const rows = await prisma.rawPunch.findMany({ include: { device: { select: { id: true, serialNumber: true, ip: true } } }, orderBy: { punchedAt: 'desc' }, take: 1000 });
     const pins = await prisma.devicePin.findMany({ select: { deviceId: true, pin: true, employee: { select: { fullName: true, employeeCode: true } } } });
     const mapped = new Map(pins.map((p) => [`${p.deviceId}:${p.pin}`, p.employee]));
-    return rows.filter((p) => !mapped.has(`${p.deviceId}:${p.pin}`)).map((p) => ({ ...p, deviceUser: null }));
+    return rows.filter((p) => p.deviceId !== null && !mapped.has(`${p.deviceId}:${p.pin}`)).map((p) => ({ ...p, deviceUser: null }));
   });
 
   app.get('/devices/:id/users', async (req, reply) => {
@@ -157,10 +162,10 @@ export async function deviceRoutes(app: FastifyInstance) {
     if (!device) return reply.code(404).send({ error: 'Device not found.' });
     const body = req.body as { rows?: Array<{ deviceUserId?: unknown; timestamp?: unknown; status?: unknown; verify?: unknown }> };
     if (!Array.isArray(body?.rows) || body.rows.length > 100000) return reply.code(400).send({ error: 'Provide a CSV-parsed rows array with at most 100,000 rows.' });
-    const valid: Array<{ deviceId: string; pin: string; punchedAt: Date; statusRaw: string | null; verifyRaw: string | null; payloadRaw: string }> = [];
+    const valid: Array<{ deviceId: string; pin: string; punchedAt: Date; source: string; statusRaw: string | null; verifyRaw: string | null; payloadRaw: string }> = [];
     for (const row of body.rows) {
       const normalized = validAttendanceLog({ deviceUserId: String(row.deviceUserId ?? ''), recordTime: new Date(String(row.timestamp ?? '')) });
-      if (normalized) valid.push({ deviceId: id, pin: normalized.pin, punchedAt: normalized.punchedAt, statusRaw: row.status == null ? null : String(row.status), verifyRaw: row.verify == null ? null : String(row.verify), payloadRaw: JSON.stringify(row) });
+      if (normalized) valid.push({ deviceId: id, pin: normalized.pin, punchedAt: normalized.punchedAt, source: 'import', statusRaw: row.status == null ? null : String(row.status), verifyRaw: row.verify == null ? null : String(row.verify), payloadRaw: JSON.stringify(row) });
     }
     let imported = 0;
     for (let i = 0; i < valid.length; i += 500) imported += (await prisma.rawPunch.createMany({ data: valid.slice(i, i + 500), skipDuplicates: true })).count;
@@ -194,7 +199,8 @@ export async function deviceRoutes(app: FastifyInstance) {
           const logs = await client.getAttendances();
           for (const record of logs) {
             const normalized = validAttendanceLog(record); if (!normalized) continue;
-            await prisma.rawPunch.createMany({ data: [{ deviceId: device.id, pin: normalized.pin, punchedAt: normalized.punchedAt, statusRaw: record.punch == null ? null : String(record.punch), verifyRaw: record.status == null ? null : String(record.status), payloadRaw: JSON.stringify(record) }], skipDuplicates: true });
+            const inserted = await prisma.rawPunch.createMany({ data: [{ deviceId: device.id, pin: normalized.pin, punchedAt: normalized.punchedAt, source: device.isSimulator ? 'simulator' : 'device', statusRaw: record.punch == null ? null : String(record.punch), verifyRaw: record.status == null ? null : String(record.status), payloadRaw: JSON.stringify(record) }], skipDuplicates: true });
+            if (inserted.count) await confirmNearbyManualPunch(device.id, normalized.pin, normalized.punchedAt);
           }
           const now = new Date(); await prisma.device.update({ where: { id: device.id }, data: { status: 'online', lastIp: device.ip || rules.checkInDeviceIp, lastSeenAt: now, lastSyncAt: now } });
         } catch (error) {
@@ -206,4 +212,23 @@ export async function deviceRoutes(app: FastifyInstance) {
     finally { polling = false; }
   }, 15_000);
   pollTimer.unref();
+}
+
+async function confirmNearbyManualPunch(deviceId: string, pin: string, punchedAt: Date) {
+  const [mapping, rules] = await Promise.all([
+    prisma.devicePin.findFirst({ where: { deviceId, pin }, select: { employeeId: true } }),
+    readGlobalRules(),
+  ]);
+  if (!mapping) return;
+  const rawWindow = Number(rules.duplicatePunchWindow || 0);
+  const unit = String(rules.duplicatePunchWindowUnit);
+  const factor = unit === 'hours' ? 60 : unit === 'days' ? 1440 : 1;
+  const windowMs = Math.max(0, rawWindow * factor) * 60_000;
+  if (!windowMs) return;
+  const manual = await prisma.rawPunch.findMany({ where: { employeeId: mapping.employeeId, source: 'manual', voidedAt: null, confirmedByDeviceId: null, punchedAt: { gte: new Date(punchedAt.getTime() - windowMs), lte: new Date(punchedAt.getTime() + windowMs) } }, select: { id: true, punchedAt: true } });
+  const match = manual.find((row) => Math.abs(row.punchedAt.getTime() - punchedAt.getTime()) <= windowMs);
+  if (match) {
+    const devicePunch = await prisma.rawPunch.findUnique({ where: { deviceId_pin_punchedAt: { deviceId, pin, punchedAt } }, select: { id: true } });
+    if (devicePunch) await prisma.rawPunch.update({ where: { id: match.id }, data: { confirmedByDeviceId: deviceId, confirmedByPunchId: devicePunch.id, conflictResolution: 'auto_confirmed' } });
+  }
 }

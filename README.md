@@ -33,6 +33,8 @@ See [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) for LAN/firewall setu
 - Automatic backups are written to `.dev/backups` daily (retention is configurable). Admins can download/restore from the UI. CLI commands: `py scripts/backup.py backup` and `py scripts/backup.py restore <file>`.
 - To add the larger branch-management sample set, run `py scripts/seed_demo.py`. To seed the single-branch Meeting 2 sample with eight employees and six days of punches, run `docker compose --env-file .dev/runtime.env -f deploy/docker-compose.yml exec -T api npm run seed:meeting-2` while the app is running. Both seed commands are additive and preserve existing records.
 - Set both `MULTI_BRANCH_ENABLED=true` and `VITE_MULTI_BRANCH_ENABLED=true` to restore branch management UI. The default deployment hides it and assigns new employees/devices to the implicit Main Office branch.
+- Manual attendance actions are audited and protected by closed payroll locks. See [docs/manual-attendance.md](docs/manual-attendance.md).
+- The optional development-only ZKTeco TCP simulator is documented in [docs/simulator.md](docs/simulator.md). It is off by default; enable both simulator flags in `.dev/runtime.env` before starting its Compose profile.
 
 ## Repository layout
 

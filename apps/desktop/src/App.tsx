@@ -19,6 +19,8 @@ import AttendancePage from './pages/AttendancePage';
 import ReportsPage from './pages/ReportsPage';
 import { Box, CircularProgress } from '@mui/material';
 import { multiBranchEnabled } from './config';
+import { simulatorEnabled } from './config';
+import SimulatorPage from './pages/SimulatorPage';
 
 const App: React.FC = () => {
   const { token, role, ready } = useAuth();
@@ -46,6 +48,7 @@ const App: React.FC = () => {
         <Route path="/devices" element={<DeviceList />} />
         <Route path="/employees" element={<EmployeeList />} />
         <Route path="/attendance" element={<AttendancePage />} />
+        {simulatorEnabled && <Route path="/simulator" element={<SimulatorPage />} />}
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/payroll" element={<PayrollPage />} />
         <Route path="/rules" element={<RulesPage />} />

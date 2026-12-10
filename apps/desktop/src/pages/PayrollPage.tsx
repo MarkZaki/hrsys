@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Alert, Box, Button, Card, CardContent, CircularProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
@@ -39,6 +39,7 @@ const PayrollPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [periodStart, setPeriodStart] = useState(formatDate(defaultStart)); const [periodEnd, setPeriodEnd] = useState(formatDate(new Date()));
   const [period, setPeriod] = useState<PeriodSnapshot | null>(null); const [periodId, setPeriodId] = useState(''); const [periodClosed, setPeriodClosed] = useState(false); const [periodBusy, setPeriodBusy] = useState(false);
+  const [simulatorPunchCount, setSimulatorPunchCount] = useState(0);
 
   useEffect(() => {
     api.get<PayrollSummary>('/payroll/weekly')
@@ -68,11 +69,11 @@ const PayrollPage: React.FC = () => {
     catch { toast.error(t('payrollPeriodSaveError')); }
     finally { setPeriodBusy(false); }
   };
-  const closePeriod = async () => {
+  const closePeriod = async (confirmSimulatorData = false) => {
     if (!periodId) return;
     setPeriodBusy(true);
-    try { await api.post(`/payroll/periods/${periodId}/close`); setPeriodClosed(true); toast.success(t('payrollPeriodClosed')); }
-    catch { toast.error(t('payrollPeriodSaveError')); }
+    try { await api.post(`/payroll/periods/${periodId}/close`, { confirmSimulatorData }); setPeriodClosed(true); setSimulatorPunchCount(0); toast.success(t('payrollPeriodClosed')); }
+    catch (error) { const response = (error as { response?: { status?: number; data?: { code?: string; simulatorPunchCount?: number } } }).response; if (response?.status === 409 && response.data?.code === 'SIMULATOR_DATA_PRESENT') setSimulatorPunchCount(response.data.simulatorPunchCount || 0); else toast.error(t('payrollPeriodSaveError')); }
     finally { setPeriodBusy(false); }
   };
 
@@ -93,6 +94,7 @@ const PayrollPage: React.FC = () => {
           <TableContainer sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}><Table size="small"><TableHead><TableRow><TableCell>{t('employees')}</TableCell><TableCell align="end">{t('payrollBase')}</TableCell><TableCell align="end">{t('reportDeductions')}</TableCell><TableCell align="end">{t('payrollAdditions')}</TableCell><TableCell align="end">{t('reportNetPay')}</TableCell><TableCell>{t('payrollBreakdown')}</TableCell></TableRow></TableHead><TableBody>{period.employees.map((employee) => <TableRow key={employee.employeeId}><TableCell>{employee.fullName}<br /><small>{employee.employeeCode}</small></TableCell><TableCell align="end">{money(employee.baseAmount, employee.currency)}</TableCell><TableCell align="end">{money(employee.deductions, employee.currency)}</TableCell><TableCell align="end">{money(employee.additions, employee.currency)}</TableCell><TableCell align="end"><b>{money(employee.netAmount, employee.currency)}</b></TableCell><TableCell>{employee.lines.map((line, index) => <Stack key={`${line.type}-${index}`} spacing={0.25} sx={{ mb: 0.75 }}><Typography variant="caption">{line.type}: {line.count} · {line.quantity} {line.unit} · {money(line.amount, employee.currency)} ({line.source}: {line.rule})</Typography><Stack direction="row" gap={0.25} flexWrap="wrap">{line.dates.map((date) => <Button key={date} size="small" component={Link} to={`/attendance?date=${date}&employeeId=${employee.employeeId}`} sx={{ minWidth: 0, p: 0.25, fontSize: '0.7rem' }}>{date}</Button>)}</Stack></Stack>)}</TableCell></TableRow>)}</TableBody></Table></TableContainer>
         </>}
       </CardContent></Card>
+      <Dialog open={simulatorPunchCount > 0} onClose={() => setSimulatorPunchCount(0)}><DialogTitle>{t('simulatorTitle')}</DialogTitle><DialogContent><Alert severity="warning">{t('simulatorDataWarning', { count: simulatorPunchCount })}</Alert></DialogContent><DialogActions><Button onClick={() => setSimulatorPunchCount(0)}>{t('cancel')}</Button><Button color="warning" variant="contained" onClick={() => void closePeriod(true)}>{t('simulatorConfirmClose')}</Button></DialogActions></Dialog>
       {loading ? <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 240 }}><CircularProgress /></Box> : summary && <>
         <Stack direction="row" flexWrap="wrap" gap={2} sx={{ mb: 3 }}>
           {summary.totalsByCurrency.map(({ currency, amount }) => (

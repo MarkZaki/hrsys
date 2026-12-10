@@ -7,6 +7,8 @@ apps/api/src/generated-next/
 apps/api/src/generated-client/
 dist/
 .dev/
+apps/desktop/.dev-build-check/
+scripts/simulator/state.json
 .env
 apps/api/.env
 .DS_Store

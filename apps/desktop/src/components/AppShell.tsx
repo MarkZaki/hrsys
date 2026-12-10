@@ -10,6 +10,7 @@ import PaidOutlined from '@mui/icons-material/PaidOutlined';
 import BackupOutlined from '@mui/icons-material/BackupOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
+import ScienceOutlined from '@mui/icons-material/ScienceOutlined';
 import SummarizeOutlined from '@mui/icons-material/SummarizeOutlined';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
@@ -39,7 +40,7 @@ import {
 } from '@mui/material';
 import { useAuth } from '../context/AuthContext';
 import { Language, usePreferences } from '../context/PreferencesContext';
-import { multiBranchEnabled } from '../config';
+import { multiBranchEnabled, simulatorEnabled } from '../config';
 
 const drawerWidth = 256;
 
@@ -59,6 +60,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
     { label: t('devices'), to: '/devices', icon: <DevicesOtherOutlined /> },
     { label: t('employees'), to: '/employees', icon: <Groups2Outlined /> },
     { label: t('attendanceTitle'), to: '/attendance', icon: <FactCheckOutlined /> },
+    ...(simulatorEnabled ? [{ label: t('simulatorTitle'), to: '/simulator', icon: <ScienceOutlined /> }] : []),
     { label: t('reportsTitle'), to: '/reports', icon: <SummarizeOutlined /> },
     { label: t('payroll'), to: '/payroll', icon: <PaidOutlined /> },
     { label: t('ruleSettingsTitle'), to: '/rules', icon: <TuneOutlined /> },

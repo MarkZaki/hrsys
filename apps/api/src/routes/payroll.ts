@@ -72,6 +72,9 @@ export async function payrollRoutes(app: FastifyInstance) {
     const period = await prisma.payrollPeriod.findUnique({ where: { id } });
     if (!period) return reply.code(404).send({ error: 'Payroll period not found.' });
     if (period.status === 'closed') return period;
+    const body = request.body as { confirmSimulatorData?: boolean } | undefined;
+    const simulatorPunchCount = await prisma.rawPunch.count({ where: { source: 'simulator', voidedAt: null, punchedAt: { gte: period.startsOn, lte: new Date(period.endsOn.getTime() + 86_399_999) } } });
+    if (simulatorPunchCount && !body?.confirmSimulatorData) return reply.code(409).send({ code: 'SIMULATOR_DATA_PRESENT', simulatorPunchCount, error: 'This payroll period includes simulator punches. Confirm explicitly to close it.' });
     return prisma.$transaction(async (tx) => {
       const closed = await tx.payrollPeriod.update({ where: { id }, data: { status: 'closed', closedAt: new Date() } });
       await tx.attendanceRecord.updateMany({ where: { workDate: { gte: period.startsOn, lte: period.endsOn } }, data: { closed: true } });

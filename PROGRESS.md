@@ -1,6 +1,6 @@
 ﻿# Meeting 2 implementation progress
 
-Source: `meeting_2.md` and its execution prompt. Work is on `feature/meeting-2`.
+Source: `meeting_2.md` and its execution prompt. Earlier meeting work used `feature/meeting-2`; the manual-attendance/simulator mission is on the user's selected `feature/meeting_2` branch.
 
 ## Ordered plan
 
@@ -70,9 +70,9 @@ Branch: `feature/meeting_2`, created from the existing `feature/meeting-2` base 
 
 | Phase | Status | Work / validation | Known issues |
 |---|---|---|---|
-| 1. Baseline and design | DONE-WITH-CAVEATS | Branch selected; stack healthy; API build passed; frontend 61/61 after readiness. | Existing model/API gaps and migration baseline noted above. |
-| 2. Manual punch foundation | NOT STARTED | | |
-| 3. Manual attendance workflows | NOT STARTED | | |
-| 4. Network simulator | NOT STARTED | | |
-| 5. Integration and safety | NOT STARTED | | |
-| 6. Docs and validation | NOT STARTED | | |
+| 1. Baseline and design | DONE | Branch `feature/meeting_2`; baseline commit `87885df`; baseline API build and 61/61 frontend tests recorded above. | |
+| 2. Manual punch foundation | DONE-WITH-CAVEATS | Added sourced manual rows, replacement/void audit, direct employee relation, `PunchAudit`, safe guarded SQL rollback, closed-period protection and transactional recompute. API typecheck passes. | Existing correction endpoint remains for compatibility; new attendance UI uses source-preserving punch endpoints. SQL rollback has not been run against a disposable database. |
+| 3. Manual attendance workflows | DONE-WITH-CAVEATS | Added quick add/edit/void, assigned-shift fill, bulk preview/import, group day status, conflict review/resolution, audit display and offline-device shortcuts. Desktop builds and 61/61 tests pass. Playwright/Edge attendance and simulator pages render with no page errors; deep links now initialize their date/employee filters before loading and stale fetches are ignored. Screenshot saved under ignored `.dev/manual-attendance-page.png`. | Owner should verify the updated filters and all dialogs at the normal window size and in Arabic RTL. |
+| 4. Network simulator | DONE-WITH-CAVEATS | Added an actual TCP simulator/control page+API/CLI, scenarios, failures, persistent state, buffered data chunking, Compose profile and dev-gated app controls. Installed production driver connected and fetched 20,002 logs; app sync fetched simulated users/punches. | `getTime()` in the installed SDK appears to decode the ACK header as time; verify against physical hardware. Simulator does not emulate fingerprints/enrollment or UDP discovery. |
+| 5. Integration and safety | DONE-WITH-CAVEATS | Device sync tags simulator data; nearby manual punches link without double counting; mismatch queue is audited; payroll close requires confirmation when sim rows exist; admin cleanup removes only sim source and recomputes affected open days. Manual create/edit/void API flow and audit confirmed. Reports now carry manual/simulator source fields into CSV/XLSX and mark PDF punch sources. | Payroll warning/lock and cleanup endpoint still need end-to-end click-through on final build; simulator cleanup behavior is documented for owner verification. |
+| 6. Docs and validation | DONE-WITH-CAVEATS | Added `AGENTS.md`, manual attendance/simulator guides, README references, manual hardware checks, protocol test script. API and Vite builds pass, 61/61 Vitest; production SDK read 20,002 records on host TCP and 6 through Compose TCP, API sync mapped 8 users and inserted 2 simulated punches, manual create/edit/void produced 3 audit actions, Playwright/Edge attendance and simulator pages render without page errors. | Compose services now start healthy. No host-wide offline egress test or physical Eco/second-PC check. Windows installer remains unavailable. SDK `getTime()` decoding still needs real terminal confirmation. Vite reports an existing 1.35 MB JS chunk warning; Electron packaging still lacks `electron-builder`. |
