@@ -32,3 +32,14 @@ Each choice below is configurable where practical. Change the relevant environme
 | Meeting 2 demo seed | Provide an additive, idempotent seed with eight employees and six dates (2026-11-30 through 2026-12-05), covering attendance scenarios under the implicit default branch. | Run `npm run seed:meeting-2` inside the API container. Existing records are upserted, not cleared. |
 | Legacy employee branch | On default-branch initialization, only employees with a null home branch are assigned to the implicit Main Office; existing non-null branch assignments remain intact. | This avoids overwriting historical assignment data while making unassigned legacy employees usable. |
 | Final validation environment | Docker Desktop became unavailable after an image export I/O failure; subsequent CLI calls could not find its Linux engine pipe. Do not repair by deleting or recreating Docker storage. | API/local focused tests and builds were used; rerun full integration suite and clean Docker build when the engine is healthy. |
+
+## Manual attendance and simulator
+
+| Topic | Decision | Why / how to change |
+|---|---|---|
+| Working branch | Work on `feature/meeting_2`, created from local `feature/meeting-2`, because the user corrected the mission's initial branch instruction. | The exact underscore branch did not exist at start. This new branch name matches the user's explicit request. |
+| Manual punch storage | Store manual punches in `RawPunch`, with nullable `deviceId`, a direct `employeeId`, immutable history through replacement rows, source/reason/actor fields and soft void fields. Keep the existing day-level `AttendanceRecord` for classifications, leave and absence. | This lets device, manual and imported punches flow through the same dedupe/classification code while leaving device rows intact. Manual rows use the employee's device ID or employee code as their local pin label. |
+| Existing role policy | Attendance writes follow current API auth: only active `admin` and `hr` users are admitted. | There is no view-only role or attendance-specific permissions model in this branch. Add a permission field only if roles are introduced. |
+| Simulator protocol | Use only the TCP protocol subset actually called by the installed `@graphland/zkteco` driver (connect, get info, buffered user/log reads, time, device enable/disable and exit). | UDP is optional per the request. The simulator uses an explicitly configured IP/port and the same production SDK. It does not emulate biometric enrollment or fingerprints. |
+| Future manual punches | Reject timestamps in the future for all current roles. | The current app has no separate attendance-admin permission. Relax only after a dedicated, audited setting exists. |
+| Closed payroll | Check both the day record lock and containing closed `PayrollPeriod` before manual writes. | Records can exist before their daily row is first materialized, so checking only `AttendanceRecord.closed` is insufficient. |
