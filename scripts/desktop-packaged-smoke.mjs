@@ -8,7 +8,9 @@ const platform = process.platform;
 const executable = platform === 'win32'
   ? path.join(root, 'release', 'win-unpacked', 'Tickin.exe')
   : platform === 'darwin'
-    ? path.join(root, 'release', 'mac', 'Tickin.app', 'Contents', 'MacOS', 'Tickin')
+    ? fs.readdirSync(path.join(root, 'release')).filter((name) => /^mac(?:-|$)/.test(name))
+      .map((name) => path.join(root, 'release', name, 'Tickin.app', 'Contents', 'MacOS', 'Tickin'))
+      .find((candidate) => fs.existsSync(candidate))
     : path.join(root, 'release', 'linux-unpacked', 'tickin');
 if (!fs.existsSync(executable)) throw new Error(`Packaged app not found: ${executable}`);
 const dataDir = path.join(root, '.dev', 'desktop-runtime-smoke');

@@ -61,9 +61,15 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Smoke the packaged macOS app
+        if: matrix.target == 'mac'
+        run: npm run smoke --prefix apps/desktop
       - name: Build Linux AppImage and deb
         if: matrix.target == 'linux'
         run: npm run dist:linux --prefix apps/desktop
+      - name: Smoke the packaged Linux app
+        if: matrix.target == 'linux'
+        run: xvfb-run -a npm run smoke --prefix apps/desktop
       - name: Generate checksums
         run: node scripts/release-checksums.mjs
       - uses: actions/upload-artifact@v4

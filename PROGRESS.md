@@ -135,3 +135,10 @@ Branch: `feature/meeting_2`, created from the existing `feature/meeting-2` base 
 
 ### Desktop packaging status correction (2026-12-12)
 The earlier assessment and intermediate “in progress”/“not produced” statements above are historical and are superseded by the implementation update below. The Windows x64 NSIS and portable builds were completed; see final artifact sizes and checksums in the final validation entry after the current rebuild. Packaging and validations remain DONE-WITH-CAVEATS, not production-ready, for the limitations listed there.
+
+### Final artifact refresh (2026-12-12)
+- Packaged metadata identifies version `0.1.0`, build `local`, application source commit `e6c52c0503a64576dfbaf236a0317a19094ab5f6`.
+- Final Windows x64 outputs: `Tickin-Setup-0.1.0-x64.exe` 212,421,370 bytes; `Tickin-Portable-0.1.0-x64.exe` 151,268,062 bytes; blockmap 208,020 bytes. SHA-256 values are generated in `release/SHA256SUMS.txt`; generated notes are in `release/RELEASE_NOTES.md`.
+- Final packaged startup smoke: PASS; 6.88 seconds to HTTP-usable UI on this host with the isolated, already initialized test database. This does not measure a clean first run or perceived window readiness. Installer cold start is not measured.
+- GitHub Actions now invokes the packaged launch smoke on Windows, macOS and Linux (Linux under Xvfb); only Windows was run locally.
+- Branch commit for app/package implementation: `e6c52c0`. Subsequent CI smoke portability adjustment is committed separately; the desktop payload hash intentionally names the app source commit above.

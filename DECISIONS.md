@@ -86,3 +86,6 @@ Each choice below is configurable where practical. Change the relevant environme
 - **What:** Produce Windows preview artifacts while documenting blockers to general production use.
 - **Why:** The bundle now launches, but automatic backup/restore, Host/Client wizard and DB-less client mode, tray/firewall/autostart/sleep controls, upgrade rollback, diagnostic export and clean-machine deployment have not been completed or tested.
 - **How to change:** Complete the outstanding items in `MANUAL_CHECKS.md` and `docs/DEPLOYMENT_CHECKLIST.md` before calling this production-ready or entering real payroll data.
+
+### CI packaged smoke decision
+The macOS and Linux matrix jobs invoke the same packaged-app startup smoke as Windows; Linux wraps Electron in Xvfb because hosted runners are headless. The current smoke validates startup, static assets, health and CSP, not interactive business workflows.
