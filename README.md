@@ -47,3 +47,7 @@ See [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) for LAN/firewall setu
 ## Desktop packaging status
 
 The repository contains an Electron shell, but it is not yet a self-contained production desktop application: it does not launch the API or PostgreSQL database. The Docker/Compose host/client workflow remains the supported deployment. See [desktop packaging assessment](docs/BUILD.md) before attempting to distribute an Electron package.
+
+## Desktop preview builds
+
+An Electron Host runtime and installers are being added. See [docs/INSTALL.md](docs/INSTALL.md) for the current preview boundary, [docs/BUILD.md](docs/BUILD.md) for native build commands, and [PROGRESS.md](PROGRESS.md) for validation. Do not move production payroll data to a preview build until backup/restore, upgrade rollback and clean-machine installation have been verified.

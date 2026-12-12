@@ -2,7 +2,9 @@ import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 
 // Prefix API requests so they do not collide with browser routes on reload.
 const base: AxiosInstance = axios.create({
-  baseURL: '/api',
+  // Vite's development proxy strips /api. The packaged app is served by Fastify
+  // on the same origin as its API and uses root-relative API routes directly.
+  baseURL: import.meta.env.DEV ? '/api' : '/',
 });
 
 // Request interceptor adds JWT from localStorage (or any storage you prefer)

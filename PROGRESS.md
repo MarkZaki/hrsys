@@ -108,3 +108,30 @@ Branch: `feature/meeting_2`, created from the existing `feature/meeting-2` base 
 ### Status
 - Phase 1 inspection/architecture: DONE-WITH-CAVEATS. A complete offline Host installer cannot be safely claimed until the backend/database runtime architecture is implemented and validated.
 - Phases 2ñ4: NOT DONE. No installer artifacts produced. Remaining work requires a substantial portable PostgreSQL/runtime implementation or tested database migration; do not distribute a UI-only package as Tickin desktop.
+
+## Desktop packaging implementation (2026-12-12)
+
+### Ordered delivery plan
+1. Baseline and packaging choice ó DONE-WITH-CAVEATS; details and runtime credentials issue are recorded above.
+2. Electron Host runtime ó IN PROGRESS. Added bundled PostgreSQL 16 runtime, Fastify API process lifecycle, generated admin/session secrets, platform data paths, same-origin UI serving, CSP, single-instance enforcement, port selection, close/splash behavior, local logs, rate-limited login, Vite production guard and platform icon assets. Docker development continues to use its existing PostgreSQL service.
+3. Installer and CI ó IN PROGRESS. electron-builder targets and a Windows/macOS/Linux runner matrix are configured. Windows unpacked app was created. NSIS/portable artifacts are still being built; macOS/Linux builds are not available on this Windows host.
+4. Release validation ó PARTIAL. Existing Vitest: **64/64 passed** on the running Compose stack. Embedded PostgreSQL + Prisma schema + seed + Fastify + static UI + auth smoke passed, and the same smoke runner now invokes the full **64-test** suite against its disposable embedded database. Production bundle assertion passed. No packaged UI interaction, upgrade/restore, offline egress, LAN concurrency or physical terminal test has passed yet.
+
+### Environment findings
+- Compose started successfully with ignored local runtime credentials. Database container was recreated; the named PostgreSQL volume was preserved. Existing dev stack remains available.
+- `npm ci` from scratch was slow: API completed in about 4 minutes and frontend in about 6 minutes due package downloads.
+- The first electron-builder pass rejected Electron as a production dependency. Electron and the Vite-bundled UI dependencies were moved to dev dependencies and the lockfile was updated.
+- The unpacked Windows Electron app builds with x64 PostgreSQL binaries. At the time of this update the Windows installer pass has not completed.
+- Native `embedded-postgres` package smoke on Windows launched PostgreSQL 16.16, ran a query, and stopped it successfully.
+- Known blocker: bundled API backup endpoints require `pg_dump`/`pg_restore`, absent from the embedded runtime package. Do not treat backups/restores or upgrade rollback as production-ready until fixed.
+
+### Final packaging validation update (2026-12-12)
+- Windows artifacts built on this host: `release/Tickin-Setup-0.1.0-x64.exe` (212,496,628 bytes) and `release/Tickin-Portable-0.1.0-x64.exe` (151,266,605 bytes). The release directory is git-ignored. SHA-256 sums and generated release notes are in `release/SHA256SUMS.txt` and `release/RELEASE_NOTES.md`.
+- Packaged Electron smoke passed against the unpacked Windows app with an isolated test database: API + UI reachable, static JS/CSS assets served, CSP present. Time to HTTP-usable UI was **7.26 s**. This was a warm-schema test on this host; clean first-run timing and human login flow were not measured.
+- `npm run smoke-runtime --prefix apps/desktop`: **64/64 tests passed** using embedded PostgreSQL 16.16, current schema, seeded admin and built UI. Docker dev-stack full suite: **64/64 passed**. Production asset guard passed with no simulator endpoint/flag, styleguide or source maps.
+- Prisma package audit: `npm audit --audit-level=high --prefix apps/api` ó **0 vulnerabilities** after locked compatible transitive overrides. Prisma generate/build and runtime smoke passed with overrides.
+- Artifact caveats: unsigned; SmartScreen warning expected. NSIS has an EULA placeholder and Arabic/English language choices. ARM64 is not built. macOS/Linux are configured in CI but were not built on this Windows host.
+- **Overall status: DONE-WITH-CAVEATS, not production-ready.** Major remaining blockers: embedded backup/restore (`pg_dump`/`pg_restore` unavailable); no safe migration backup/rollback or corrupt-database restore; preview Client mode starts a local DB and lacks reconnect UX; no first-run language/mode/company/device wizard; no tray, start-with-Windows control, firewall rule, sleep blocker or diagnostics export; no packaged Playwright user-flow smoke; no clean Windows install/uninstall, real LAN, real ZKTeco, macOS or Linux machine verification. See `DECISIONS.md`, `MANUAL_CHECKS.md` and `docs/DEPLOYMENT_CHECKLIST.md`.
+
+### Desktop packaging status correction (2026-12-12)
+The earlier assessment and intermediate ‚Äúin progress‚Äù/‚Äúnot produced‚Äù statements above are historical and are superseded by the implementation update below. The Windows x64 NSIS and portable builds were completed; see final artifact sizes and checksums in the final validation entry after the current rebuild. Packaging and validations remain DONE-WITH-CAVEATS, not production-ready, for the limitations listed there.

@@ -64,3 +64,25 @@ Each choice below is configurable where practical. Change the relevant environme
 - **What:** Use available checks as the baseline and record failures accurately.
 - **Why:** Compose lacks `.env`/`.dev/runtime.env` credentials, and the initial desktop install has no local Vitest binary. No secrets will be generated or checked in just to make the baseline green.
 - **How to change:** Follow `docs/LOCAL_DEVELOPMENT.md` to create local runtime settings, start Docker and run the documented tests.
+
+## 2026-12-12 — embedded Host runtime
+- **What:** Preserve the PostgreSQL Prisma provider used by development and add a platform-specific PostgreSQL 16 runtime under Electron, using `embedded-postgres@16.16.0-beta.19`.
+- **Why:** The current data layer depends on PostgreSQL-specific schema types and existing SQL assumptions; swapping to SQLite would risk schema and payroll behavior. PostgreSQL binaries can run offline and support LAN writes while the database remains bound to loopback.
+- **How to change:** Replace the beta wrapper only after a supported production-grade manager provides bundled platform binaries, persistent lifecycle, migration/backup handling and clean-machine tests. Docker Compose remains the development stack and keeps PostgreSQL behavior.
+- **Ports/data:** API defaults to TCP 43827 on LAN; DB defaults to TCP 43828 on loopback. If occupied, an available nearby port is selected and saved in `config/desktop.json`. Windows per-user data goes under `%APPDATA%\\Tickin`; `TICKIN_DATA_DIR` overrides it.
+- **Current caveat:** Existing backup routes call `pg_dump`/`pg_restore`, which the embedded binaries package does not ship. In-app backup and restore must be implemented/validated before any production-data release.
+
+## 2026-12-12 — installer scope
+- **What:** Configure NSIS x64, Windows portable, macOS DMG, Linux AppImage and DEB builds, plus a native-runner GitHub Actions matrix.
+- **Why:** electron-builder can produce the existing Electron app packages across the supported OS runners while preserving the same Prisma/PostgreSQL runtime.
+- **How to change:** Use the documented `npm run dist:* --prefix apps/desktop` commands; signing comes only from CI secrets. The current local Windows run is still validating NSIS/portable output; macOS/Linux artifacts require the workflow runners.
+
+## 2026-12-12 — Prisma CLI audit fixes
+- **What:** Added npm lockfile overrides for `deepmerge-ts@8.0.2` and `effect@3.22.6` while retaining Prisma 6.19.3.
+- **Why:** `npm audit` identified four high-severity findings in Prisma CLI transitive config dependencies. Forcing Prisma 7 would be a breaking upgrade and outside the safe packaging scope.
+- **How to change:** Keep the overrides only while Prisma 6.19.3 API/schema generation, TypeScript compilation and runtime smoke continue to pass; remove the overrides when Prisma ships a compatible fixed Prisma 6 dependency range. Both API audit (including dev deps) and runtime smoke currently pass.
+
+## 2026-12-12 — preview release caveats
+- **What:** Produce Windows preview artifacts while documenting blockers to general production use.
+- **Why:** The bundle now launches, but automatic backup/restore, Host/Client wizard and DB-less client mode, tray/firewall/autostart/sleep controls, upgrade rollback, diagnostic export and clean-machine deployment have not been completed or tested.
+- **How to change:** Complete the outstanding items in `MANUAL_CHECKS.md` and `docs/DEPLOYMENT_CHECKLIST.md` before calling this production-ready or entering real payroll data.

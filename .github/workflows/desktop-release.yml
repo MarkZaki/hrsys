@@ -1,0 +1,73 @@
+name: Desktop packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/desktop-packaging]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+            command: dist:win
+          - os: macos-latest
+            target: mac
+            command: dist:mac
+          - os: ubuntu-24.04
+            target: linux
+            command: dist:linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/desktop/package-lock.json
+      - run: npm ci --prefix apps/api
+      - run: npm ci --prefix apps/desktop
+      - run: npm run build:runtime --prefix apps/desktop
+      - run: npm run build:web --prefix apps/desktop
+      - run: npm run build:main --prefix apps/desktop
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          GIT_COMMIT: ${{ github.sha }}
+      - run: npm test --prefix apps/desktop -- --run --exclude src/__tests__/apiIntegration.test.ts
+      - run: npm run smoke-runtime --prefix apps/desktop
+      - name: Build Windows installer and portable app
+        if: matrix.target == 'win'
+        run: npm run dist:win --prefix apps/desktop
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+      - name: Smoke the packaged Windows app
+        if: matrix.target == 'win'
+        run: npm run smoke --prefix apps/desktop
+      - name: Build macOS disk image
+        if: matrix.target == 'mac'
+        run: npm run dist:mac --prefix apps/desktop
+        env:
+          CSC_LINK: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Build Linux AppImage and deb
+        if: matrix.target == 'linux'
+        run: npm run dist:linux --prefix apps/desktop
+      - name: Generate checksums
+        run: node scripts/release-checksums.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tickin-${{ matrix.target }}
+          path: release/*
+          if-no-files-found: error

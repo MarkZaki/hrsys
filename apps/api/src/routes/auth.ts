@@ -18,11 +18,22 @@ const publicRoutes = new Set([
   '/auth/set-password',
   '/health',
 ]);
+const loginAttempts = new Map<string, { count: number; since: number }>();
+const LOGIN_WINDOW_MS = 10 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 8;
 
 interface ActionBody { token?: string; password?: string }
 
 export async function authRoutes(app: FastifyInstance) {
   app.post('/auth/login', async (req, reply) => {
+    const ip = req.ip;
+    const nowMs = Date.now();
+    let attempt = loginAttempts.get(ip);
+    if (!attempt || nowMs - attempt.since >= LOGIN_WINDOW_MS) {
+      attempt = { count: 0, since: nowMs };
+      loginAttempts.set(ip, attempt);
+    }
+    if (attempt.count >= LOGIN_MAX_ATTEMPTS) return reply.code(429).send({ error: 'Too many sign-in attempts. Wait a few minutes and try again.' });
     const body = req.body as { identifier?: string; username?: string; password?: string };
     const identifier = (body.identifier || body.username || '').trim();
     const password = body.password || '';
@@ -37,8 +48,10 @@ export async function authRoutes(app: FastifyInstance) {
       },
     });
     if (!user?.active || !['admin', 'hr'].includes(user.role) || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
+      attempt.count++;
       return reply.code(401).send({ error: 'Invalid credentials' });
     }
+    loginAttempts.delete(ip);
 
     const loggedIn = await prisma.user.update({
       where: { id: user.id },
@@ -159,7 +172,8 @@ export async function authRoutes(app: FastifyInstance) {
     const routePath = req.url.split('?')[0];
     // ADMS devices cannot send browser bearer tokens. The handlers validate the
     // device serial number and accept only attendance rows, never biometrics.
-    if (publicRoutes.has(routePath) || routePath.startsWith('/iclock/')) return;
+    if (publicRoutes.has(routePath) || routePath.startsWith('/iclock/') ||
+      (Boolean(process.env.WEB_DIST_DIR) && req.method === 'GET' && (routePath === '/' || routePath.startsWith('/assets/')))) return;
 
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) return reply.code(401).send({ error: 'Missing token' });

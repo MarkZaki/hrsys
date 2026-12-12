@@ -1,4 +1,6 @@
 import Fastify from 'fastify';
+import path from 'node:path';
+import fs from 'node:fs/promises';
 import { reportRoutes } from './routes/reports';
 import swagger from '@fastify/swagger';
 import ws from '@fastify/websocket';
@@ -31,6 +33,30 @@ const start = async () => {
       openapi: { info: { title: 'Tickin API', version: '0.1.0' } },
     });
     await server.register(ws);
+
+    const webDist = process.env.WEB_DIST_DIR;
+    if (webDist) {
+      const root = path.resolve(webDist);
+      server.addHook('onSend', async (_request, reply, payload) => {
+        reply.header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+        reply.header('X-Content-Type-Options', 'nosniff');
+        reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+        return payload;
+      });
+      const contentTypes: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.ico': 'image/x-icon' };
+      server.get('/*', async (request, reply) => {
+        const requested = decodeURIComponent(request.url.split('?')[0].slice(1));
+        const candidate = path.resolve(root, requested || 'index.html');
+        const file = candidate.startsWith(root + path.sep) ? candidate : path.join(root, 'index.html');
+        try {
+          const content = await fs.readFile(file);
+          return reply.type(contentTypes[path.extname(file)] || 'application/octet-stream').send(content);
+        } catch {
+          if (path.extname(requested)) return reply.code(404).send({ error: 'Not found' });
+          return reply.type('text/html; charset=utf-8').send(await fs.readFile(path.join(root, 'index.html')));
+        }
+      });
+    }
 
     server.get('/health', async () => ({ status: 'ok' }));
 

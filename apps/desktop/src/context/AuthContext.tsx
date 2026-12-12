@@ -37,7 +37,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       try {
         const payload = jwtDecode<JwtPayload>(token);
         if (payload.exp * 1000 <= Date.now()) throw new Error('Session expired');
-        const response = await axios.get<{ role: string; fullName: string }>('/api/auth/me', {
+        const response = await axios.get<{ role: string; fullName: string }>(`${import.meta.env.DEV ? '/api' : ''}/auth/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!cancelled) { setRole(response.data.role); setFullName(response.data.fullName || null); }
@@ -54,7 +54,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [token]);
 
   const login = async (identifier: string, password: string) => {
-    const resp = await axios.post<{ token: string }>('/api/auth/login', {
+    const resp = await axios.post<{ token: string }>(`${import.meta.env.DEV ? '/api' : ''}/auth/login`, {
       identifier,
       password,
     });
@@ -64,7 +64,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // decode role immediately
     const payload = jwtDecode<JwtPayload>(jwt);
     setRole(payload.role);
-    const me = await axios.get<{ fullName: string }>('/api/auth/me', { headers: { Authorization: `Bearer ${jwt}` } });
+    const me = await axios.get<{ fullName: string }>(`${import.meta.env.DEV ? '/api' : ''}/auth/me`, { headers: { Authorization: `Bearer ${jwt}` } });
     setFullName(me.data.fullName || null);
   };
 

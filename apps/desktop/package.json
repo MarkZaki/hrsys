@@ -2,15 +2,34 @@
   "name": "hrsys-desktop",
   "version": "0.1.0",
   "private": true,
-  "main": "src/main.ts",
+  "main": "dist/main.cjs",
   "scripts": {
     "dev": "concurrently \"vite\" \"wait-on http://localhost:3000 && electron .\"",
     "dev:web": "vite --host 127.0.0.1",
-    "build": "vite build && electron-builder",
+    "build": "npm run build:runtime && npm run build:web && npm run build:main && electron-builder",
     "lint": "eslint . --ext .ts,.tsx",
-    "test": "vitest"
+    "test": "vitest",
+    "build:web": "vite build && node ../../scripts/assert-production.mjs",
+    "build:runtime": "node ../../scripts/desktop-build.mjs",
+    "build:main": "esbuild src/main.ts --bundle --platform=node --target=node20 --external:electron --format=cjs --outfile=dist/main.cjs && node ../../scripts/write-build-meta.mjs",
+    "dist:win": "npm run build:runtime && npm run build:web && npm run build:main && electron-builder --win nsis portable",
+    "dist:mac": "npm run build:runtime && npm run build:web && npm run build:main && electron-builder --mac dmg",
+    "dist:linux": "npm run build:runtime && npm run build:web && npm run build:main && electron-builder --linux AppImage deb",
+    "smoke": "node ../../scripts/desktop-packaged-smoke.mjs",
+    "smoke-runtime": "node ../../scripts/desktop-runtime-smoke.mjs"
   },
-  "dependencies": {
+  "dependencies": {},
+  "devDependencies": {
+    "@types/leaflet": "^1.9.22",
+    "@types/react": "^18.2.83",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.28.2",
+    "react-router-dom": "^6.24.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2",
+    "electron": "^31.0.0",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
@@ -18,7 +37,6 @@
     "@mui/material": "^9.5.0",
     "@mui/stylis-plugin-rtl": "^9.5.0",
     "axios": "^1.7.2",
-    "electron": "^31.0.0",
     "i18next": "^23.11.4",
     "jwt-decode": "^4.0.0",
     "leaflet": "^1.9.4",
@@ -30,13 +48,124 @@
     "stylis": "^4.4.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
-  "devDependencies": {
-    "@types/leaflet": "^1.9.22",
-    "@types/react": "^18.2.83",
-    "@vitejs/plugin-react": "^6.3.0",
-    "react-router-dom": "^6.24.1",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.2"
-  }
+  "build": {
+    "appId": "com.tickin.desktop",
+    "productName": "Tickin",
+    "asar": true,
+    "asarUnpack": [
+      "resources/api/node_modules/**",
+      "resources/api/dist/generated-client/**"
+    ],
+    "directories": {
+      "output": "../../release"
+    },
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "dist",
+        "to": "web",
+        "filter": [
+          "index.html",
+          "assets/**",
+          "build-meta.json"
+        ]
+      },
+      {
+        "from": "../api",
+        "to": "api",
+        "filter": [
+          "package.json",
+          "prisma/schema.prisma",
+          "dist/**",
+          "assets/**"
+        ]
+      },
+      {
+        "from": "../api/node_modules",
+        "to": "api/node_modules",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "build/tickin.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Tickin-Setup-${version}-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "license": "build/eula.txt",
+      "allowElevation": true,
+      "displayLanguageSelector": true,
+      "multiLanguageInstaller": true,
+      "installerLanguages": [
+        "en_US",
+        "ar_SA"
+      ]
+    },
+    "portable": {
+      "artifactName": "Tickin-Portable-${version}-x64.${ext}"
+    },
+    "mac": {
+      "icon": "build/tickin.icns",
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.business",
+      "artifactName": "Tickin-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "artifactName": "Tickin-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "icon": "build/tickin.png",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "artifactName": "Tickin-${version}-${arch}.${ext}"
+    },
+    "deb": {
+      "depends": [
+        "libnss3",
+        "libatk1.0-0",
+        "libatk-bridge2.0-0",
+        "libcups2",
+        "libdrm2",
+        "libxkbcommon0",
+        "libxcomposite1",
+        "libxdamage1",
+        "libxfixes3",
+        "libxrandr2",
+        "libgbm1",
+        "libasound2"
+      ]
+    }
+  },
+  "description": "Tickin HR and attendance desktop application",
+  "author": "Tickin"
 }

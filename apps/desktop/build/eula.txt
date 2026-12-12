@@ -1,0 +1,5 @@
+TICKIN DESKTOP EULA PLACEHOLDER
+
+This installer is a development preview. By continuing, you acknowledge that this build has not completed the clean-machine, backup-and-restore, upgrade, firewall, device, and cross-platform validation listed in MANUAL_CHECKS.md. Do not use it with production payroll data until those checks pass.
+
+No warranty is provided with this preview. The organization deploying Tickin must review and replace this placeholder with its approved end-user license before general distribution.

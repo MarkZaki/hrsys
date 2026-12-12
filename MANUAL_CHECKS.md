@@ -12,7 +12,7 @@ The real terminal and a second Windows PC are not available in this workspace. C
 
 - [ ] **ZKTeco hardware:** on the Eco terminal, record exact model, serial, firmware, Comm Key, and whether ADMS/Cloud Server is enabled. Configure IP `192.168.1.201` (or the current static IP), verify port 4370 from the host PC, run Test Connection, sync users/time/logs, punch in/out, and confirm deduplication and mapping for a real employee. Confirm night shift and device clock behavior.
 - [ ] **Attendance file fallback:** export a small CSV and XLS/XLSX file from the terminal software (and USB if available), import them through Devices, and confirm mapped employees, Cairo-local timestamps, duplicate handling and unmapped PIN review.
-- [ ] **Windows installer:** no self-contained Windows installer has been produced yet. When the host installer is available, install on a clean PC with no Node/Python, verify data location and backup/restore, then upgrade/reinstall without losing the database.
+- [ ] **Windows installer:** preview NSIS and portable x64 artifacts now build. Install on a clean PC with no Node/Python, verify data location and backup/restore, then upgrade/reinstall without losing the database. In-app backup currently is not available because pg_dump/pg_restore are not bundled.
 - [ ] **LAN sharing:** on the host PC allow TCP 5173 and 3000 through Windows Defender Firewall on the Private network only. From a second PC, connect in Client mode to `http://<host-LAN-IP>:5173`, sign in, create/update an employee on one PC, and verify it appears on the other. The two-client concurrent write/read flow passed on this host; confirm it from a real second PC and verify simultaneous conflicting edits are handled clearly.
 - [ ] **Fully offline:** disconnect the host and clients from the internet while keeping LAN enabled. Exercise login, dashboard, employees, devices, attendance, rules, payroll and exports as they become available. Confirm no external DNS/HTTP requests or missing fonts/assets. The map uses an offline coordinate grid and has no geographic tile detail. Then disconnect LAN too and confirm client writes are unavailable as expected.
 - [x] **Docker revalidation:** `docker compose --env-file .dev/runtime.env -f deploy/docker-compose.yml build --no-cache` passed; rebuilt API/web and the existing database became healthy. Browser Playwright requests were restricted to loopback and no external requests were attempted. The host network and Compose bridge were not globally disconnected; verify this on the real host while keeping LAN enabled.
@@ -30,4 +30,23 @@ The real terminal and a second Windows PC are not available in this workspace. C
 - [ ] Generate and inspect Arabic PDFs and Excel exports on a clean packaged host.
 - [ ] Test two LAN clients writing concurrently and client reconnection after Host restart.
 - [ ] macOS DMG and Linux AppImage/DEB on clean machines; record required shared libraries.
-- [ ] Once packaged runtime exists: run offline egress monitoring, diagnostics export, migration rollback and packaged Playwright smoke suite.
+- [ ] Run offline egress monitoring, diagnostics export, migration rollback and packaged Playwright smoke suite; current packaged smoke only verifies launch, local UI assets, health and CSP.
+
+## Desktop packaging manual verification
+- [ ] Install the unsigned NSIS installer on a clean Windows 10 x64 PC without Node/Python/Docker; verify Start/Desktop shortcuts, first-run generated admin credentials, user data path and uninstall retention.
+- [ ] Repeat on Windows 11 x64. Record SmartScreen and antivirus prompts and verify SHA256 before launching the unsigned installer.
+- [ ] Confirm the host firewall prompt/rule on Private and Public profiles, host URL from Settings, and browser access from a second PC.
+- [ ] Install the same build on two Client PCs, add records concurrently, test host-unreachable and recovery, and confirm clients have no local production database use.
+- [ ] Configure the real ZKTeco Eco at `192.168.1.201`, verify TCP 4370, scheduled polling, time sync, failure recovery and duplicate-free catch-up.
+- [ ] Enable start-with-Windows, reboot and verify host/device polling resumes. Close to tray, use Sync now/Backup now/Quit, then test sleep/resume and the prevent-sleep hint.
+- [ ] Upgrade an installation containing a verified database, confirm pre-upgrade backup, and restore the old version/data.
+- [ ] Test app backup, backup restore and corrupt-database recovery after these are implemented; current embedded package does not bundle `pg_dump`/`pg_restore`.
+- [ ] Print and save Arabic PDFs, inspect Arabic shaping and bundled fonts, and export Excel on a clean target PC.
+- [ ] Check 100%, 125%, 150% and 200% display scaling and a 1366x768 screen.
+- [ ] Build, install and launch macOS DMG and Linux AppImage/DEB; verify offline startup and documented Linux shared libraries.
+- [ ] Run packaged Electron UI smoke, offline egress monitor, LAN concurrency, physical device pipeline and clean-machine dependency tests.
+
+- [ ] Test Windows installer EULA language selection in English and Arabic and silent install with `/S`; verify install-mode selection, shortcuts and data preservation.
+
+### Desktop packaging note correction
+The older manual-attendance checklist above contains pre-packaging notes. Current desktop defaults are API TCP 43827 and embedded PostgreSQL TCP 43828 (loopback only); use the desktop-specific checks below for packaging validation. The installer is now available, but do not rely on in-app backup/restore or real production payroll until the listed packaging caveats are resolved.

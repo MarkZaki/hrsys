@@ -20,3 +20,6 @@ yarn-error.log
 **/docker-compose.override.yml
 # VS Code settings
 .vscode/
+
+# Desktop release artifacts
+release/

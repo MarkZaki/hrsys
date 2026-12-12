@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+const root = path.resolve(import.meta.dirname, '..');
+const release = path.join(root, 'release'); fs.mkdirSync(release, { recursive: true });
+const files = fs.readdirSync(release).filter((name) => fs.statSync(path.join(release, name)).isFile() && !['SHA256SUMS.txt', 'RELEASE_NOTES.md'].includes(name)).sort();
+const sums = files.map((name) => `${crypto.createHash('sha256').update(fs.readFileSync(path.join(release, name))).digest('hex')}  ${name}`).join('\n');
+fs.writeFileSync(path.join(release, 'SHA256SUMS.txt'), `${sums}\n`);
+const meta = JSON.parse(fs.readFileSync(path.join(root, 'apps/desktop/dist/build-meta.json'), 'utf8'));
+let notes = `# Tickin ${meta.version}\n\n- Build: ${meta.buildNumber}\n- Commit: ${meta.commit || 'unknown'}\n- Artifacts: ${files.join(', ') || 'none'}\n- Checksums: SHA256SUMS.txt\n`;
+fs.writeFileSync(path.join(release, 'RELEASE_NOTES.md'), notes);

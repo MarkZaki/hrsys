@@ -40,11 +40,18 @@ const LoginPage: React.FC = () => {
   };
 
   const connectToHost = () => {
-    const host = hostAddress.trim().replace(/^https?:\/\//, '').split('/')[0].split(':')[0];
-    if (!host) return;
+    const value = hostAddress.trim();
+    if (!value) return;
+    let host: URL;
+    try { host = new URL(value.includes('://') ? value : `http://${value}`); }
+    catch { return; }
     const target = new URL(window.location.href);
-    target.hostname = host;
-    target.port = window.location.port || '5173';
+    target.protocol = host.protocol === 'https:' ? 'https:' : 'http:';
+    target.hostname = host.hostname;
+    target.port = host.port || window.location.port || (import.meta.env.DEV ? '5173' : '43827');
+    target.pathname = '/';
+    target.search = '';
+    target.hash = '';
     window.location.assign(target.toString());
   };
 
