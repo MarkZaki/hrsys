@@ -142,3 +142,9 @@ The earlier assessment and intermediate “in progress”/“not produced” sta
 - Final packaged startup smoke: PASS; 6.88 seconds to HTTP-usable UI on this host with the isolated, already initialized test database. This does not measure a clean first run or perceived window readiness. Installer cold start is not measured.
 - GitHub Actions now invokes the packaged launch smoke on Windows, macOS and Linux (Linux under Xvfb); only Windows was run locally.
 - Branch commit for app/package implementation: `e6c52c0`. Subsequent CI smoke portability adjustment is committed separately; the desktop payload hash intentionally names the app source commit above.
+
+### Final Windows rebuild after Arabic localization fix (2026-12-12)
+- Final package payload metadata: version `0.1.0`, build `local`, source commit `fdd18bbd48999a80a263e79a3b5eb796f51b3c5e`.
+- Final artifacts: NSIS installer **212,421,380 bytes**, portable executable **151,271,664 bytes**, blockmap **208,024 bytes**. Hashes in `release/SHA256SUMS.txt`; release notes in `release/RELEASE_NOTES.md`.
+- Packaged app smoke passed after this rebuild; startup to HTTP UI was **7.23 seconds** with the initialized disposable test DB. Clean first-run startup, window-ready timing, memory and report performance remain unmeasured.
+- The Arabic installer EULA and Arabic install guide are now valid UTF-8. macOS/Linux jobs are CI-configured but not run from this Windows environment.
