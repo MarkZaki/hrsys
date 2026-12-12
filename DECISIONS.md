@@ -53,3 +53,14 @@ Each choice below is configurable where practical. Change the relevant environme
 | Simulator protocol | Use only the TCP protocol subset actually called by the installed `@graphland/zkteco` driver (connect, get info, buffered user/log reads, time, device enable/disable and exit). | UDP is optional per the request. The simulator uses an explicitly configured IP/port and the same production SDK. It does not emulate biometric enrollment or fingerprints. |
 | Future manual punches | Reject timestamps in the future for all current roles. | The current app has no separate attendance-admin permission. Relax only after a dedicated, audited setting exists. |
 | Closed payroll | Check both the day record lock and containing closed `PayrollPeriod` before manual writes. | Records can exist before their daily row is first materialized, so checking only `AttendanceRecord.closed` is insufficient. |
+# Desktop packaging decisions
+
+## 2026-12-12 — packaging architecture
+- **What:** Keep the existing Electron shell as the desktop direction; do not claim it is a complete offline installer yet.
+- **Why:** The repository's app is React/Vite + Electron and Fastify/Prisma, but Prisma is configured for PostgreSQL (`DATABASE_URL`) and Compose supplies the only documented database runtime. Shipping a client-only Electron build would not provide Host mode or offline storage, while changing to SQLite requires a provider/schema/data migration and broad integration validation. That cannot be safely represented as production-ready by adding installer metadata alone.
+- **How to change:** Implement and test a production backend supervisor plus an embedded portable PostgreSQL distribution (including platform lifecycle, backups and upgrades), or migrate the data layer to SQLite with additive migration/rollback and validate payroll/attendance parity before enabling packaged Host mode. Keep Docker/PostgreSQL development behavior intact.
+
+## 2026-12-12 — baseline limitations
+- **What:** Use available checks as the baseline and record failures accurately.
+- **Why:** Compose lacks `.env`/`.dev/runtime.env` credentials, and the initial desktop install has no local Vitest binary. No secrets will be generated or checked in just to make the baseline green.
+- **How to change:** Follow `docs/LOCAL_DEVELOPMENT.md` to create local runtime settings, start Docker and run the documented tests.

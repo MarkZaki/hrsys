@@ -22,3 +22,12 @@ The real terminal and a second Windows PC are not available in this workspace. C
 - [ ] **Backups:** inspect the host backup folder, run a manual backup, restore to a disposable copy/environment, and verify expected employee/punch counts before production data is entered.
 
 - [ ] **Rules settings:** in Arabic, English and French, edit a global rule, set and clear an employee override, check the effective inherited value, and confirm history shows who/when/old/new. Confirm rule changes do not alter a closed payroll period.
+
+## Desktop packaging follow-up (2026-12-12)
+- [ ] Clean Windows 10 and 11 install, Host/Client wizard, tray, reboot autostart, firewall, scaling 125/150/200%, sleep/resume and clean uninstall preserving data.
+- [ ] Install/upgrade/rollback with real Tickin data; verify backup and restore.
+- [ ] Verify physical ZKTeco Eco at `192.168.1.201`, including clock and duplicate recovery after sleep.
+- [ ] Generate and inspect Arabic PDFs and Excel exports on a clean packaged host.
+- [ ] Test two LAN clients writing concurrently and client reconnection after Host restart.
+- [ ] macOS DMG and Linux AppImage/DEB on clean machines; record required shared libraries.
+- [ ] Once packaged runtime exists: run offline egress monitoring, diagnostics export, migration rollback and packaged Playwright smoke suite.

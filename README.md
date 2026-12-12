@@ -43,3 +43,7 @@ See [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) for LAN/firewall setu
 - `deploy` — Compose services for PostgreSQL, API, web, Mailpit and scheduled backups.
 - `scripts/dev.py` — one-command Docker startup and health checks.
 - `scripts/backup.py` — manual database backup and restore.
+
+## Desktop packaging status
+
+The repository contains an Electron shell, but it is not yet a self-contained production desktop application: it does not launch the API or PostgreSQL database. The Docker/Compose host/client workflow remains the supported deployment. See [desktop packaging assessment](docs/BUILD.md) before attempting to distribute an Electron package.

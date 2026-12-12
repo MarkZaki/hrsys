@@ -8,3 +8,9 @@
 - Keep schema changes additive and provide a guarded rollback when introducing new persisted attendance data. Do not delete or recreate the PostgreSQL volume.
 - Preserve the current admin/HR auth policy; do not invent roles.
 - Follow the npm lockfiles and PowerShell/Windows host workflow documented in README and `docs/LOCAL_DEVELOPMENT.md`.
+
+## Packaging and production safeguards
+
+- Never write user data into the installation directory; use the platform data directory and preserve it on uninstall by default.
+- Never enable simulator/dev flags, devtools, debug endpoints or source maps in a production build.
+- Run packaged-app smoke tests and clean-machine install checks before any release.

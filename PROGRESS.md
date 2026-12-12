@@ -89,3 +89,22 @@ Branch: `feature/meeting_2`, created from the existing `feature/meeting-2` base 
 | 4. Network simulator | DONE-WITH-CAVEATS | Added an actual TCP simulator/control page+API/CLI, scenarios, failures, persistent state, buffered data chunking, Compose profile and dev-gated app controls. Installed production driver connected and fetched 20,002 logs; app sync fetched simulated users/punches. | `getTime()` in the installed SDK appears to decode the ACK header as time; verify against physical hardware. Simulator does not emulate fingerprints/enrollment or UDP discovery. |
 | 5. Integration and safety | DONE-WITH-CAVEATS | Device sync tags simulator data; nearby manual punches link without double counting; mismatch queue is audited; payroll close requires confirmation when sim rows exist; admin cleanup removes only sim source and recomputes affected open days. Manual create/edit/void API flow and audit confirmed. Reports now carry manual/simulator source fields into CSV/XLSX and mark PDF punch sources. | Payroll warning/lock and cleanup endpoint still need end-to-end click-through on final build; simulator cleanup behavior is documented for owner verification. |
 | 6. Docs and validation | DONE-WITH-CAVEATS | Added `AGENTS.md`, manual attendance/simulator guides, README references, manual hardware checks, protocol test script. API and Vite builds pass, 61/61 Vitest; production SDK read 20,002 records on host TCP and 6 through Compose TCP, API sync mapped 8 users and inserted 2 simulated punches, manual create/edit/void produced 3 audit actions, Playwright/Edge attendance and simulator pages render without page errors. | Compose services now start healthy. No host-wide offline egress test or physical Eco/second-PC check. Windows installer remains unavailable. SDK `getTime()` decoding still needs real terminal confirmation. Vite reports an existing 1.35 MB JS chunk warning; Electron packaging still lacks `electron-builder`. |
+
+## Desktop packaging mission (2026-12-12)
+
+### Ordered plan
+1. Inspect stack, branch from `feature/polishing_main_design`, capture baseline and select packaging architecture.
+2. Implement production desktop/backend/data lifecycle and installer configuration.
+3. Add hardening, release automation, platform artifacts, smoke and upgrade checks.
+4. Complete end-user/developer docs, manual checks, release notes, validation and commit each phase.
+
+### Baseline
+- Branch: `feature/desktop-packaging`, based on existing `feature/polishing_main_design`.
+- Stack: Electron 31 + React 18/Vite 8 frontend; Fastify 5/TypeScript API; Prisma 6; PostgreSQL 16. Device communication uses `@graphland/zkteco` TCP client; development simulator is in `scripts/simulator` and Compose profile-gated. PDF code uses `pdf-lib`/`rtl-pdf` with bundled Noto Naskh Arabic font. The UI uses Vite `VITE_API_URL` config and API environment variables; Compose supplies PostgreSQL, API, web, Mailpit and daily pg_dump backup.
+- Docker baseline: blocked before startup because required `.env` values `POSTGRES_PASSWORD`, `JWT_SECRET`, and `SEED_ADMIN_PASSWORD` are absent; no `.dev/runtime.env` exists.
+- Test baseline: blocked because desktop dependencies are not installed (`vitest` unavailable). `npm ci` was started, but has not completed yet.
+- Packaging assessment: existing Electron shell is not wired to start an API or database, and `electron-builder` is absent from package dependencies. Existing Docker setup is not a suitable no-Docker/offline installed runtime. See `DECISIONS.md`.
+
+### Status
+- Phase 1 inspection/architecture: DONE-WITH-CAVEATS. A complete offline Host installer cannot be safely claimed until the backend/database runtime architecture is implemented and validated.
+- Phases 2–4: NOT DONE. No installer artifacts produced. Remaining work requires a substantial portable PostgreSQL/runtime implementation or tested database migration; do not distribute a UI-only package as Tickin desktop.
