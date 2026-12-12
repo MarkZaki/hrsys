@@ -89,3 +89,6 @@ Each choice below is configurable where practical. Change the relevant environme
 
 ### CI packaged smoke decision
 The macOS and Linux matrix jobs invoke the same packaged-app startup smoke as Windows; Linux wraps Electron in Xvfb because hosted runners are headless. The current smoke validates startup, static assets, health and CSP, not interactive business workflows.
+
+### Arabic documentation correction
+The previous Arabic installer license and install guide contained invalid replacement characters. Replaced them with UTF-8 Arabic, added a separate Arabic install guide, and linked it from the English guide. This remains a preview translation and needs native-speaker legal/product review before public release.
