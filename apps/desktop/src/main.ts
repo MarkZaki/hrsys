@@ -26,7 +26,9 @@ function dataRoot() {
   return resolveDataRoot(process.platform, app.getPath('appData'), app.getPath('home'), process.env);
 }
 
-function promptInitialAdmin(): Promise<{ username: string; password: string } | null> {
+function promptInitialAdmin(options: { reset?: boolean; defaultUsername?: string } = {}): Promise<{ username: string; password: string } | null> {
+  const isReset = Boolean(options.reset);
+  const initialUsername = (options.defaultUsername || 'hradmin').trim() || 'hradmin';
   return new Promise((resolve) => {
     const token = crypto.randomBytes(24).toString('hex');
     let settled = false;
@@ -43,7 +45,7 @@ function promptInitialAdmin(): Promise<{ username: string; password: string } | 
 <html>
 <head>
 <meta charset="utf-8">
-<title>Tickin Setup</title>
+<title>${isReset ? 'Tickin Reset Admin' : 'Tickin Setup'}</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;font:14px/1.45 "Segoe UI",Arial,sans-serif;background:#f5f6fa;color:#20213b;display:grid;place-items:center;min-height:100vh;padding:24px}
@@ -61,17 +63,17 @@ function promptInitialAdmin(): Promise<{ username: string; password: string } | 
 </head>
 <body>
   <form class="card" id="f">
-    <h1>Welcome to Tickin</h1>
-    <p>Create the initial administrator account for this installation.</p>
+    <h1>${isReset ? 'Reset Administrator Password' : 'Welcome to Tickin'}</h1>
+    <p>${isReset ? 'Enter the administrator username and a new password for this installation.' : 'Create the initial administrator account for this installation.'}</p>
     <label for="u">Username</label>
-    <input id="u" name="username" value="hradmin" autocomplete="username" required minlength="3" maxlength="64">
+    <input id="u" name="username" value="${initialUsername.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))}" autocomplete="username" required minlength="3" maxlength="64">
     <label for="p">Password</label>
     <input id="p" name="password" type="password" autocomplete="new-password" required minlength="12">
     <div class="hint">Minimum 12 characters.</div>
     <label for="c">Confirm password</label>
     <input id="c" name="confirmPassword" type="password" autocomplete="new-password" required minlength="12">
     <div class="err" id="err"></div>
-    <button type="submit" id="btn">Create Admin &amp; Start</button>
+    <button type="submit" id="btn">${isReset ? 'Reset Password &amp; Start' : 'Create Admin &amp; Start'}</button>
   </form>
   <script>
     const f=document.getElementById('f'),err=document.getElementById('err'),btn=document.getElementById('btn');
@@ -157,7 +159,7 @@ function promptInitialAdmin(): Promise<{ username: string; password: string } | 
   });
 }
 
-async function prepareData() {
+async function prepareData(resetAdminRequested: boolean) {
   const root = dataRoot();
   for (const folder of dataFolders) {
     fs.mkdirSync(path.join(root, folder), { recursive: true });
@@ -166,26 +168,29 @@ async function prepareData() {
   let config: { jwtSecret?: string; adminUsername?: string; adminPassword?: string; dbPassword?: string; credentialsShown?: boolean; apiPort?: number; dbPort?: number } = {};
   if (fs.existsSync(configPath)) config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const firstRun = !config.adminPassword;
+  let resetPassword = false;
   if (!config.jwtSecret) config.jwtSecret = crypto.randomBytes(48).toString('hex');
-  if (firstRun) {
+  if (firstRun || resetAdminRequested) {
     const envPassword = process.env.SEED_ADMIN_PASSWORD;
     if (envPassword && envPassword.length >= 12) {
       config.adminUsername = (process.env.SEED_ADMIN_USERNAME || config.adminUsername || 'hradmin').trim();
       config.adminPassword = envPassword;
+      resetPassword = resetAdminRequested;
     } else {
       splashRef?.close();
       splashRef = undefined;
-      const chosen = await promptInitialAdmin();
+      const chosen = await promptInitialAdmin({ reset: resetAdminRequested && !firstRun, defaultUsername: config.adminUsername });
       if (!chosen) return null;
       createSplash();
       config.adminUsername = chosen.username;
       config.adminPassword = chosen.password;
       config.credentialsShown = true;
+      resetPassword = resetAdminRequested;
     }
   }
   if (!config.adminUsername) config.adminUsername = 'hradmin';
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
-  return { root, config, firstRun };
+  return { root, config, firstRun, resetPassword };
 }
 
 async function findFreePort(host: string, preferred: number) {
@@ -213,9 +218,10 @@ function runNodeScript(script: string, args: string[], cwd: string, env: NodeJS.
 }
 
 async function startRuntime() {
-  const prepared = await prepareData();
+  const resetAdminRequested = process.argv.includes('--reset-admin');
+  const prepared = await prepareData(resetAdminRequested);
   if (!prepared) return false;
-  const { root, config, firstRun } = prepared;
+  const { root, config, firstRun, resetPassword } = prepared;
   apiPort = await findFreePort('0.0.0.0', config.apiPort || DEFAULT_API_PORT);
   dbPort = await findFreePort('127.0.0.1', config.dbPort || DEFAULT_DB_PORT);
   config.apiPort = apiPort;
@@ -231,6 +237,7 @@ async function startRuntime() {
     DATABASE_URL: `postgresql://tickin:${encodeURIComponent(config.dbPassword || (config.dbPassword = crypto.randomBytes(32).toString('hex')))}@127.0.0.1:${dbPort}/tickin?schema=public`,
     SEED_ADMIN_USERNAME: config.adminUsername,
     SEED_ADMIN_PASSWORD: config.adminPassword,
+    ...(resetPassword ? { SEED_RESET_PASSWORD: 'true' } : {}),
     TICKIN_DATA_DIR: root,
     BACKUP_DIR: path.join(root, 'backups'),
     WEB_DIST_DIR: packaged ? path.join(process.resourcesPath, 'web') : path.resolve(__dirname, '../dist'),
@@ -330,7 +337,16 @@ function createSplash() {
 }
 
 const hasLock = app.requestSingleInstanceLock();
-if (!hasLock) app.quit();
+if (!hasLock) {
+  if (process.argv.includes('--reset-admin')) {
+    void app.whenReady().then(async () => {
+      await dialog.showMessageBox({ type: 'info', title: PRODUCT, message: 'Close Tickin before running --reset-admin.' });
+      app.quit();
+    });
+  } else {
+    app.quit();
+  }
+}
 else {
   app.on('second-instance', () => { if (windowRef) { if (windowRef.isMinimized()) windowRef.restore(); windowRef.focus(); } });
   app.whenReady().then(async () => {
