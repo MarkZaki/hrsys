@@ -3,6 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { spawn, ChildProcess } from 'node:child_process';
+import http from 'node:http';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import net from 'node:net';
@@ -25,7 +26,138 @@ function dataRoot() {
   return resolveDataRoot(process.platform, app.getPath('appData'), app.getPath('home'), process.env);
 }
 
-function prepareData() {
+function promptInitialAdmin(): Promise<{ username: string; password: string } | null> {
+  return new Promise((resolve) => {
+    const token = crypto.randomBytes(24).toString('hex');
+    let settled = false;
+    let setupWin: BrowserWindow | undefined;
+    const finish = (result: { username: string; password: string } | null) => {
+      if (settled) return;
+      settled = true;
+      server.close();
+      if (setupWin && !setupWin.isDestroyed()) setupWin.close();
+      resolve(result);
+    };
+
+    const html = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Tickin Setup</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 "Segoe UI",Arial,sans-serif;background:#f5f6fa;color:#20213b;display:grid;place-items:center;min-height:100vh;padding:24px}
+  .card{width:100%;max-width:400px;background:#fff;border:1px solid #e2e4ee;border-radius:12px;padding:24px;box-shadow:0 8px 24px rgba(32,33,59,.08)}
+  h1{margin:0 0 6px;font-size:20px;color:#28245f}
+  p{margin:0 0 18px;color:#555770;font-size:13px}
+  label{display:block;font-weight:600;font-size:13px;margin:12px 0 5px}
+  input{width:100%;padding:9px 11px;border:1px solid #cfd3e3;border-radius:8px;font:inherit;outline:none}
+  input:focus{border-color:#28245f}
+  .hint{font-size:12px;color:#6b6e87;margin-top:4px}
+  .err{margin-top:12px;padding:8px 10px;border-radius:8px;background:#fdecec;color:#9f1d1d;font-size:13px;display:none}
+  button{margin-top:18px;width:100%;padding:10px 14px;border:0;border-radius:8px;background:#28245f;color:#fff;font:600 14px/1.2 "Segoe UI",Arial,sans-serif;cursor:pointer}
+  button:disabled{opacity:.65;cursor:not-allowed}
+</style>
+</head>
+<body>
+  <form class="card" id="f">
+    <h1>Welcome to Tickin</h1>
+    <p>Create the initial administrator account for this installation.</p>
+    <label for="u">Username</label>
+    <input id="u" name="username" value="hradmin" autocomplete="username" required minlength="3" maxlength="64">
+    <label for="p">Password</label>
+    <input id="p" name="password" type="password" autocomplete="new-password" required minlength="12">
+    <div class="hint">Minimum 12 characters.</div>
+    <label for="c">Confirm password</label>
+    <input id="c" name="confirmPassword" type="password" autocomplete="new-password" required minlength="12">
+    <div class="err" id="err"></div>
+    <button type="submit" id="btn">Create Admin &amp; Start</button>
+  </form>
+  <script>
+    const f=document.getElementById('f'),err=document.getElementById('err'),btn=document.getElementById('btn');
+    f.addEventListener('submit',async(e)=>{
+      e.preventDefault();err.style.display='none';
+      const username=document.getElementById('u').value.trim();
+      const password=document.getElementById('p').value;
+      const confirmPassword=document.getElementById('c').value;
+      if(username.length<3||/\\s/.test(username)){err.textContent='Username must be 3-64 characters with no spaces.';err.style.display='block';return;}
+      if(password.length<12){err.textContent='Password must be at least 12 characters.';err.style.display='block';return;}
+      if(password!==confirmPassword){err.textContent='Passwords do not match.';err.style.display='block';return;}
+      btn.disabled=true;btn.textContent='Starting Tickin…';
+      try{
+        const res=await fetch('/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:${JSON.stringify(token)},username,password,confirmPassword})});
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok)throw new Error(data.error||'Setup failed.');
+      }catch(ex){
+        err.textContent=ex.message||'Setup failed.';err.style.display='block';
+        btn.disabled=false;btn.textContent='Create Admin & Start';
+      }
+    });
+  </script>
+</body>
+</html>`;
+
+    const server = http.createServer((req, res) => {
+      if (req.method === 'GET' && req.url === '/') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(html);
+        return;
+      }
+      if (req.method === 'POST' && req.url === '/setup') {
+        let body = '';
+        req.on('data', (chunk) => {
+          body += chunk.toString();
+          if (body.length > 16_384) req.destroy();
+        });
+        req.on('end', () => {
+          try {
+            const parsed = JSON.parse(body || '{}') as { token?: string; username?: string; password?: string; confirmPassword?: string };
+            if (parsed.token !== token) { res.writeHead(403, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Invalid setup session.' })); return; }
+            const username = (parsed.username || '').trim();
+            const password = parsed.password || '';
+            if (username.length < 3 || username.length > 64 || /\s/.test(username)) {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: 'Username must be 3-64 characters with no spaces.' }));
+              return;
+            }
+            if (password.length < 12) {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: 'Password must be at least 12 characters.' }));
+              return;
+            }
+            if (password !== parsed.confirmPassword) {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: 'Passwords do not match.' }));
+              return;
+            }
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: true }));
+            finish({ username, password });
+          } catch {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Invalid request.' }));
+          }
+        });
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      if (!addr || typeof addr === 'string') { finish(null); return; }
+      setupWin = new BrowserWindow({
+        width: 460, height: 500, resizable: false, center: true, title: 'Tickin Setup',
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false },
+      });
+      setupWin.on('closed', () => finish(null));
+      void setupWin.loadURL(`http://127.0.0.1:${addr.port}/`);
+    });
+  });
+}
+
+async function prepareData() {
   const root = dataRoot();
   for (const folder of dataFolders) {
     fs.mkdirSync(path.join(root, folder), { recursive: true });
@@ -35,8 +167,23 @@ function prepareData() {
   if (fs.existsSync(configPath)) config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const firstRun = !config.adminPassword;
   if (!config.jwtSecret) config.jwtSecret = crypto.randomBytes(48).toString('hex');
+  if (firstRun) {
+    const envPassword = process.env.SEED_ADMIN_PASSWORD;
+    if (envPassword && envPassword.length >= 12) {
+      config.adminUsername = (process.env.SEED_ADMIN_USERNAME || config.adminUsername || 'hradmin').trim();
+      config.adminPassword = envPassword;
+    } else {
+      splashRef?.close();
+      splashRef = undefined;
+      const chosen = await promptInitialAdmin();
+      if (!chosen) return null;
+      createSplash();
+      config.adminUsername = chosen.username;
+      config.adminPassword = chosen.password;
+      config.credentialsShown = true;
+    }
+  }
   if (!config.adminUsername) config.adminUsername = 'hradmin';
-  if (!config.adminPassword) config.adminPassword = crypto.randomBytes(18).toString('base64url');
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
   return { root, config, firstRun };
 }
@@ -66,7 +213,9 @@ function runNodeScript(script: string, args: string[], cwd: string, env: NodeJS.
 }
 
 async function startRuntime() {
-  const { root, config, firstRun } = prepareData();
+  const prepared = await prepareData();
+  if (!prepared) return false;
+  const { root, config, firstRun } = prepared;
   apiPort = await findFreePort('0.0.0.0', config.apiPort || DEFAULT_API_PORT);
   dbPort = await findFreePort('127.0.0.1', config.dbPort || DEFAULT_DB_PORT);
   config.apiPort = apiPort;
@@ -137,6 +286,7 @@ async function startRuntime() {
     void welcomeRef.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(welcomeHtml)}`);
     welcomeRef.on('closed', () => { welcomeRef = undefined; });
   }
+  return true;
 }
 
 async function waitForApi() {
@@ -189,7 +339,7 @@ else {
     process.on('uncaughtException', () => { void dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin encountered a problem. Restart the application and contact support if this keeps happening.' }); });
     process.on('unhandledRejection', () => { void dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin encountered a problem. Restart the application and contact support if this keeps happening.' }); });
     createSplash();
-    try { await startRuntime(); await waitForApi(); createWindow(); splashRef?.close(); splashRef = undefined; }
+    try { const started = await startRuntime(); if (!started) { app.quit(); return; } await waitForApi(); createWindow(); splashRef?.close(); splashRef = undefined; }
     catch (error) {
       try { fs.appendFileSync(path.join(dataRoot(), 'logs', 'desktop.log'), `${new Date().toISOString()} ${error instanceof Error ? error.stack : String(error)}\n`); } catch {}
       await dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin could not start.', detail: error instanceof Error ? error.message : String(error) }); app.quit();
