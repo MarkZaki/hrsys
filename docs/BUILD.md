@@ -40,3 +40,12 @@ Set CI secrets `WINDOWS_CERTIFICATE_BASE64`, `WINDOWS_CERTIFICATE_PASSWORD`, `AP
 The workflow `.github/workflows/desktop-release.yml` builds on Windows, macOS and Linux, runs unit/runtime smoke checks, uploads artifacts, and creates checksums and build notes. To make a release, update the single package version in `apps/desktop/package.json`, update root `RELEASE_NOTES.md`, and run the matrix workflow. Native modules are rebuilt by electron-builder; Prisma uses its generated Node-API query engine.
 
 `npm audit --audit-level=high --prefix apps/api` passes after locked overrides pin `deepmerge-ts@8.0.2` and `effect@3.22.6` under Prisma 6.19.3; Prisma schema generation, API TypeScript build, embedded runtime smoke and all 64 tests pass with those overrides.
+
+## Upgrades and data persistence
+
+Installing a newer version or uninstalling and reinstalling preserves existing user data and configuration:
+
+- **External data directory:** Persistent folders (`db`, `backups`, `logs`, `config`, `exports`, `attachments`) live in `%APPDATA%\Tickin` on Windows, `~/Library/Application Support/Tickin` on macOS, or `$XDG_DATA_HOME/tickin` on Linux (`TICKIN_DATA_DIR` overrides this). `apps/desktop/package.json` sets `"deleteAppDataOnUninstall": false` for NSIS.
+- **Existing state reuse:** On startup, `apps/desktop/src/main.ts` preserves existing `config/desktop.json` values (secrets, ports, and admin credentials), skips `postgres.initialise()` when `db/PG_VERSION` already exists, and `apps/api/src/desktop-seed.ts` only creates `hradmin` if that username does not already exist.
+- **Keep schema changes additive:** Startup runs `prisma db push --skip-generate` without `--accept-data-loss` or `--force-reset`. New tables, nullable columns, or columns with defaults apply on top of existing data; destructive/non-additive changes (renaming/dropping columns or adding required columns without defaults) will fail `db push` at startup rather than wiping data, so handle them with explicit migration steps before `db push`.
+- **PostgreSQL major versions:** Updates on the same PostgreSQL 16 series reuse the existing `db/` cluster automatically. Bumping the embedded PostgreSQL major version (e.g., 16 to 17) requires an explicit data-migration path, and `pg_dump`/`pg_restore` are not yet included in the embedded binary bundle.
