@@ -1,10 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createZkClient, resetZkClientFactory, setZkClientFactory, validAttendanceLog } from '../../../api/src/services/zk-device';
+import { createZkClient, resetZkClientFactory, setZkClientFactory, validAttendanceLog, withDeviceQueue } from '../../../api/src/services/zk-device';
 import { parseAdmsAttendance } from '../../../api/src/routes/iclock';
 
 afterEach(() => resetZkClientFactory());
 
 describe('ZKTeco integration adapter', () => {
+  it('serializes concurrent work for one device', async () => {
+    let active = 0;
+    let maximum = 0;
+    await Promise.all(Array.from({ length: 20 }, () => withDeviceQueue('terminal-a', async () => {
+      active += 1;
+      maximum = Math.max(maximum, active);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      active -= 1;
+    })));
+    expect(maximum).toBe(1);
+  });
+
   it('passes configurable TCP target and key to the library client', async () => {
     const connect = vi.fn(); const disconnect = vi.fn(); const getInfo = vi.fn().mockResolvedValue({ userCounts: 2 });
     const factory = vi.fn().mockResolvedValue({ connect, disconnect, getInfo });

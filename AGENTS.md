@@ -8,6 +8,9 @@
 - Keep schema changes additive and provide a guarded rollback when introducing new persisted attendance data. Do not delete or recreate the PostgreSQL volume.
 - Preserve the current admin/HR auth policy; do not invent roles.
 - Follow the npm lockfiles and PowerShell/Windows host workflow documented in README and `docs/LOCAL_DEVELOPMENT.md`.
+- UI pages read device state from the database; physical device I/O belongs to the API poller or explicit device actions and is serialized per device.
+- Every displayed duration must include its unit; rule versions must be effective-dated and never overwritten.
+- Run the packaged startup self-test before release.
 
 ## Packaging and production safeguards
 

@@ -50,3 +50,5 @@ The real terminal and a second Windows PC are not available in this workspace. C
 
 ### Desktop packaging note correction
 The older manual-attendance checklist above contains pre-packaging notes. Current desktop defaults are API TCP 43827 and embedded PostgreSQL TCP 43828 (loopback only); use the desktop-specific checks below for packaging validation. The installer is now available, but do not rely on in-app backup/restore or real production payroll until the listed packaging caveats are resolved.
+
+Real-device stability check for fixes round 2: run device polling for at least 30 minutes while repeatedly opening and refreshing Attendance. Record start/end times, terminal model/firmware, poll interval, any terminal disconnect, Tickin Devices status, and API log excerpts. Capture startup diagnostics and any visible error text if the packaged startup error remains.

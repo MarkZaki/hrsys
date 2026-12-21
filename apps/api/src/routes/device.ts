@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import prisma from '../prisma';
 import { ensureDefaultBranch } from '../services/default-branch';
-import { createZkClient, validAttendanceLog } from '../services/zk-device';
+import { createZkClient, validAttendanceLog, withDeviceQueue } from '../services/zk-device';
 import { readGlobalRules } from '../services/rules';
 import { isIP } from 'node:net';
 
@@ -36,7 +36,7 @@ export async function deviceRoutes(app: FastifyInstance) {
     };
     if (data.isSimulator && process.env.SIMULATOR_ENABLED !== 'true') return reply.code(403).send({ error: 'Simulated devices require SIMULATOR_ENABLED=true.' });
     if (data.port !== undefined && (!Number.isInteger(data.port) || data.port < 1 || data.port > 65535)) return reply.code(400).send({ error: 'Device port must be between 1 and 65535.' });
-    if (data.pollSeconds !== undefined && (!Number.isInteger(data.pollSeconds) || data.pollSeconds < 60 || data.pollSeconds > 7200)) return reply.code(400).send({ error: 'Poll interval must be between 60 and 7200 seconds.' });
+    if (data.pollSeconds !== undefined && (!Number.isInteger(data.pollSeconds) || data.pollSeconds < 15 || data.pollSeconds > 7200)) return reply.code(400).send({ error: 'Poll interval must be between 15 and 7200 seconds.' });
     if (data.ip && isIP(data.ip) !== 4 && !(data.isSimulator && /^[a-z0-9.-]+$/i.test(data.ip))) return reply.code(400).send({ error: 'Device IP must be a valid IPv4 address (simulator devices may use a Compose hostname).' });
     const branchId = process.env.MULTI_BRANCH_ENABLED === 'true' ? data.branchId : (await ensureDefaultBranch()).id;
     if (!branchId) return reply.code(400).send({ error: 'A branch is required.' });
@@ -62,7 +62,7 @@ export async function deviceRoutes(app: FastifyInstance) {
     }>;
     if (data.isSimulator && process.env.SIMULATOR_ENABLED !== 'true') return reply.code(403).send({ error: 'Simulated devices require SIMULATOR_ENABLED=true.' });
     if (data.port !== undefined && (!Number.isInteger(data.port) || data.port < 1 || data.port > 65535)) return reply.code(400).send({ error: 'Device port must be between 1 and 65535.' });
-    if (data.pollSeconds !== undefined && (!Number.isInteger(data.pollSeconds) || data.pollSeconds < 60 || data.pollSeconds > 7200)) return reply.code(400).send({ error: 'Poll interval must be between 60 and 7200 seconds.' });
+    if (data.pollSeconds !== undefined && (!Number.isInteger(data.pollSeconds) || data.pollSeconds < 15 || data.pollSeconds > 7200)) return reply.code(400).send({ error: 'Poll interval must be between 15 and 7200 seconds.' });
     if (data.ip && isIP(data.ip) !== 4 && !(data.isSimulator && /^[a-z0-9.-]+$/i.test(data.ip))) return reply.code(400).send({ error: 'Device IP must be a valid IPv4 address (simulator devices may use a Compose hostname).' });
     const updated = await prisma.device.update({ where: { id }, data });
     return updated;
@@ -81,6 +81,7 @@ export async function deviceRoutes(app: FastifyInstance) {
   app.post('/devices/:id/test-connection', async (req, reply) => {
     const device = await prisma.device.findUnique({ where: { id: (req.params as { id: string }).id } });
     if (!device) return reply.code(404).send({ error: 'Device not found.' });
+    return withDeviceQueue(device.id, async () => {
     const rules = await readGlobalRules();
     const ip = device.ip || rules.checkInDeviceIp;
     let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
@@ -93,11 +94,13 @@ export async function deviceRoutes(app: FastifyInstance) {
       await prisma.device.update({ where: { id: device.id }, data: { status: 'offline' } }).catch(() => undefined);
       return reply.code(502).send({ connected: false, ip, message: error instanceof Error ? error.message : 'Device connection failed.' });
     } finally { await client?.disconnect().catch(() => undefined); }
+    });
   });
 
   app.post('/devices/:id/sync', async (req, reply) => {
     const device = await prisma.device.findUnique({ where: { id: (req.params as { id: string }).id } });
     if (!device) return reply.code(404).send({ error: 'Device not found.' });
+    return withDeviceQueue(device.id, async () => {
     const rules = await readGlobalRules(); const ip = device.ip || rules.checkInDeviceIp;
     let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
     try {
@@ -131,16 +134,19 @@ export async function deviceRoutes(app: FastifyInstance) {
       await prisma.device.update({ where: { id: device.id }, data: { status: 'offline' } }).catch(() => undefined);
       return reply.code(502).send({ synced: false, ip, message: error instanceof Error ? error.message : 'Device sync failed.' });
     } finally { await client?.disconnect().catch(() => undefined); }
+    });
   });
 
   app.post('/devices/:id/sync-time', async (req, reply) => {
     const device = await prisma.device.findUnique({ where: { id: (req.params as { id: string }).id } });
     if (!device) return reply.code(404).send({ error: 'Device not found.' });
+    return withDeviceQueue(device.id, async () => {
     const rules = await readGlobalRules();
     let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
     try { client = await createZkClient({ ip: device.ip || rules.checkInDeviceIp, port: device.port || 4370, timeout: 5000, commKey: Number(device.commKey || 0) }); await client.connect(); await client.setTime(new Date()); return { synced: true, deviceTime: await client.getTime() }; }
     catch (error) { return reply.code(502).send({ error: error instanceof Error ? error.message : 'Device time sync failed.' }); }
     finally { await client?.disconnect().catch(() => undefined); }
+    });
   });
 
   app.get('/devices/unmapped-punches', async () => {
@@ -178,9 +184,10 @@ export async function deviceRoutes(app: FastifyInstance) {
     try {
       const [devices, rules] = await Promise.all([prisma.device.findMany({ where: { protocol: 'zkteco', status: { not: 'archived' } } }), readGlobalRules()]);
       for (const device of devices) {
-        const pollSeconds = Math.min(7200, Math.max(60, device.pollSeconds || 120));
+        const pollSeconds = Math.min(7200, Math.max(15, device.pollSeconds || 60));
         if (!device.ip && !rules.checkInDeviceIp) continue;
         if (device.lastSyncAt && Date.now() - device.lastSyncAt.getTime() < pollSeconds * 1000) continue;
+        await withDeviceQueue(device.id, async () => {
         let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
         try {
           client = await createZkClient({ ip: device.ip || rules.checkInDeviceIp, port: device.port || 4370, timeout: 5000, commKey: Number(device.commKey || 0) });
@@ -207,6 +214,7 @@ export async function deviceRoutes(app: FastifyInstance) {
           await prisma.device.update({ where: { id: device.id }, data: { status: 'offline' } }).catch(() => undefined);
           app.log.warn({ deviceId: device.id, err: error }, 'ZKTeco polling failed; retrying on next interval');
         } finally { await client?.disconnect().catch(() => undefined); }
+        });
       }
     } catch (error) { app.log.error({ err: error }, 'ZKTeco polling loop failed'); }
     finally { polling = false; }

@@ -92,3 +92,10 @@ The macOS and Linux matrix jobs invoke the same packaged-app startup smoke as Wi
 
 ### Arabic documentation correction
 The previous Arabic installer license and install guide contained invalid replacement characters. Replaced them with UTF-8 Arabic, added a separate Arabic install guide, and linked it from the English guide. This remains a preview translation and needs native-speaker legal/product review before public release.
+
+## Fixes round 2 decisions
+
+- Branch from `feature/desktop-packaging` because it exists and was the first base named in the mission.
+- The current API is a single process per deployment. A process-local per-device queue prevents collisions inside that process; multi-replica deployments require a database lease and are unsupported for device polling until then.
+- Default new-device polling interval is 60 seconds, matching the requested gentle default; the existing `pollSeconds` field remains the configuration source and is clamped to 15–7200 seconds.
+- The first iteration prioritizes serializing actual device sessions and adding a concurrency regression test. The requested retries/backoff, cursor, circuit breaker and strict simulator remain explicit caveats rather than being represented as complete.

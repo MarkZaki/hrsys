@@ -148,3 +148,10 @@ The earlier assessment and intermediate “in progress”/“not produced” sta
 - Final artifacts: NSIS installer **212,421,380 bytes**, portable executable **151,271,664 bytes**, blockmap **208,024 bytes**. Hashes in `release/SHA256SUMS.txt`; release notes in `release/RELEASE_NOTES.md`.
 - Packaged app smoke passed after this rebuild; startup to HTTP UI was **7.23 seconds** with the initialized disposable test DB. Clean first-run startup, window-ready timing, memory and report performance remain unmeasured.
 - The Arabic installer EULA and Arabic install guide are now valid UTF-8. macOS/Linux jobs are CI-configured but not run from this Windows environment.
+
+## Fixes round 2 (2026-12-21)
+
+- Branch `feature/fixes-round-2` was created from `feature/desktop-packaging` as requested.
+- Baseline: API TypeScript build passes. Desktop Vitest: **61 passed, 3 failed**; all three are existing API proxy integration checks refused by absent `127.0.0.1:5173` service. The focused ZKTeco suite passes **8/8** after the first fix.
+- **Item 1 � DONE-WITH-CAVEATS.** Reproduction/root cause: inspection found the API poll loop wakes every 15 seconds and has one loop-wide guard, while manual connect/test/sync/time-sync paths opened independent sessions. Added a per-device serialized queue used by all four explicit connection endpoints and scheduled sync, kept cleanup in `finally`, changed the default due interval to 60 seconds and accepted 15-second minimum configuration. Regression test runs 20 concurrent operations on one device and asserts maximum concurrency 1. API build and focused device suite pass. Remaining requested jitter/backoff/circuit breaker/progress/status history, strict simulator and 24-hour test are not implemented; see `docs/device-polling.md` and `MANUAL_CHECKS.md`.
+- Items 5, 7, 6, 2, 3 and 4 have not yet been implemented or validated in this execution.

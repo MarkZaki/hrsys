@@ -35,6 +35,7 @@ See [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) for LAN/firewall setu
 - Set both `MULTI_BRANCH_ENABLED=true` and `VITE_MULTI_BRANCH_ENABLED=true` to restore branch management UI. The default deployment hides it and assigns new employees/devices to the implicit Main Office branch.
 - Manual attendance actions are audited and protected by closed payroll locks. See [docs/manual-attendance.md](docs/manual-attendance.md).
 - The optional development-only ZKTeco TCP simulator is documented in [docs/simulator.md](docs/simulator.md). It is off by default; enable both simulator flags in `.dev/runtime.env` before starting its Compose profile.
+- Device polling defaults to 60 seconds and serializes API sessions per terminal. See [device polling](docs/device-polling.md) for current behavior and limitations.
 
 ## Repository layout
 

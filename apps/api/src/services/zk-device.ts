@@ -13,6 +13,23 @@ const nativeFactory: Factory = async (options) => {
   return new sdk.ZKTecoClient(options) as ZkClient;
 };
 let factory: Factory = nativeFactory;
+const deviceQueues = new Map<string, Promise<void>>();
+
+/** Serialize every TCP session for a physical terminal within this API process. */
+export async function withDeviceQueue<T>(deviceId: string, task: () => Promise<T>): Promise<T> {
+  const previous = deviceQueues.get(deviceId) ?? Promise.resolve();
+  let release!: () => void;
+  const turn = new Promise<void>((resolve) => { release = resolve; });
+  const queued = previous.then(() => turn);
+  deviceQueues.set(deviceId, queued);
+  await previous;
+  try { return await task(); }
+  finally {
+    release();
+    if (deviceQueues.get(deviceId) === queued) deviceQueues.delete(deviceId);
+  }
+}
+
 export const setZkClientFactory = (next: Factory) => { factory = next; };
 export const resetZkClientFactory = () => { factory = nativeFactory; };
 export const createZkClient = (options: ZkOptions) => factory(options);
