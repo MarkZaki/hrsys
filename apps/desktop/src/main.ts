@@ -21,6 +21,15 @@ let apiProcess: ChildProcess | undefined;
 let postgres: ManagedPostgres | undefined;
 let quitting = false;
 
+function startupDiagnostic(message: string, error?: unknown) {
+  try {
+    const root = dataRoot();
+    fs.mkdirSync(path.join(root, 'logs'), { recursive: true });
+    const detail = error instanceof Error ? error.stack || error.message : error === undefined ? '' : String(error);
+    fs.appendFileSync(path.join(root, 'logs', 'desktop.log'), `${new Date().toISOString()} [startup] ${message}${detail ? `\n${detail}` : ''}\n`);
+  } catch { /* diagnostics must not block startup */ }
+}
+
 function dataRoot() {
   return resolveDataRoot(process.platform, app.getPath('appData'), app.getPath('home'), process.env);
 }
@@ -66,9 +75,11 @@ function runNodeScript(script: string, args: string[], cwd: string, env: NodeJS.
 }
 
 async function startRuntime() {
+  startupDiagnostic('Preparing user data directory and configuration.');
   const { root, config, firstRun } = prepareData();
   apiPort = await findFreePort('0.0.0.0', config.apiPort || DEFAULT_API_PORT);
   dbPort = await findFreePort('127.0.0.1', config.dbPort || DEFAULT_DB_PORT);
+  startupDiagnostic(`Selected API port ${apiPort} and database port ${dbPort}.`);
   config.apiPort = apiPort;
   config.dbPort = dbPort;
   const packaged = app.isPackaged;
@@ -100,7 +111,11 @@ async function startRuntime() {
     onError: (error: unknown) => fs.appendFileSync(path.join(root, 'logs', 'postgres.log'), `${new Date().toISOString()} ${String(error)}\n`),
   });
   const pgVersion = path.join(root, 'db', 'PG_VERSION');
-  if (!fs.existsSync(pgVersion)) await postgres.initialise();
+  if (!fs.existsSync(pgVersion)) {
+    startupDiagnostic('Initializing embedded PostgreSQL data directory.');
+    await postgres.initialise();
+  }
+  startupDiagnostic('Starting embedded PostgreSQL.');
   await postgres.start();
   const pgClient = postgres.getPgClient();
   await pgClient.connect();
@@ -110,8 +125,10 @@ async function startRuntime() {
 
   const prismaCli = path.join(apiRoot, 'node_modules', 'prisma', 'build', 'index.js');
   const schemaPath = path.join(apiRoot, 'prisma', 'schema.prisma');
+  startupDiagnostic('Applying Prisma schema and first administrator seed.');
   await runNodeScript(prismaCli, ['db', 'push', '--schema', schemaPath, '--skip-generate'], apiRoot, apiEnv);
   await runNodeScript(path.join(apiDist, 'desktop-seed.js'), [], apiRoot, apiEnv);
+  startupDiagnostic('Starting API process.');
   apiProcess = spawn(process.execPath, [path.join(apiDist, 'index.js')], {
     cwd: apiRoot, env: { ...apiEnv, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -126,6 +143,7 @@ async function startRuntime() {
   apiProcess.stderr?.on('data', appendLog);
   apiProcess.on('exit', (code) => {
     if (quitting || code === 0) return;
+    startupDiagnostic(`API process exited unexpectedly with code ${code}.`);
     dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin stopped unexpectedly. Restart the app to reconnect.' });
   });
   if (firstRun && !config.credentialsShown) {
@@ -140,12 +158,20 @@ async function startRuntime() {
 }
 
 async function waitForApi() {
+  startupDiagnostic('Waiting for API health endpoint.');
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
-    try { if ((await fetch(`http://127.0.0.1:${apiPort}/health`)).ok) return; } catch { /* startup pending */ }
+    try {
+      const response = await fetch(`http://127.0.0.1:${apiPort}/health`);
+      if (response.ok) {
+        startupDiagnostic('API health endpoint is ready.');
+        return;
+      }
+    } catch { /* startup pending */ }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error('Tickin took too long to start. Check the logs folder and try again.');
+  startupDiagnostic('API health endpoint timed out after 60 seconds.');
+  throw new Error(`Tickin could not finish starting the API after 60 seconds. Review ${path.join(dataRoot(), 'logs', 'desktop.log')} and api.log.`);
 }
 
 function createWindow() {
@@ -186,12 +212,23 @@ else {
   app.whenReady().then(async () => {
     app.setName(PRODUCT);
     if (app.isPackaged) Menu.setApplicationMenu(null);
-    process.on('uncaughtException', () => { void dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin encountered a problem. Restart the application and contact support if this keeps happening.' }); });
-    process.on('unhandledRejection', () => { void dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin encountered a problem. Restart the application and contact support if this keeps happening.' }); });
+    process.on('uncaughtException', (error) => {
+      startupDiagnostic('Uncaught main-process exception.', error);
+      void dialog.showMessageBox({ type: 'error', title: PRODUCT, message: `Tickin encountered a problem. Review ${path.join(dataRoot(), 'logs', 'desktop.log')} for details.` });
+    });
+    process.on('unhandledRejection', (reason) => startupDiagnostic('Unhandled main-process rejection.', reason));
     createSplash();
-    try { await startRuntime(); await waitForApi(); createWindow(); splashRef?.close(); splashRef = undefined; }
+    try {
+      startupDiagnostic('Electron application ready.');
+      await startRuntime();
+      await waitForApi();
+      createWindow();
+      startupDiagnostic('Main window created.');
+      splashRef?.close();
+      splashRef = undefined;
+    }
     catch (error) {
-      try { fs.appendFileSync(path.join(dataRoot(), 'logs', 'desktop.log'), `${new Date().toISOString()} ${error instanceof Error ? error.stack : String(error)}\n`); } catch {}
+      startupDiagnostic('Startup failed.', error);
       await dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin could not start.', detail: error instanceof Error ? error.message : String(error) }); app.quit();
     }
   });

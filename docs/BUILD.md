@@ -33,6 +33,8 @@ npm run smoke-runtime --prefix apps/desktop
 
 The full Vitest suite includes live API proxy tests and therefore needs the Docker development stack running when invoked directly. `smoke-runtime` starts a disposable embedded PostgreSQL instance, applies schema, seeds an admin, serves the built UI, checks health/auth rejection, and runs the full Vitest suite against that database. `smoke` launches the unpacked packaged Electron app and checks the local UI assets, health endpoint and CSP. Neither replaces clean-machine installation, LAN concurrency or upgrade/restore tests.
 
+Packaged startup diagnostics are written under the platform data directory's `logs/desktop.log`; PostgreSQL and API output are in `logs/postgres.log` and `logs/api.log`. Startup log entries include timestamps for data/config setup, port selection, database startup, schema/seed application, API readiness and window creation.
+
 ## Signing and release
 
 Set CI secrets `WINDOWS_CERTIFICATE_BASE64`, `WINDOWS_CERTIFICATE_PASSWORD`, `APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, and `APPLE_TEAM_ID`. Electron Builder consumes the Windows `CSC_LINK`/`CSC_KEY_PASSWORD` and Apple signing environment. Signing is skipped when the secrets are absent. Never commit certificates or passwords. Without Authenticode, SmartScreen warns; users should get the build only from the approved source and verify SHA256 before proceeding.
