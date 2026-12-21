@@ -164,3 +164,5 @@ Validation update: the rebuilt packaged app smoke test also passed, with startup
 Correction to the earlier status line above: Item 5 now has authenticated API persistence coverage and Item 7 now has startup diagnostics and a rebuilt packaged smoke pass, both with the stated caveats. Items 2, 3, 4 and 6 remain unimplemented.
 
 Item 1 follow-up: scheduled poll failures now use a jittered retry backoff (15, 30, 60, then 300 seconds, capped) and clear retry state after success. Added table/consequence tests. API build and focused ZKTeco suite **9/9** pass. Incremental cursor, circuit breaker, strict simulator and 24-hour test remain unimplemented.
+
+Latest validation after device retry update: `npm run smoke-runtime --prefix apps/desktop` passed **67/67 tests** (9 test files). `npm run dist:win --prefix apps/desktop` rebuilt NSIS and portable x64 artifacts; packaged smoke passed in **12.79 seconds**. Updated `release/SHA256SUMS.txt` for both installers. The package build still warns about a 1.35 MB JS chunk; no build failure resulted.
