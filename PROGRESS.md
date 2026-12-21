@@ -162,3 +162,5 @@ The earlier assessment and intermediate “in progress”/“not produced” sta
 Validation update: the rebuilt packaged app smoke test also passed, with startup-to-UI **6.57 seconds**. Windows NSIS and portable artifacts were rebuilt; startup renderer console capture and fresh-data/offline-device/occupied-port variants are still outstanding.
 
 Correction to the earlier status line above: Item 5 now has authenticated API persistence coverage and Item 7 now has startup diagnostics and a rebuilt packaged smoke pass, both with the stated caveats. Items 2, 3, 4 and 6 remain unimplemented.
+
+Item 1 follow-up: scheduled poll failures now use a jittered retry backoff (15, 30, 60, then 300 seconds, capped) and clear retry state after success. Added table/consequence tests. API build and focused ZKTeco suite **9/9** pass. Incremental cursor, circuit breaker, strict simulator and 24-hour test remain unimplemented.

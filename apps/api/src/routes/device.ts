@@ -4,6 +4,7 @@ import { ensureDefaultBranch } from '../services/default-branch';
 import { createZkClient, validAttendanceLog, withDeviceQueue } from '../services/zk-device';
 import { readGlobalRules } from '../services/rules';
 import { isIP } from 'node:net';
+import { deviceRetryReady, recordDeviceFailure, recordDeviceSuccess } from '../services/device-polling';
 
 export async function deviceRoutes(app: FastifyInstance) {
   let polling = false;
@@ -186,6 +187,7 @@ export async function deviceRoutes(app: FastifyInstance) {
       for (const device of devices) {
         const pollSeconds = Math.min(7200, Math.max(15, device.pollSeconds || 60));
         if (!device.ip && !rules.checkInDeviceIp) continue;
+        if (!deviceRetryReady(device.id)) continue;
         if (device.lastSyncAt && Date.now() - device.lastSyncAt.getTime() < pollSeconds * 1000) continue;
         await withDeviceQueue(device.id, async () => {
         let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
@@ -210,9 +212,11 @@ export async function deviceRoutes(app: FastifyInstance) {
             if (inserted.count) await confirmNearbyManualPunch(device.id, normalized.pin, normalized.punchedAt);
           }
           const now = new Date(); await prisma.device.update({ where: { id: device.id }, data: { status: 'online', lastIp: device.ip || rules.checkInDeviceIp, lastSeenAt: now, lastSyncAt: now } });
+          recordDeviceSuccess(device.id);
         } catch (error) {
+          const retryIn = recordDeviceFailure(device.id);
           await prisma.device.update({ where: { id: device.id }, data: { status: 'offline' } }).catch(() => undefined);
-          app.log.warn({ deviceId: device.id, err: error }, 'ZKTeco polling failed; retrying on next interval');
+          app.log.warn({ deviceId: device.id, retryInSeconds: retryIn, err: error }, 'ZKTeco polling failed; retry scheduled');
         } finally { await client?.disconnect().catch(() => undefined); }
         });
       }

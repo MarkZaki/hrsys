@@ -1,10 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createZkClient, resetZkClientFactory, setZkClientFactory, validAttendanceLog, withDeviceQueue } from '../../../api/src/services/zk-device';
 import { parseAdmsAttendance } from '../../../api/src/routes/iclock';
+import { clearDeviceRetryState, deviceRetryReady, recordDeviceFailure, recordDeviceSuccess, retryDelaySeconds } from '../../../api/src/services/device-polling';
 
 afterEach(() => resetZkClientFactory());
 
 describe('ZKTeco integration adapter', () => {
+  it('backs off failed polls and resets the schedule after a successful poll', () => {
+    clearDeviceRetryState();
+    expect([1, 2, 3, 4, 5].map((count) => retryDelaySeconds(count, () => 0.5))).toEqual([15, 30, 60, 300, 300]);
+    expect(recordDeviceFailure('terminal-a', 1000, () => 0.5)).toBe(15);
+    expect(deviceRetryReady('terminal-a', 15999)).toBe(false);
+    expect(deviceRetryReady('terminal-a', 16000)).toBe(true);
+    recordDeviceFailure('terminal-a', 2000, () => 0.5);
+    expect(deviceRetryReady('terminal-a', 31999)).toBe(false);
+    recordDeviceSuccess('terminal-a');
+    expect(deviceRetryReady('terminal-a', 2000)).toBe(true);
+  });
+
   it('serializes concurrent work for one device', async () => {
     let active = 0;
     let maximum = 0;
