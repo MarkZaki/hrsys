@@ -11,12 +11,18 @@ const model = process.env.SIMULATOR_MODEL || 'ZKTeco Eco';
 const firmware = process.env.SIMULATOR_FIRMWARE || 'SIM-1.0';
 const tcpPort = Number(process.env.SIMULATOR_TCP_PORT || 4370);
 const controlPort = Number(process.env.SIMULATOR_CONTROL_PORT || 8787);
+const profileName = process.env.SIMULATOR_PROFILE || 'eco-terminal-strict';
+let profile = {};
+try { profile = JSON.parse(fs.readFileSync(path.join(root, 'profiles', `${profileName}.json`), 'utf8')); }
+catch { console.error(`Unknown simulator profile: ${profileName}`); process.exit(1); }
 if ((process.env.APP_ENV === 'production' || process.env.NODE_ENV === 'production') && process.env.SIMULATOR_ALLOW_PRODUCTION !== 'true') {
   console.error('SIMULATOR refuses to start in production. Set SIMULATOR_ALLOW_PRODUCTION=true only for an explicitly isolated test database.');
   process.exit(1);
 }
-const sessionId = 1942;
-const maxChunk = 65472;
+let nextSessionId = 1942;
+let lastConnectionAt = 0;
+const connectedSockets = new Set();
+const maxChunk = Number(profile.maxChunkBytes || 65472);
 const transferData = new WeakMap();
 const prefix = Buffer.from([0x50, 0x50, 0x82, 0x7d, 0, 0, 0, 0]);
 
@@ -79,16 +85,16 @@ function respond(socket, req) {
   if (state.failure === 'timeout') return;
   let response; let delayMs = 0;
   switch (req.command) {
-    case 1000: response = ack(state.failure === 'auth' ? 2005 : 2000, Buffer.from([0, 0, sessionId & 255, sessionId >> 8]), sessionId, req.reply); break;
-    case 1102: response = state.failure === 'auth' ? ack(2005, Buffer.alloc(0), sessionId, req.reply) : ack(2000, Buffer.alloc(0), sessionId, req.reply); break;
-    case 50: { const b = Buffer.alloc(76); b.writeUInt32LE(state.users.length, 16); b.writeUInt32LE(state.logs.length, 32); b.writeUInt32LE(100000, 64); response = ack(2000, b, sessionId, req.reply); break; }
-    case 201: { const b = Buffer.alloc(4); b.writeUInt32LE(encodeTime(deviceTime())); response = ack(2000, b, sessionId, req.reply); break; }
-    case 202: if (req.payload.length >= 4) state.clockOffsetMs = (Number(req.payload.readUInt32LE(0)) - encodeTime(new Date())) * 1000; save(); response = ack(2000, Buffer.alloc(0), sessionId, req.reply); break;
-    case 1503: { const data = dataFor(req.payload); transferData.set(socket, data); if (data.length <= maxChunk) response = packet(1501, data, sessionId, req.reply); else { const prep = Buffer.alloc(5); prep.writeUInt32LE(data.length, 1); response = packet(1500, prep, sessionId, req.reply); } break; }
-    case 1504: { const data = transferData.get(socket) || Buffer.alloc(0); const offset = req.payload.readUInt32LE(0); const size = req.payload.readUInt32LE(4); const metadata = Buffer.alloc(8); metadata.writeUInt32LE(offset, 0); response = packet(1501, Buffer.concat([metadata, data.subarray(offset, offset + size)]), sessionId, req.reply); delayMs = Math.floor(offset / maxChunk) * 200; break; }
-    case 1502: transferData.delete(socket); response = ack(2000, Buffer.alloc(0), sessionId, req.reply); break;
-    case 1001: case 1002: case 1003: case 1013: case 2014: case 15: response = ack(2000, Buffer.alloc(0), sessionId, req.reply); break;
-    default: response = ack(2000, Buffer.alloc(0), sessionId, req.reply); break;
+    case 1000: socket.sessionId = nextSessionId++ & 0xffff; response = ack(state.failure === 'auth' ? 2005 : 2000, Buffer.from([0, 0, socket.sessionId & 255, socket.sessionId >> 8]), socket.sessionId, req.reply); break;
+    case 1102: response = state.failure === 'auth' ? ack(2005, Buffer.alloc(0), socket.sessionId, req.reply) : ack(2000, Buffer.alloc(0), socket.sessionId, req.reply); break;
+    case 50: { const b = Buffer.alloc(76); b.writeUInt32LE(state.users.length, 16); b.writeUInt32LE(state.logs.length, 32); b.writeUInt32LE(Number(profile.capacity || 100000), 64); response = ack(2000, b, socket.sessionId, req.reply); break; }
+    case 201: { const b = Buffer.alloc(4); b.writeUInt32LE(encodeTime(deviceTime())); response = ack(2000, b, socket.sessionId, req.reply); break; }
+    case 202: if (req.payload.length >= 4) state.clockOffsetMs = (Number(req.payload.readUInt32LE(0)) - encodeTime(new Date())) * 1000; save(); response = ack(2000, Buffer.alloc(0), socket.sessionId, req.reply); break;
+    case 1503: { const data = dataFor(req.payload); transferData.set(socket, data); if (data.length <= maxChunk) response = packet(1501, data, socket.sessionId, req.reply); else { const prep = Buffer.alloc(5); prep.writeUInt32LE(data.length, 1); response = packet(1500, prep, socket.sessionId, req.reply); } break; }
+    case 1504: { const data = transferData.get(socket) || Buffer.alloc(0); const offset = req.payload.readUInt32LE(0); const size = req.payload.readUInt32LE(4); const metadata = Buffer.alloc(8); metadata.writeUInt32LE(offset, 0); response = packet(1501, Buffer.concat([metadata, data.subarray(offset, offset + size)]), socket.sessionId, req.reply); delayMs = Math.floor(offset / maxChunk) * Number(profile.chunkLatencyMs || 0); break; }
+    case 1502: transferData.delete(socket); response = ack(2000, Buffer.alloc(0), socket.sessionId, req.reply); break;
+    case 1001: case 1002: case 1003: case 1013: case 2014: case 15: response = ack(2000, Buffer.alloc(0), socket.sessionId, req.reply); break;
+    default: response = ack(2000, Buffer.alloc(0), socket.sessionId, req.reply); break;
   }
   if (state.failure === 'slow') setTimeout(() => socket.write(response), Number(state.slowMs || 6000));
   else if (state.failure === 'truncated') { socket.write(response.subarray(0, Math.min(11, response.length))); socket.destroy(); }
@@ -98,6 +104,10 @@ function respond(socket, req) {
 }
 const tcp = net.createServer((socket) => {
   socket.setNoDelay(true);
+  if (connectedSockets.size >= Number(profile.maxSessions || 1) || Date.now() - lastConnectionAt < Number(profile.minimumConnectIntervalMs || 0)) { socket.destroy(); return; }
+  lastConnectionAt = Date.now(); connectedSockets.add(socket);
+  if (Number(profile.idleTimeoutMs) > 0) socket.setTimeout(Number(profile.idleTimeoutMs), () => socket.destroy());
+  socket.on('close', () => { connectedSockets.delete(socket); transferData.delete(socket); });
   if (state.failure === 'offline' || (state.failure === 'flapping' && Math.floor(Date.now() / (state.flapSeconds * 1000 || 10000)) % 2 === 0)) { socket.destroy(); return; }
   if (state.failure === 'reboot') { if (state.clearOnReboot) state.logs = []; state.failure = 'none'; save(); socket.destroy(); return; }
   let pending = Buffer.alloc(0);
@@ -117,7 +127,7 @@ const control = http.createServer((req, res) => {
   const send = (code, body) => res.writeHead(code, { ...cors, 'content-type': 'application/json' }).end(JSON.stringify(body));
   let raw = ''; req.on('data', (chunk) => { raw += chunk; if (raw.length > 32_000_000) req.destroy(); }); req.on('end', () => {
     const body = raw ? JSON.parse(raw) : {};
-    if (req.url === '/api/state' && req.method === 'GET') return send(200, { serial, model, firmware, tcpPort, deviceClock: deviceTime().toISOString(), failure: state.failure, users: state.users, logs: state.logs, count: state.logs.length });
+    if (req.url === '/api/state' && req.method === 'GET') return send(200, { serial, model, firmware, profile: profile.name, sessions: connectedSockets.size, tcpPort, deviceClock: deviceTime().toISOString(), failure: state.failure, users: state.users, logs: state.logs, count: state.logs.length });
     if (req.url === '/api/punch' && req.method === 'POST') { const item = { uid: Number(body.uid || state.logs.length + 1), deviceUserId: String(body.deviceUserId || ''), recordTime: new Date(body.recordTime || Date.now()).toISOString(), status: Number(body.status ?? 1), punch: Number(body.punch ?? 1) }; if (!/^\d+$/.test(item.deviceUserId) || Number.isNaN(Date.parse(item.recordTime))) return send(400, { error: 'A numeric device user ID and valid timestamp are required.' }); state.logs.push(item); save(); return send(201, item); }
     if (req.url === '/api/bulk' && req.method === 'POST') { const rows = Array.isArray(body.rows) ? body.rows : typeof body.csv === 'string' ? body.csv.split(/\r?\n/).filter(Boolean).map((line) => { const [deviceUserId, recordTime, status, punch] = line.split(/[\t,]/); return { deviceUserId, recordTime, status, punch }; }) : null; if (!rows || rows.length > 150000) return send(400, { error: 'Provide at most 150,000 rows in rows or csv.' }); const added = []; const errors = []; for (const [i, row] of rows.entries()) { const deviceUserId = String(row.deviceUserId || ''); const parsed = new Date(row.recordTime || ''); if (!/^\d+$/.test(deviceUserId) || Number.isNaN(parsed.getTime())) { errors.push(i + 1); continue; } added.push({ uid: state.logs.length + added.length + 1, deviceUserId, recordTime: parsed.toISOString(), status: Number(row.status ?? 1), punch: Number(row.punch ?? 1) }); } state.logs.push(...added); save(); return send(200, { inserted: added.length, invalidRows: errors }); }
     if (req.url === '/api/users' && req.method === 'POST') { if (!Array.isArray(body.users)) return send(400, { error: 'Provide a users array.' }); for (const [i, user] of body.users.entries()) { const userId = String(user.userId || ''); if (!/^\d+$/.test(userId)) continue; const value = { uid: Number(user.uid || i + 1), userId, name: String(user.name || `User ${userId}`) }; const oldIndex = state.users.findIndex((item) => item.userId === userId); if (oldIndex < 0) state.users.push(value); else state.users[oldIndex] = value; } save(); return send(200, { users: state.users.length }); }

@@ -38,3 +38,21 @@ export function validAttendanceLog(record: { deviceUserId: string | number; reco
   if (!/^\d+$/.test(pin) || !(record.recordTime instanceof Date) || Number.isNaN(record.recordTime.getTime())) return null;
   return { pin, punchedAt: record.recordTime };
 }
+
+export type DeviceInfoCounts = { userCounts?: unknown; logCounts?: unknown };
+
+/** Reject apparently successful SDK reads when the device's declared snapshot size disagrees.
+ * The SDK returns only complete fixed-width records and may otherwise hide a short final frame.
+ */
+export function assertCompleteDeviceSnapshot(info: unknown, users: unknown[], attendance: unknown[]) {
+  if (!info || typeof info !== 'object') return;
+  const counts = info as DeviceInfoCounts;
+  for (const [name, declared, received] of [
+    ['users', counts.userCounts, users.length],
+    ['attendance', counts.logCounts, attendance.length],
+  ] as const) {
+    if (typeof declared === 'number' && Number.isInteger(declared) && declared >= 0 && declared !== received) {
+      throw new Error(`Incomplete ZKTeco ${name} transfer: device reports ${declared}, received ${received}.`);
+    }
+  }
+}

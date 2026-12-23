@@ -1,0 +1,12 @@
+{
+  "name": "eco-terminal-strict",
+  "maxSessions": 1,
+  "idleTimeoutMs": 30000,
+  "minimumConnectIntervalMs": 250,
+  "maxChunkBytes": 65472,
+  "chunkLatencyMs": 200,
+  "capacity": 100000,
+  "clockOffsetMs": 0,
+  "clockDriftPpm": 0,
+  "connectionRefusalWhenBusy": true
+}

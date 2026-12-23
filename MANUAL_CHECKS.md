@@ -66,3 +66,8 @@ Before release, owner checks still required: (1) real-device 30-minute stability
 
 - [ ] **Translation review:** inspect all Rules controls, history and employee exception dialogs in Arabic/French/English and light/dark themes. Review glossary terms, especially overtime, exception and effective date, and verify date/number punctuation.
 - [ ] Generate Arabic employee and combined PDFs and Excel exports; verify Arabic shaping, direction, numerals and translated headers. Current browser crawl does not inspect exported artifacts.
+
+- [ ] **Real device probe:** run `node scripts/device_probe.mjs --ip 192.168.1.201 --port 4370` from a Windows PC on the device LAN. Confirm user/log counts, time offset, full-pull duration, Comm Key, connection behavior and profile output. Use `--test-second-session` only during a quiet period. Do not run any write or clear operation.
+- [ ] **Real device reliability:** check whether repeated syncs return the full log and are deduplicated; test a large log, unplug/reconnect, device busy period and wrong Comm Key. Confirm fingerprints continue working during all app pulls. Check the device clock across Egypt DST transitions and review repeated-hour timestamps. Verify the actual device does not remain locked after a failed request.
+- [ ] **Simulator profiles:** in the development-only simulator, test `SIMULATOR_PROFILE=eco-terminal-strict` and `slow-wifi`; confirm test-session refusal, idle disconnect and large-log retry behavior. Do not enable simulator flags in production.
+- [ ] **ADMS:** if this hardware supports ADMS, configure it only in a test environment and verify registration, authenticated serial handling and idempotent `ATTLOG` ingestion; no ADMS simulator is included yet.

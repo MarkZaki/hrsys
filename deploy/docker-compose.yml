@@ -117,6 +117,7 @@ services:
       SIMULATOR_TCP_PORT: 4370
       SIMULATOR_CONTROL_PORT: 8787
       SIMULATOR_STATE_FILE: /state/state.json
+      SIMULATOR_PROFILE: ${SIMULATOR_PROFILE:-eco-terminal-strict}
       SIMULATOR_CORS_ORIGIN: ${SIMULATOR_CORS_ORIGIN:-http://localhost:5173}
     ports:
       - "127.0.0.1:${SIMULATOR_TCP_HOST_PORT:-4371}:4370"

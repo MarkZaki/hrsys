@@ -7,6 +7,7 @@
     "dev": "node -r ./scripts/node-userinfo-shim.cjs ./node_modules/tsx/dist/cli.mjs watch src/index.ts",
     "build": "tsc",
     "prisma": "prisma generate",
+    "test:simulator": "node ../../scripts/simulator/contract-test.mjs",
     "migrate": "prisma db push --skip-generate",
     "seed": "node -r ./scripts/node-userinfo-shim.cjs ./node_modules/tsx/dist/cli.mjs prisma/seed.ts",
     "seed:demo": "node -r ./scripts/node-userinfo-shim.cjs ./node_modules/tsx/dist/cli.mjs prisma/seed-demo.ts",

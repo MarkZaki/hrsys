@@ -1,0 +1,12 @@
+{
+  "name": "slow-wifi",
+  "maxSessions": 1,
+  "idleTimeoutMs": 12000,
+  "minimumConnectIntervalMs": 250,
+  "maxChunkBytes": 32768,
+  "chunkLatencyMs": 400,
+  "capacity": 100000,
+  "clockOffsetMs": 90000,
+  "clockDriftPpm": 12,
+  "connectionRefusalWhenBusy": true
+}

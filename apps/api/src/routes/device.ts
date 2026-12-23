@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import prisma from '../prisma';
 import { ensureDefaultBranch } from '../services/default-branch';
-import { createZkClient, validAttendanceLog, withDeviceQueue } from '../services/zk-device';
+import { assertCompleteDeviceSnapshot, createZkClient, validAttendanceLog, withDeviceQueue } from '../services/zk-device';
 import { readGlobalRules } from '../services/rules';
 import { isIP } from 'node:net';
 import { deviceRetryReady, recordDeviceFailure, recordDeviceSuccess } from '../services/device-polling';
@@ -107,7 +107,11 @@ export async function deviceRoutes(app: FastifyInstance) {
     try {
       client = await createZkClient({ ip, port: device.port || 4370, timeout: 10000, commKey: Number(device.commKey || 0) });
       await client.connect();
-      const deviceUsers = await client.getUsers(); let mappedUsers = 0;
+      const info = await client.getInfo();
+      const deviceUsers = await client.getUsers();
+      const attendance = await client.getAttendances();
+      assertCompleteDeviceSnapshot(info, deviceUsers, attendance);
+      let mappedUsers = 0;
       const mappedPins = new Set<string>();
       for (const user of deviceUsers) {
         const userId = String(user.userId); const employee = await prisma.employee.findUnique({ where: { deviceUserId: Number(userId) } });
@@ -120,7 +124,7 @@ export async function deviceRoutes(app: FastifyInstance) {
           mappedUsers++;
         }
       }
-      const attendance = await client.getAttendances(); let inserted = 0; let unmappedPunches = 0;
+      let inserted = 0; let unmappedPunches = 0;
       for (const record of attendance) {
         const normalized = validAttendanceLog(record); if (!normalized) continue;
         if (!mappedPins.has(normalized.pin)) unmappedPunches++;
@@ -194,7 +198,10 @@ export async function deviceRoutes(app: FastifyInstance) {
         try {
           client = await createZkClient({ ip: device.ip || rules.checkInDeviceIp, port: device.port || 4370, timeout: 5000, commKey: Number(device.commKey || 0) });
           await client.connect();
+          const info = await client.getInfo();
           const deviceUsers = await client.getUsers();
+          const logs = await client.getAttendances();
+          assertCompleteDeviceSnapshot(info, deviceUsers, logs);
           for (const user of deviceUsers) {
             const userId = String(user.userId);
             await prisma.deviceUser.upsert({ where: { deviceId_userId: { deviceId: device.id, userId } }, update: { name: user.name, uid: user.uid }, create: { deviceId: device.id, userId, name: user.name, uid: user.uid } });
@@ -205,7 +212,6 @@ export async function deviceRoutes(app: FastifyInstance) {
             if (pin) await prisma.devicePin.update({ where: { id: pin.id }, data: { employeeId: employee.id } });
             else await prisma.devicePin.create({ data: { deviceId: device.id, pin: userId, employeeId: employee.id } });
           }
-          const logs = await client.getAttendances();
           for (const record of logs) {
             const normalized = validAttendanceLog(record); if (!normalized) continue;
             const inserted = await prisma.rawPunch.createMany({ data: [{ deviceId: device.id, pin: normalized.pin, punchedAt: normalized.punchedAt, source: device.isSimulator ? 'simulator' : 'device', statusRaw: record.punch == null ? null : String(record.punch), verifyRaw: record.status == null ? null : String(record.status), payloadRaw: JSON.stringify(record) }], skipDuplicates: true });

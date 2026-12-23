@@ -36,6 +36,7 @@ See [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) for LAN/firewall setu
 - Manual attendance actions are audited and protected by closed payroll locks. See [docs/manual-attendance.md](docs/manual-attendance.md).
 - The optional development-only ZKTeco TCP simulator is documented in [docs/simulator.md](docs/simulator.md). It is off by default; enable both simulator flags in `.dev/runtime.env` before starting its Compose profile.
 - Device polling defaults to 60 seconds and serializes API sessions per terminal. See [device polling](docs/device-polling.md) for current behavior and limitations.
+- ZKTeco protocol research, simulator profiles and the strictly read-only probe are documented in [device behavior](docs/device-behavior.md). Run `node scripts/device_probe.mjs --ip 192.168.1.201 --port 4370` for a real-device profile; from `apps/api`, run `npm run test:simulator` for the SDK-level simulator contract.
 
 ## Repository layout
 

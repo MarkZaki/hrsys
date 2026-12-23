@@ -1,0 +1,12 @@
+{
+  "name": "contract-test",
+  "maxSessions": 1,
+  "idleTimeoutMs": 30000,
+  "minimumConnectIntervalMs": 0,
+  "maxChunkBytes": 65472,
+  "chunkLatencyMs": 200,
+  "capacity": 100000,
+  "clockOffsetMs": 0,
+  "clockDriftPpm": 0,
+  "connectionRefusalWhenBusy": true
+}
