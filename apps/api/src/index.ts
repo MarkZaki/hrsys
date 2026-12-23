@@ -22,6 +22,17 @@ import { attendanceRoutes } from './routes/attendance';
 import { ensureDeviceUserIds } from './services/device-identities';
 
 const server = Fastify({ logger: true, bodyLimit: 256 * 1024 * 1024 });
+server.addHook('onSend', async (_request, reply, payload) => {
+  if (reply.statusCode < 400 || typeof payload !== 'string') return payload;
+  try {
+    const body = JSON.parse(payload);
+    if (body && typeof body === 'object' && body.error && !body.code) {
+      body.code = `HTTP_${reply.statusCode}`;
+      return JSON.stringify(body);
+    }
+  } catch { /* non-JSON responses keep their original body */ }
+  return payload;
+});
 server.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
 
 const start = async () => {

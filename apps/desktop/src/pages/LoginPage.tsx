@@ -62,7 +62,7 @@ const LoginPage: React.FC = () => {
         <Box sx={{ position: 'absolute', width: 300, height: 300, border: '1px solid rgba(255,255,255,.07)', borderRadius: '50%', insetInlineEnd: -80, top: '20%' }} />
         <Stack sx={{ position: 'relative', zIndex: 1, width: '100%' }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <Box sx={{ width: 44, height: 44, borderRadius: 2.5, display: 'grid', placeItems: 'center', bgcolor: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.2)', fontWeight: 800, fontSize: 23 }}>H</Box>
+            <Box sx={{ width: 44, height: 44, borderRadius: 2.5, display: 'grid', placeItems: 'center', bgcolor: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.2)', fontWeight: 800, fontSize: 23 }}>T</Box>
             <Typography variant="h6" fontWeight={800}>{t('appName')}</Typography>
           </Stack>
           <Box sx={{ my: 'auto', maxWidth: 620, py: 8 }}>
@@ -104,7 +104,7 @@ const LoginPage: React.FC = () => {
         <Stack sx={{ flex: 1, width: '100%', maxWidth: 440, mx: 'auto', py: 5, justifyContent: 'center' }}>
           <Box sx={{ display: { xs: 'block', lg: 'none' }, mb: 4 }}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Box sx={{ width: 42, height: 42, borderRadius: 2.3, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: '#fff', fontWeight: 800, fontSize: 22 }}>H</Box>
+              <Box sx={{ width: 42, height: 42, borderRadius: 2.3, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: '#fff', fontWeight: 800, fontSize: 22 }}>T</Box>
               <Typography variant="h6" fontWeight={800}>{t('appName')}</Typography>
             </Stack>
           </Box>

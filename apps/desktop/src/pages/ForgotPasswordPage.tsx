@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import { api } from '../apiWrapper';
+import { apiErrorKey } from '../apiErrors';
 import { usePreferences } from '../context/PreferencesContext';
 
 const ForgotPasswordPage: React.FC = () => {
@@ -11,11 +12,11 @@ const ForgotPasswordPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const submit = async (event: React.FormEvent) => {
-    event.preventDefault(); setLoading(true); setError(false);
+    event.preventDefault(); setLoading(true); setError('');
     try { await api.post('/auth/forgot-password', { email }); setSent(true); }
-    catch { setError(true); }
+    catch (requestError) { setError(apiErrorKey(requestError)); }
     finally { setLoading(false); }
   };
   return <Box dir={direction} sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
@@ -25,7 +26,7 @@ const ForgotPasswordPage: React.FC = () => {
       <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>{t('forgotPasswordHint')}</Typography>
       <Stack component="form" onSubmit={submit} spacing={2}>
         {sent && <Alert severity="success">{t('resetEmailSent')}</Alert>}
-        {error && <Alert severity="error">{t('userActionFailed')}</Alert>}
+        {error && <Alert severity="error">{t(error, t('userActionFailed'))}</Alert>}
         {!sent && <TextField label={t('email')} type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required autoFocus />}
         {!sent && <Button type="submit" variant="contained" disabled={loading}>{loading ? t('loading') : t('sendResetLink')}</Button>}
         <Button component={Link} to="/" variant="text">{t('backToSignIn')}</Button>

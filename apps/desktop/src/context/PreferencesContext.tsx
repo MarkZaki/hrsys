@@ -13,6 +13,8 @@ interface Preferences {
   language: Language;
   mode: ThemeMode;
   direction: 'ltr' | 'rtl';
+  digitMode: 'locale' | 'western';
+  setDigitMode: (mode: 'locale' | 'western') => void;
   setLanguage: (language: Language) => void;
   toggleMode: () => void;
 }
@@ -26,6 +28,7 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
   const [mode, setMode] = useState<ThemeMode>(
     (localStorage.getItem('hr-theme') as ThemeMode) || 'light',
   );
+  const [digitMode, setDigitModeState] = useState<'locale' | 'western'>((localStorage.getItem('hr-digits') as 'locale' | 'western') || 'locale');
   const direction = language === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
@@ -40,6 +43,8 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
     localStorage.setItem('hr-theme', mode);
   }, [mode]);
 
+  useEffect(() => { localStorage.setItem('hr-digits', digitMode); }, [digitMode]);
+
   const cache = useMemo(() => createCache({
     key: direction === 'rtl' ? 'mui-rtl' : 'mui',
     stylisPlugins: direction === 'rtl' ? [prefixer, rtlPlugin] : undefined,
@@ -47,6 +52,8 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
 
   const theme = useMemo(() => createTheme({
     direction,
+    digitMode,
+    setDigitMode: (next) => { localStorage.setItem('hr-digits', next); setDigitModeState(next); },
     palette: {
       mode,
       primary: { main: mode === 'light' ? '#126b5b' : '#65c5ae', contrastText: '#fff' },
@@ -89,7 +96,7 @@ export const PreferencesProvider: React.FC<React.PropsWithChildren> = ({ childre
     direction,
     setLanguage: (next) => setLanguageState(next),
     toggleMode: () => setMode((current) => current === 'light' ? 'dark' : 'light'),
-  }), [direction, language, mode]);
+  }), [direction, digitMode, language, mode]);
 
   return (
     <PreferencesContext.Provider value={value}>

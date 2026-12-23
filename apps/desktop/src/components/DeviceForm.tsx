@@ -85,9 +85,9 @@ const DeviceForm: React.FC<Props> = ({ device, onClose, onSaved }) => {
             <FormControl fullWidth size="small">
               <InputLabel>{t('protocol')}</InputLabel>
               <Select value={protocol} label={t('protocol')} onChange={(event) => setProtocol(event.target.value)}>
-                <MenuItem value="adms">ADMS</MenuItem>
-                <MenuItem value="lan_bridge">LAN bridge</MenuItem>
-                <MenuItem value="zkteco">ZKTeco TCP/IP</MenuItem>
+                <MenuItem value="adms">{t('deviceProtocolAdms')}</MenuItem>
+                <MenuItem value="lan_bridge">{t('deviceProtocolLanBridge')}</MenuItem>
+                <MenuItem value="zkteco">{t('deviceProtocolZkteco')}</MenuItem>
               </Select>
             </FormControl>
             {protocol === 'zkteco' && <>

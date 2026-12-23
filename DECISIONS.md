@@ -106,3 +106,9 @@ The previous Arabic installer license and install guide contained invalid replac
 - Password policy for interactive self-change and local/admin temporary resets follows the current task's explicit 8-character minimum; the existing email invite/reset link retains its existing 12-character policy. Password hashes continue to use the app's bcryptjs cost 12 implementation.
 - Password changes increment `tokenVersion`; temporary passwords require a change before other authenticated API routes work. Generated/temporary plaintext is shown once and never written to the reset log.
 - Offline recovery key was not implemented in the first A pass. Do not describe it as available. Implement it in this branch or leave A as DONE-WITH-CAVEATS and list it for manual follow-up.
+
+## Fixes round 2 — B decisions (2026-12-23)
+- Arabic number formatting defaults to `ar-EG` Arabic-Indic digits; the UI exposes a Western-digit preference. This follows the requested locale-correct formatting and keeps conventional Arabic display by default.
+- The translation crawl covers every registered route in English and Arabic, but does not claim to exhaust every nested dialog or export artifact. PDF/XLSX text and Arabic glyph shaping remain manual review points.
+- API responses preserve existing error text for compatibility while the desktop UI maps HTTP error codes to localized messages. New client surfaces should use `apiErrorKey` and avoid rendering server prose directly.
+- Rules currently have no effective-date dialog/workflow. Existing shift assignments have effective dates; rules are currently versioned by history and apply to future calculations under existing payroll-close protections.

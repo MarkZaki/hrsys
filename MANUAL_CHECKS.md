@@ -63,3 +63,6 @@ Before release, owner checks still required: (1) real-device 30-minute stability
 - [ ] Verify a wrong `--data-dir` is rejected while the app is running and that a locked/busy database reports a clear error without changing existing data.
 - [ ] Verify administrator temporary password reset, typed and generated values, one-time display/copy, forced change, repeated-login lockout and administrator unlock in the installed UI.
 - [ ] Offline recovery key flow is not implemented in the first pass; verify only after it is implemented.
+
+- [ ] **Translation review:** inspect all Rules controls, history and employee exception dialogs in Arabic/French/English and light/dark themes. Review glossary terms, especially overtime, exception and effective date, and verify date/number punctuation.
+- [ ] Generate Arabic employee and combined PDFs and Excel exports; verify Arabic shaping, direction, numerals and translated headers. Current browser crawl does not inspect exported artifacts.

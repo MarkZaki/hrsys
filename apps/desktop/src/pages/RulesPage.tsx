@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert, Box, Button, Card, CardContent, Checkbox, Chip, FormControl, FormControlLabel,
+  Alert, Box, Button, Checkbox, Chip, FormControl, FormControlLabel,
   Grid, InputLabel, MenuItem, Select, Stack, Switch, TextField, Tooltip, Typography,
 } from '@mui/material';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
@@ -9,6 +9,8 @@ import SaveRounded from '@mui/icons-material/SaveRounded';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
+import SectionCard from '../components/SectionCard';
+import { formatDateTime, formatNumber } from '../format';
 
 type RuleDef = { key: string; label: string; help: string; kind: 'number' | 'boolean' | 'select' | 'text'; options?: Array<[string, string]>; min?: number; max?: number; step?: string };
 const definitions: RuleDef[] = [
@@ -26,17 +28,17 @@ const definitions: RuleDef[] = [
   { key: 'earlyDepartureThreshold', label: 'earlyDepartureThreshold', help: 'earlyDepartureThresholdHelp', kind: 'number', min: 0, max: 10080, step: '1' },
   { key: 'earlyDepartureThresholdUnit', label: 'earlyDepartureThresholdUnit', help: 'thresholdUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours'], ['days', 'unitDays']] },
   { key: 'absenceAfter', label: 'absenceAfter', help: 'absenceAfterHelp', kind: 'number', min: 0, max: 10080, step: '1' },
-  { key: 'absenceAfterUnit', label: 'absenceAfterUnit', help: 'thresholdUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours'], ['days', 'unitDays']] },
+  { key: 'absenceAfterUnit', label: 'absenceAfterUnitLabel', help: 'thresholdUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours'], ['days', 'unitDays']] },
   { key: 'latenessGrace', label: 'latenessGrace', help: 'latenessGraceHelp', kind: 'number', min: 0, max: 10080, step: '1' },
-  { key: 'latenessGraceUnit', label: 'latenessGraceUnit', help: 'thresholdUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours'], ['days', 'unitDays']] },
+  { key: 'latenessGraceUnit', label: 'latenessGraceUnitLabel', help: 'thresholdUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours'], ['days', 'unitDays']] },
   { key: 'minimumCheckInEarly', label: 'minimumCheckInEarly', help: 'minimumCheckInEarlyHelp', kind: 'number', min: 0, max: 10080, step: '1' },
-  { key: 'minimumCheckInUnit', label: 'minimumCheckInUnit', help: 'thresholdUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours'], ['days', 'unitDays']] },
+  { key: 'minimumCheckInUnit', label: 'minimumCheckInUnitLabel', help: 'thresholdUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours'], ['days', 'unitDays']] },
   { key: 'departureDeviceIp', label: 'departureDeviceIp', help: 'deviceIpHelp', kind: 'text' },
   { key: 'checkInDeviceIp', label: 'checkInDeviceIp', help: 'deviceIpHelp', kind: 'text' },
   { key: 'singlePunchHalfDay', label: 'singlePunchHalfDay', help: 'singlePunchHalfDayHelp', kind: 'boolean' },
   { key: 'monthlyRateFactor', label: 'monthlyRateFactor', help: 'monthlyRateFactorHelp', kind: 'number', min: 0, max: 100, step: '0.1' },
   { key: 'cutoff', label: 'cutoff', help: 'cutoffHelp', kind: 'number', min: 0, max: 10080, step: '1' },
-  { key: 'cutoffUnit', label: 'cutoffUnit', help: 'thresholdUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours'], ['days', 'unitDays']] },
+  { key: 'cutoffUnit', label: 'cutoffUnitLabel', help: 'thresholdUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours'], ['days', 'unitDays']] },
   { key: 'overtimeMultiplier', label: 'overtimeMultiplier', help: 'overtimeMultiplierHelp', kind: 'number', min: 0, max: 100, step: '0.1' },
   { key: 'overtimeUnit', label: 'overtimeUnit', help: 'overtimeUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours']] },
   { key: 'payrollPeriod', label: 'payrollPeriod', help: 'payrollPeriodHelp', kind: 'select', options: [['weekly', 'weekly'], ['monthly', 'monthly']] },
@@ -118,10 +120,23 @@ const RulesPage: React.FC = () => {
   };
 
   const overriddenFieldCount = useMemo(() => Object.keys(overrides).length, [overrides]);
+  const ruleValueText = (value: string | null) => {
+    if (value === null) return t('inherited');
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      if (typeof parsed === 'boolean') return t(parsed ? 'enabled' : 'disabled');
+      if (typeof parsed === 'number') return formatNumber(parsed);
+      if (typeof parsed === 'string') {
+        const key = ({ with_permission: 'withPermission', without_permission: 'withoutPermission', minutes: 'unitMinutes', hours: 'unitHours', days: 'unitDays' } as Record<string, string>)[parsed] || parsed;
+        return t(key, { defaultValue: parsed });
+      }
+    } catch { /* older history values may not be JSON encoded */ }
+    return value;
+  };
 
   return <Stack spacing={3}>
     <PageHeader title={t('ruleSettingsTitle')} subtitle={t('ruleSettingsSubtitle')} />
-    <Card><CardContent>
+    <SectionCard>
       <Stack spacing={2.5}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' } }}>
           <Box><Typography variant="h6">{t('globalRules')}</Typography><Typography variant="body2" color="text.secondary">{t('globalRulesHint')}</Typography></Box>
@@ -132,9 +147,9 @@ const RulesPage: React.FC = () => {
         </Grid>
         <Alert severity="info">{t('rulesApplyFuture')}</Alert>
       </Stack>
-    </CardContent></Card>
+    </SectionCard>
 
-    <Card><CardContent><Stack spacing={2.5}>
+    <SectionCard><Stack spacing={2.5}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' } }}>
         <Box><Typography variant="h6">{t('employeeOverrides')}</Typography><Typography variant="body2" color="text.secondary">{t('employeeOverridesHint')}</Typography></Box>
         <Chip label={t('employeesWithOverrides', { count: overrideNames.length })} variant="outlined" />
@@ -159,15 +174,15 @@ const RulesPage: React.FC = () => {
         </Grid>
         <Box><Button variant="contained" startIcon={<SaveRounded />} disabled={savingEmployee} onClick={() => void saveEmployee()}>{savingEmployee ? t('saving') : t('saveEmployeeRules')}</Button></Box>
       </>}
-    </Stack></CardContent></Card>
+    </Stack></SectionCard>
 
-    <Card><CardContent><Stack spacing={1.5}>
+    <SectionCard><Stack spacing={1.5}>
       <Typography variant="h6">{t('ruleChangeHistory')}</Typography>
       {history.length === 0 ? <Typography color="text.secondary">{t('noRuleChanges')}</Typography> : history.map((entry) => <Stack key={entry.id} direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ py: 1, borderBottom: 1, borderColor: 'divider', justifyContent: 'space-between' }}>
         <Typography variant="body2" fontWeight={650}>{t(entry.field)} · {entry.scope === 'global' ? t('globalScope') : t('employeeScope')}</Typography>
-        <Typography variant="caption" color="text.secondary">{entry.changedByName || t('unknownActor')} · {new Date(entry.changedAt).toLocaleString()} · {entry.oldValue ?? t('inherited')} → {entry.newValue ?? t('inherited')}</Typography>
+        <Typography variant="caption" color="text.secondary">{entry.changedByName || t('unknownActor')} · {formatDateTime(entry.changedAt)} · {ruleValueText(entry.oldValue ?? null)} → {ruleValueText(entry.newValue ?? null)}</Typography>
       </Stack>)}
-    </Stack></CardContent></Card>
+    </Stack></SectionCard>
   </Stack>;
 };
 

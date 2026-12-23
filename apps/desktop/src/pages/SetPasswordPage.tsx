@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Alert, Box, Button, Card, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import { api } from '../apiWrapper';
+import { apiErrorKey } from '../apiErrors';
 import { usePreferences } from '../context/PreferencesContext';
 
 type Validation = { valid: boolean; kind?: 'invite' | 'password_reset'; user?: { fullName: string; email: string } };
@@ -28,7 +29,7 @@ const SetPasswordPage: React.FC = () => {
     if (password !== confirm) { setError(t('passwordsDontMatch')); return; }
     setLoading(true);
     try { await api.post('/auth/set-password', { token, password }); navigate('/', { replace: true, state: { notice: t('passwordSetSuccess') } }); }
-    catch { setError(t('invalidLink')); setLoading(false); }
+    catch (error) { setError(t(apiErrorKey(error), t('invalidLink'))); setLoading(false); }
   };
   if (loading && !account) return <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
   return <Box dir={direction} sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>

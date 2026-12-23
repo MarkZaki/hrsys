@@ -8,6 +8,8 @@ import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogT
 import { api } from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
 import SectionCard from '../components/SectionCard';
+import { formatDateTime } from '../format';
+import { apiErrorKey } from '../apiErrors';
 
 type UserRecord = {
   id: string; username: string; email: string | null; fullName: string; role: 'admin' | 'hr'; active: boolean;
@@ -16,7 +18,7 @@ type UserRecord = {
 };
 type Form = { fullName: string; email: string; username: string; role: 'admin' | 'hr' };
 const emptyForm: Form = { fullName: '', email: '', username: '', role: 'hr' };
-const dateText = (value: string | null) => value ? new Date(value).toLocaleString() : '—';
+const dateText = (value: string | null) => value ? formatDateTime(value) : '—';
 
 const UsersPage: React.FC = () => {
   const { t } = useTranslation();
@@ -52,7 +54,7 @@ const UsersPage: React.FC = () => {
       setDialog(false);
       if (!editing && page !== 0) setPage(0);
       else await load();
-    } catch (e: any) { setError(e?.response?.data?.error || t('userSaveFailed')); }
+    } catch (e: any) { setError(t(apiErrorKey(e), t('userSaveFailed'))); }
     finally { setSaving(false); }
   };
   const perform = async (action: 'invite' | 'reset' | 'activate' | 'deactivate') => {
@@ -63,7 +65,7 @@ const UsersPage: React.FC = () => {
       if (action === 'activate') { await api.patch(`/users/${actionUser.id}/activate`); toast.success(t('userActivated')); }
       if (action === 'deactivate') { await api.delete(`/users/${actionUser.id}`); setConfirmDeactivate(false); toast.success(t('userDeactivated')); }
       setActionUser(null); await load();
-    } catch (e: any) { toast.error(e?.response?.data?.error || t('userActionFailed')); }
+    } catch (e: any) { toast.error(t(apiErrorKey(e), t('userActionFailed'))); }
   };
   const doTemporaryReset = async () => {
     if (!actionUser) return;
@@ -110,7 +112,7 @@ const UsersPage: React.FC = () => {
           {loading && <TableRow><TableCell colSpan={7}>{t('loading')}</TableCell></TableRow>}
         </TableBody>
       </Table></Box>
-      <TablePagination component="div" count={total} page={page} onPageChange={(_, nextPage) => setPage(nextPage)} rowsPerPage={pageSize} onRowsPerPageChange={event => { setPageSize(Number.parseInt(event.target.value, 10)); setPage(0); }} rowsPerPageOptions={[10, 25, 50]} />
+      <TablePagination component="div" count={total} page={page} onPageChange={(_, nextPage) => setPage(nextPage)} rowsPerPage={pageSize} onRowsPerPageChange={event => { setPageSize(Number.parseInt(event.target.value, 10)); setPage(0); }} rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage={t('rowsPerPage')} labelDisplayedRows={({ from, to, count }) => t('pagination', { from, to, count })} />
     </SectionCard>
     <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} onClick={() => setAnchor(null)}>
       {actionUser && (actionUser.status === 'invited' || !actionUser.emailVerifiedAt) && <MenuItem onClick={() => void perform('invite')}>{t('resendInvitation')}</MenuItem>}

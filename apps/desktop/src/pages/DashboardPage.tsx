@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { formatNumber } from '../format';
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined';
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
 import CheckCircleOutlineRounded from '@mui/icons-material/CheckCircleOutlineRounded';
@@ -35,7 +36,7 @@ const StatCard: React.FC<{ label: string; value: number; detail: string; icon: R
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" color="text.secondary" noWrap>{label}</Typography>
           <Typography variant="h4" sx={{ mt: 1.1, letterSpacing: '-.04em' }}>
-            {loading ? <CircularProgress size={23} /> : value.toLocaleString()}
+            {loading ? <CircularProgress size={23} /> : formatNumber(value)}
           </Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>{detail}</Typography>
         </Box>
@@ -112,7 +113,7 @@ const DashboardPage: React.FC = () => {
                   <Typography variant="h6">{t('workforceStatus')}</Typography>
                   <Typography variant="body2" color="text.secondary">{t('employeeStatusBreakdown')}</Typography>
                 </Box>
-                <Chip size="small" label={`${statusTotal.toLocaleString()} ${t('employees').toLowerCase()}`} variant="outlined" />
+                <Chip size="small" label={`${formatNumber(statusTotal)} ${t('employees').toLowerCase()}`} variant="outlined" />
               </Stack>
               {loading ? <Box sx={{ py: 5, textAlign: 'center' }}><CircularProgress size={24} /></Box> : (
                 <Stack spacing={2.2}>
@@ -123,7 +124,7 @@ const DashboardPage: React.FC = () => {
                     <Stack key={item.key} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       <Box sx={{ width: 9, height: 9, borderRadius: 99, bgcolor: item.bar, flex: '0 0 auto' }} />
                       <Typography variant="body2" sx={{ flex: 1 }}>{t(item.key)}</Typography>
-                      <Typography variant="body2" fontWeight={750}>{item.value.toLocaleString()}</Typography>
+                      <Typography variant="body2" fontWeight={750}>{formatNumber(item.value)}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ minWidth: 42, textAlign: 'end' }}>{statusTotal ? `${Math.round(item.value / statusTotal * 100)}%` : '0%'}</Typography>
                     </Stack>
                   ))}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Alert, Box, Button, Card, CardContent, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -6,6 +6,8 @@ import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
 import { multiBranchEnabled } from '../config';
+import { formatDate, formatNumber } from '../format';
+import { formatMoney } from '../format';
 
 interface PayrollRow {
   id: string;
@@ -26,18 +28,16 @@ interface PayrollSummary {
   assumptions: { hoursPerWeek: number; workDaysPerWeek: number; weeksPerYear: number };
 }
 interface PeriodSnapshot { startsOn: string; endsOn: string; employeeCount: number; totalsByCurrency: Array<{ currency: string; amount: number }>; employees: Array<{ employeeId: string; employeeCode: string; fullName: string; currency: string; baseAmount: number; deductions: number; additions: number; netAmount: number; lines: Array<{ type: string; count: number; quantity: number; unit: string; rule: string; source: string; amount: number; dates: string[] }> }> }
-const formatDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const formatDateInput = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const defaultStart = new Date(); defaultStart.setDate(defaultStart.getDate() - 6);
 
-const money = (amount: number, currency: string) => new Intl.NumberFormat(undefined, {
-  style: 'currency', currency, maximumFractionDigits: 2,
-}).format(amount);
+const money = formatMoney;
 
 const PayrollPage: React.FC = () => {
   const { t } = useTranslation();
   const [summary, setSummary] = useState<PayrollSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [periodStart, setPeriodStart] = useState(formatDate(defaultStart)); const [periodEnd, setPeriodEnd] = useState(formatDate(new Date()));
+  const [periodStart, setPeriodStart] = useState(formatDateInput(defaultStart)); const [periodEnd, setPeriodEnd] = useState(formatDateInput(new Date()));
   const [period, setPeriod] = useState<PeriodSnapshot | null>(null); const [periodId, setPeriodId] = useState(''); const [periodClosed, setPeriodClosed] = useState(false); const [periodBusy, setPeriodBusy] = useState(false);
   const [simulatorPunchCount, setSimulatorPunchCount] = useState(0);
 
@@ -91,7 +91,7 @@ const PayrollPage: React.FC = () => {
         </Stack>
         {period && <>
           <Alert severity="info" sx={{ mb: 1 }}>{t('payrollBreakdownHelp')}</Alert>
-          <TableContainer sx={{ overflowX: 'auto' }}><Table size="small"><TableHead><TableRow><TableCell>{t('employees')}</TableCell><TableCell align="right">{t('payrollBase')}</TableCell><TableCell align="right">{t('reportDeductions')}</TableCell><TableCell align="right">{t('payrollAdditions')}</TableCell><TableCell align="right">{t('reportNetPay')}</TableCell><TableCell>{t('payrollBreakdown')}</TableCell></TableRow></TableHead><TableBody>{period.employees.map((employee) => <TableRow key={employee.employeeId}><TableCell>{employee.fullName}<br /><small>{employee.employeeCode}</small></TableCell><TableCell align="right">{money(employee.baseAmount, employee.currency)}</TableCell><TableCell align="right">{money(employee.deductions, employee.currency)}</TableCell><TableCell align="right">{money(employee.additions, employee.currency)}</TableCell><TableCell align="right"><b>{money(employee.netAmount, employee.currency)}</b></TableCell><TableCell>{employee.lines.map((line, index) => <Stack key={`${line.type}-${index}`} spacing={0.5} sx={{ mb: 1 }}><Typography variant="caption">{line.type}: {line.count} · {line.quantity} {line.unit} · {money(line.amount, employee.currency)} ({line.source}: {line.rule})</Typography><Stack direction="row" gap={0.5} sx={{ flexWrap: 'wrap' }}>{line.dates.map((date) => <Button key={date} size="small" component={Link} to={`/attendance?date=${date}&employeeId=${employee.employeeId}`} sx={{ minWidth: 0, p: 0.5, fontSize: '0.7rem' }}>{date}</Button>)}</Stack></Stack>)}</TableCell></TableRow>)}</TableBody></Table></TableContainer>
+          <TableContainer sx={{ overflowX: 'auto' }}><Table size="small"><TableHead><TableRow><TableCell>{t('employees')}</TableCell><TableCell align="right">{t('payrollBase')}</TableCell><TableCell align="right">{t('reportDeductions')}</TableCell><TableCell align="right">{t('payrollAdditions')}</TableCell><TableCell align="right">{t('reportNetPay')}</TableCell><TableCell>{t('payrollBreakdown')}</TableCell></TableRow></TableHead><TableBody>{period.employees.map((employee) => <TableRow key={employee.employeeId}><TableCell>{employee.fullName}<br /><small>{employee.employeeCode}</small></TableCell><TableCell align="right">{money(employee.baseAmount, employee.currency)}</TableCell><TableCell align="right">{money(employee.deductions, employee.currency)}</TableCell><TableCell align="right">{money(employee.additions, employee.currency)}</TableCell><TableCell align="right"><b>{money(employee.netAmount, employee.currency)}</b></TableCell><TableCell>{employee.lines.map((line, index) => <Stack key={`${line.type}-${index}`} spacing={0.5} sx={{ mb: 1 }}><Typography variant="caption">{t(`payrollLine_${line.type}`, line.type)}: {formatNumber(line.count)} · {formatNumber(line.quantity)} {t(`unit${line.unit[0].toUpperCase()}${line.unit.slice(1)}`, line.unit)} · {money(line.amount, employee.currency)} ({t(`ruleSource_${line.source}`, line.source)}: {t(line.rule, { defaultValue: line.rule })})</Typography><Stack direction="row" gap={0.5} sx={{ flexWrap: 'wrap' }}>{line.dates.map((date) => <Button key={date} size="small" component={Link} to={`/attendance?date=${date}&employeeId=${employee.employeeId}`} sx={{ minWidth: 0, p: 0.5, fontSize: '0.7rem' }}>{formatDate(`${date}T00:00:00`)}</Button>)}</Stack></Stack>)}</TableCell></TableRow>)}</TableBody></Table></TableContainer>
         </>}
       </CardContent></Card>
       <Dialog open={simulatorPunchCount > 0} onClose={() => setSimulatorPunchCount(0)}><DialogTitle>{t('simulatorTitle')}</DialogTitle><DialogContent><Alert severity="warning">{t('simulatorDataWarning', { count: simulatorPunchCount })}</Alert></DialogContent><DialogActions><Button onClick={() => setSimulatorPunchCount(0)}>{t('cancel')}</Button><Button color="warning" variant="contained" onClick={() => void closePeriod(true)}>{t('simulatorConfirmClose')}</Button></DialogActions></Dialog>
@@ -100,7 +100,7 @@ const PayrollPage: React.FC = () => {
           {summary.totalsByCurrency.map(({ currency, amount }) => (
             <Card key={currency} sx={{ flex: '1 1 220px' }}>
               <CardContent>
-                <Typography variant="body2" color="text.secondary">{t('weeklyTotal')} · {currency}</Typography>
+                <Typography variant="body2" color="text.secondary">{t('weeklyTotal')} Â· {currency}</Typography>
                 <Typography variant="h4" fontWeight={750} sx={{ mt: 0.5 }}>{money(amount, currency)}</Typography>
                 <Typography variant="caption" color="text.secondary">{t('employeesIncluded', { count: summary.employeeCount })}</Typography>
               </CardContent>
@@ -119,7 +119,7 @@ const PayrollPage: React.FC = () => {
               {summary.employees.map((employee) => (
                 <TableRow key={employee.id} hover>
                   <TableCell><Stack spacing={0.2}><Typography variant="body2" fontWeight={650}>{employee.fullName}</Typography><Typography variant="caption" color="text.secondary">{employee.employeeCode}</Typography></Stack></TableCell>
-                  <TableCell>{employee.department || employee.jobTitle || '—'}</TableCell>
+                  <TableCell>{employee.department || employee.jobTitle || 'â€”'}</TableCell>
                   {multiBranchEnabled && <TableCell>{employee.branch || t('noBranch')}</TableCell>}
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{money(employee.rateAmount, employee.rateCurrency)} / {t(employee.rateUnit === 'week' ? 'weekly' : employee.rateUnit === 'hour' ? 'hourly' : employee.rateUnit === 'day' ? 'daily' : 'monthly').toLowerCase()}</TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 700 }}>{money(employee.weeklyAmount, employee.rateCurrency)} / {t('weekly').toLowerCase()}</TableCell>
@@ -135,3 +135,5 @@ const PayrollPage: React.FC = () => {
 };
 
 export default PayrollPage;
+
+

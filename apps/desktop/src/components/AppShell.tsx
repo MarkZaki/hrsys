@@ -49,7 +49,7 @@ const drawerWidth = 256;
 const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { t } = useTranslation();
   const { logout, role, fullName } = useAuth();
-  const { language, mode, setLanguage, toggleMode, direction } = usePreferences();
+  const { language, mode, setLanguage, toggleMode, direction, digitMode, setDigitMode } = usePreferences();
   const location = useLocation();
   const navigate = useNavigate();
   const theme = useTheme();
@@ -74,7 +74,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   const navigation = (
     <Box dir={direction} sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: 2, py: 2 }}>
       <Stack direction="row" spacing={1.5} sx={{ px: 1, pb: 3, alignItems: 'center' }}>
-        <Box sx={{ width: 42, height: 42, borderRadius: 2.3, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 800, fontSize: 21 }}>H</Box>
+        <Box sx={{ width: 42, height: 42, borderRadius: 2.3, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 800, fontSize: 21 }}>T</Box>
         <Box>
           <Typography variant="subtitle1" fontWeight={800} sx={{ lineHeight: 1.1 }}>{t('appName')}</Typography>
           <Typography variant="caption" color="text.secondary">{t('workspace')}</Typography>
@@ -107,10 +107,10 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
       <Divider sx={{ mb: 2 }} />
       <Tooltip title={t('changePassword')}><IconButton aria-label={t('changePassword')} onClick={() => setPasswordOpen(true)} sx={{ alignSelf: 'flex-start', mb: 1 }}><KeyRounded fontSize="small" /></IconButton></Tooltip>
       <Stack direction="row" spacing={1.5} sx={{ px: 1, py: 0.5, alignItems: 'center' }}>
-        <Avatar sx={{ width: 36, height: 36, bgcolor: 'secondary.main', color: '#fff', fontWeight: 700 }}>A</Avatar>
+        <Avatar sx={{ width: 36, height: 36, bgcolor: 'secondary.main', color: '#fff', fontWeight: 700 }}>{fullName?.trim().charAt(0).toLocaleUpperCase() || 'T'}</Avatar>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography variant="body2" fontWeight={700} noWrap>{fullName || t('account')}</Typography>
-          <Typography variant="caption" color="text.secondary">{role || t('account')}</Typography>
+          <Typography variant="caption" color="text.secondary">{role === 'admin' ? t('adminRole') : role === 'hr' ? t('hrRole') : t('account')}</Typography>
         </Box>
         <Tooltip title={t('logout')}>
           <IconButton size="small" aria-label={t('logout')} onClick={() => { logout(); navigate('/'); }}>
@@ -157,6 +157,11 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
                 <MenuItem value="fr">{t('languageFrench')}</MenuItem>
               </Select>
             </FormControl>
+            {language === 'ar' && <FormControl size="small" sx={{ minWidth: 112 }}>
+              <Select value={digitMode} onChange={(event) => setDigitMode(event.target.value as 'locale' | 'western')} inputProps={{ 'aria-label': t('digitFormat') }}>
+                <MenuItem value="locale">{t('arabicIndicDigits')}</MenuItem><MenuItem value="western">{t('westernDigits')}</MenuItem>
+              </Select>
+            </FormControl>}
             <Tooltip title={mode === 'light' ? t('dark') : t('light')}>
               <IconButton onClick={toggleMode} aria-label={mode === 'light' ? t('dark') : t('light')} sx={{ border: 1, borderColor: 'divider', borderRadius: 2.5 }}>
                 {mode === 'light' ? <DarkModeRounded fontSize="small" /> : <LightModeRounded fontSize="small" />}
