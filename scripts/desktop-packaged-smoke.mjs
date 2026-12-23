@@ -19,7 +19,11 @@ if (!fs.existsSync(configPath)) throw new Error('Run smoke-runtime first to prep
 const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
 const appEnv = { ...process.env, TICKIN_DATA_DIR: dataDir };
 delete appEnv.ELECTRON_RUN_AS_NODE;
-const app = spawn(executable, [], { env: appEnv, detached: platform !== 'win32', windowsHide: true, stdio: 'ignore' });
+const consoleLogPath = path.join(root, '.dev', 'desktop-runtime-smoke', 'electron-console.log');
+fs.mkdirSync(path.dirname(consoleLogPath), { recursive: true });
+const previousDesktopLogBytes = (() => { try { return fs.statSync(path.join(dataDir, 'logs', 'desktop.log')).size; } catch { return 0; } })();
+const app = spawn(executable, ['--enable-logging=stderr'], { env: appEnv, detached: platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+for (const stream of [app.stdout, app.stderr]) stream?.on('data', (chunk) => fs.appendFileSync(consoleLogPath, chunk));
 const started = Date.now();
 let failure;
 try {
@@ -43,6 +47,11 @@ try {
   const health = await fetch(`http://127.0.0.1:${config.apiPort}/health`);
   if (!health.ok) throw new Error(`Packaged API health failed: ${health.status}`);
   if (!health.headers.get('content-security-policy')?.includes("default-src 'self'")) throw new Error('Packaged CSP header missing.');
+  const desktopLog = path.join(dataDir, 'logs', 'desktop.log');
+  const currentDesktopLog = fs.existsSync(desktopLog) ? fs.readFileSync(desktopLog, 'utf8').slice(previousDesktopLogBytes) : '';
+  if (/Native (?:startup )?error dialog requested|Startup failed\.|Uncaught main-process exception|Renderer failed to load|Renderer could not load/i.test(currentDesktopLog)) {
+    throw new Error(`Packaged startup logged an error/dialog request. Review ${desktopLog} and ${consoleLogPath}.`);
+  }
   console.log(`Packaged Electron app smoke passed. Startup to HTTP UI: ${((Date.now() - started) / 1000).toFixed(2)}s.`);
 } catch (error) { failure = error; }
 finally {

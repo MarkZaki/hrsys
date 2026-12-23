@@ -130,3 +130,7 @@ The previous Arabic installer license and install guide contained invalid replac
 - An inherited rule input is read-only until its per-field switch is changed to override. This prevents a value that looks editable from being omitted as `null` on save.
 - Reset-all writes null for all known rule fields through the existing authenticated rules API and records inheritance changes in the existing `RuleChange` audit. It is an immediate persisted action, not an unsaved draft.
 - Existing global/employee override storage and payroll formulas remain untouched. The repository has no employee-profile route; this round does not create a new profile information architecture solely to duplicate rule controls.
+
+## Desktop reliability round — item 7 decisions (2026-12-24)
+- Packaged Tickin is a per-user local desktop app. Its embedded API and database bind only to loopback; Host/Client LAN service belongs to the Docker deployment, not the packaged runtime. This removes unsolicited inbound firewall prompts and narrows local API exposure.
+- The exact user-visible startup message was not provided, and the existing built executable predates current source. Treat `0.0.0.0` binding as a verified unsafe configuration and plausible cause, not proof of the reported dialog. The new smoke logs catch known dialog paths; collect the documented logs if a different error remains.

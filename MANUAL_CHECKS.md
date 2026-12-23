@@ -75,3 +75,5 @@ Before release, owner checks still required: (1) real-device 30-minute stability
 - [ ] **Device stability (30 minutes):** on the real Eco device, leave Tickin running and repeatedly open/refresh Attendance, Overview, Live check-ins and Devices. Record device disconnects, busy/errors, sync timestamps and whether manual sync waits behind scheduled work. Confirm the device remains available for fingerprint punches.
 
 - [ ] Verify employee rule exceptions in a live DB: create overrides including zero and false, reload Rules, restart API, confirm Host and Client see the same values, and confirm attendance classification and payroll breakdown identify/use the override. Use reset-all and confirm inherited global values and rule history.
+
+- [ ] **New Windows build startup:** install the rebuilt NSIS build on a clean PC; test first launch, warm launch, reboot, device offline, and another process using the preferred API/DB ports. Confirm no firewall/error dialog appears, sign in and navigate the app. Keep `desktop.log`, `api.log`, `postgres.log`, and Electron console output if any failure remains.

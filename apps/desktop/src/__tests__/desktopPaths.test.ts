@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { resolveDataRoot, dataFolders } from '../desktopPaths';
+import { packagedApiHost, resolveDataRoot, dataFolders } from '../desktopPaths';
 
 describe('desktop data paths', () => {
+  it('binds the packaged API only to loopback to avoid LAN exposure and firewall prompts', () => {
+    expect(packagedApiHost).toBe('127.0.0.1');
+  });
   it('uses an explicit data directory override on every platform', () => {
     expect(resolveDataRoot('win32', 'C:/Users/owner/AppData/Roaming', 'C:/Users/owner', { TICKIN_DATA_DIR: 'D:/TickinData' })).toBe('D:\\TickinData');
   });

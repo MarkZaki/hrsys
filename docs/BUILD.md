@@ -33,7 +33,7 @@ npm run smoke-runtime --prefix apps/desktop
 
 The full Vitest suite includes live API proxy tests and therefore needs the Docker development stack running when invoked directly. `smoke-runtime` starts a disposable embedded PostgreSQL instance, applies schema, seeds an admin, serves the built UI, checks health/auth rejection, and runs the full Vitest suite against that database. `smoke` launches the unpacked packaged Electron app and checks the local UI assets, health endpoint and CSP. Neither replaces clean-machine installation, LAN concurrency or upgrade/restore tests.
 
-Packaged startup diagnostics are written under the platform data directory's `logs/desktop.log`; PostgreSQL and API output are in `logs/postgres.log` and `logs/api.log`. Startup log entries include timestamps for data/config setup, port selection, database startup, schema/seed application, API readiness and window creation.
+Packaged startup diagnostics are written under the platform data directory's `logs/desktop.log`; PostgreSQL and API output are in `logs/postgres.log` and `logs/api.log`. Startup log entries include timestamps for data/config setup, port selection, database startup, schema/seed application, API readiness and window creation. The embedded API and PostgreSQL bind to `127.0.0.1` only; the desktop runtime does not request LAN firewall access. The packaged smoke test captures Electron stderr/stdout and fails when startup logs record a native error dialog request, renderer load failure, or uncaught main-process exception.
 
 ## Signing and release
 

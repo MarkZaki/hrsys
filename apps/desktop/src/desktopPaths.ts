@@ -9,3 +9,4 @@ export function resolveDataRoot(platform: string, appData: string, home: string,
 }
 
 export const dataFolders = ['db', 'backups', 'logs', 'config', 'exports', 'attachments'] as const;
+export const packagedApiHost = '127.0.0.1';

@@ -6,7 +6,7 @@ import { spawn, spawnSync, ChildProcess } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import net from 'node:net';
-import { dataFolders, resolveDataRoot } from './desktopPaths';
+import { dataFolders, packagedApiHost, resolveDataRoot } from './desktopPaths';
 import { CliCommand, parseCli } from './desktopCli';
 
 type ManagedPostgres = { initialise(): Promise<void>; start(): Promise<void>; stop(): Promise<void>; createDatabase(name: string): Promise<void>; getPgClient(): { connect(): Promise<void>; query(sql: string): Promise<{ rows: Array<{ datname: string }> }>; end(): Promise<void> } };
@@ -19,6 +19,7 @@ let windowRef: BrowserWindow | undefined;
 let splashRef: BrowserWindow | undefined;
 let welcomeRef: BrowserWindow | undefined;
 let apiProcess: ChildProcess | undefined;
+let apiSpawnError: Error | undefined;
 let postgres: ManagedPostgres | undefined;
 let quitting = false;
 let cliMode = false;
@@ -82,8 +83,8 @@ function runNodeScript(script: string, args: string[], cwd: string, env: NodeJS.
 async function startRuntime() {
   startupDiagnostic('Preparing user data directory and configuration.');
   const { root, config, firstRun } = prepareData();
-  apiPort = await findFreePort('0.0.0.0', config.apiPort || DEFAULT_API_PORT);
-  dbPort = await findFreePort('127.0.0.1', config.dbPort || DEFAULT_DB_PORT);
+  apiPort = await findFreePort(packagedApiHost, config.apiPort || DEFAULT_API_PORT);
+  dbPort = await findFreePort(packagedApiHost, config.dbPort || DEFAULT_DB_PORT);
   startupDiagnostic(`Selected API port ${apiPort} and database port ${dbPort}.`);
   config.apiPort = apiPort;
   config.dbPort = dbPort;
@@ -93,7 +94,7 @@ async function startRuntime() {
   const apiEnv: NodeJS.ProcessEnv = {
     ...process.env,
     NODE_ENV: packaged ? 'production' : 'development',
-    HOST: '0.0.0.0', PORT: String(apiPort),
+    HOST: packagedApiHost, PORT: String(apiPort),
     JWT_SECRET: config.jwtSecret,
     TICKIN_LOCAL_CLI_KEY: config.cliKey,
     DATABASE_URL: `postgresql://tickin:${encodeURIComponent(config.dbPassword || (config.dbPassword = crypto.randomBytes(32).toString('hex')))}@127.0.0.1:${dbPort}/tickin?schema=public`,
@@ -138,6 +139,7 @@ async function startRuntime() {
   apiProcess = spawn(process.execPath, [path.join(apiDist, 'index.js')], {
     cwd: apiRoot, env: { ...apiEnv, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
   });
+  apiProcess.once('error', (error) => { apiSpawnError = error; startupDiagnostic('Could not launch the local API process.', error); });
   const apiLog = path.join(root, 'logs', 'api.log');
   const appendLog = (chunk: Buffer) => {
     try {
@@ -150,6 +152,7 @@ async function startRuntime() {
   apiProcess.on('exit', (code) => {
     if (quitting || code === 0) return;
     startupDiagnostic(`API process exited unexpectedly with code ${code}.`);
+    startupDiagnostic('Native error dialog requested because the API stopped unexpectedly.');
     dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin stopped unexpectedly. Restart the app to reconnect.' });
   });
   if (firstRun && !config.credentialsShown && !cliMode) {
@@ -167,6 +170,13 @@ async function waitForApi() {
   startupDiagnostic('Waiting for API health endpoint.');
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
+    if (apiSpawnError) throw new Error(`Could not launch the local API process: ${apiSpawnError.message}`);
+    if (apiProcess && apiProcess.exitCode !== null) {
+      const logPath = path.join(dataRoot(), 'logs', 'api.log');
+      let tail = '';
+      try { tail = fs.readFileSync(logPath, 'utf8').slice(-6000); } catch { /* API may fail before logging */ }
+      throw new Error(`The local API exited during startup. Review ${logPath}.${tail ? `\n${tail}` : ''}`);
+    }
     try {
       const response = await fetch(`http://127.0.0.1:${apiPort}/health`);
       if (response.ok) {
@@ -275,9 +285,7 @@ function createWindow() {
     try {
       const target = new URL(value);
       return target.protocol === 'http:' && target.port === String(apiPort) &&
-        (target.hostname === '127.0.0.1' || target.hostname === 'localhost' ||
-         /^10\./.test(target.hostname) || /^192\.168\./.test(target.hostname) ||
-         /^172\.(1[6-9]|2\d|3[01])\./.test(target.hostname) || target.hostname.endsWith('.local'));
+        (target.hostname === '127.0.0.1' || target.hostname === 'localhost');
     } catch { return false; }
   };
   windowRef.webContents.setWindowOpenHandler(({ url }) => {
@@ -288,7 +296,17 @@ function createWindow() {
   windowRef.webContents.on('will-navigate', (event, url) => {
     if (!isAllowedAppUrl(url)) event.preventDefault();
   });
-  void windowRef.loadURL(`http://127.0.0.1:${apiPort}/`).then(() => windowRef?.show());
+  windowRef.webContents.on('console-message', (_event, level, message, line, sourceId) => {
+    if (level >= 2) startupDiagnostic(`Renderer console level ${level} (${sourceId}:${line}): ${message}`);
+  });
+  windowRef.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+    if (isMainFrame) startupDiagnostic(`Renderer failed to load (${code}): ${description} at ${url}`);
+  });
+  void windowRef.loadURL(`http://127.0.0.1:${apiPort}/`).then(() => windowRef?.show()).catch((error) => {
+    startupDiagnostic('Renderer could not load after API readiness.', error);
+    startupDiagnostic('Native error dialog requested because the renderer failed to load.');
+    void dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin is running but could not display the workspace.', detail: `Check ${path.join(dataRoot(), 'logs', 'desktop.log')} and ${path.join(dataRoot(), 'logs', 'api.log')}.` });
+  });
   windowRef.on('closed', () => { windowRef = undefined; });
 }
 
@@ -319,6 +337,7 @@ else {
     if (app.isPackaged) Menu.setApplicationMenu(null);
     process.on('uncaughtException', (error) => {
       startupDiagnostic('Uncaught main-process exception.', error);
+      startupDiagnostic('Native error dialog requested for uncaught main-process exception.');
       void dialog.showMessageBox({ type: 'error', title: PRODUCT, message: `Tickin encountered a problem. Review ${path.join(dataRoot(), 'logs', 'desktop.log')} for details.` });
     });
     process.on('unhandledRejection', (reason) => startupDiagnostic('Unhandled main-process rejection.', reason));
@@ -340,6 +359,7 @@ else {
     }
     catch (error) {
       startupDiagnostic('Startup failed.', error);
+      startupDiagnostic('Native startup error dialog requested.');
       await dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin could not start.', detail: error instanceof Error ? error.message : String(error) }); app.quit();
     }
   });
