@@ -30,6 +30,8 @@ export async function withDeviceQueue<T>(deviceId: string, task: () => Promise<T
   }
 }
 
+export function isDeviceBusy(deviceId: string) { return deviceQueues.has(deviceId); }
+
 export const setZkClientFactory = (next: Factory) => { factory = next; };
 export const resetZkClientFactory = () => { factory = nativeFactory; };
 export const createZkClient = (options: ZkOptions) => factory(options);

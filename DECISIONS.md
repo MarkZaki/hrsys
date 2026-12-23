@@ -119,3 +119,9 @@ The previous Arabic installer license and install guide contained invalid replac
 - Simulator default profile is `eco-terminal-strict`, with a one-session limit, 250 ms connect spacing and 200 ms inter-chunk latency. These are simulation assumptions, not measurements from the Eco firmware. `slow-wifi` provides slower chunks, shorter idle timeout and clock offset/drift metadata.
 - An ADMS receiver already exists and routes ATTLOG to source-tagged raw punches; a simulated ADMS terminal and transparent TCP fault proxy were deferred. The simulator's direct protocol fault modes cover timeout, truncation, corruption, auth failure, offline, slow, flapping and reboot only.
 - Probe is read-only and by default only queries connect, device info, users, attendance and clock. Optional `--test-second-session` attempts one additional read-only session. Probe does not disable, clear, restart or set the terminal.
+
+## Desktop reliability round — item 1 decisions (2026-12-24)
+- New devices default to 60 seconds; existing saved intervals are retained. Poll startup waits one jittered configured interval so restarting the API does not immediately reconnect to every terminal.
+- Poll jitter is ±10%, with a hard 15-second floor. Manual sync is debounced for five seconds and shares the same process queue and retry circuit as background sync.
+- ZKTeco's installed SDK returns full attendance snapshots and does not expose a durable incremental cursor. Keep full reads and idempotent database deduplication; do not invent a cursor that could skip punches.
+- Device read-only UI refreshes expose process-local retry state with DB status. A distributed lease/live notification channel is required before running multiple poller replicas or claiming immediate cross-client live status.

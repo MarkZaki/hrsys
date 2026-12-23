@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createZkClient, resetZkClientFactory, setZkClientFactory, validAttendanceLog, withDeviceQueue } from '../../../api/src/services/zk-device';
 import { parseAdmsAttendance } from '../../../api/src/routes/iclock';
-import { clearDeviceRetryState, deviceRetryReady, recordDeviceFailure, recordDeviceSuccess, retryDelaySeconds } from '../../../api/src/services/device-polling';
+import { clearDeviceRetryState, devicePollReady, deviceRetryReady, getDeviceRetryStatus, jitteredPollSeconds, recordDeviceFailure, recordDeviceSuccess, retryDelaySeconds, scheduleDevicePoll, tryAcquireManualSync } from '../../../api/src/services/device-polling';
 
 afterEach(() => resetZkClientFactory());
 
@@ -16,6 +16,29 @@ describe('ZKTeco integration adapter', () => {
     expect(deviceRetryReady('terminal-a', 31999)).toBe(false);
     recordDeviceSuccess('terminal-a');
     expect(deviceRetryReady('terminal-a', 2000)).toBe(true);
+  });
+
+  it('jits polls, enforces a 15 second floor, and opens a bounded circuit after repeated failures', () => {
+    clearDeviceRetryState();
+    expect(jitteredPollSeconds(10, () => 0)).toBe(15);
+    expect(jitteredPollSeconds(60, () => 1)).toBe(66);
+    expect(devicePollReady('strict-terminal', 60, 1000, () => 0.5)).toBe(false);
+    expect(devicePollReady('strict-terminal', 60, 60999, () => 0.5)).toBe(false);
+    expect(devicePollReady('strict-terminal', 60, 61000, () => 0.5)).toBe(true);
+    scheduleDevicePoll('strict-terminal', 60, 61000, () => 0.5);
+    expect(devicePollReady('strict-terminal', 60, 121000, () => 0.5)).toBe(true);
+    for (let i = 0; i < 5; i++) recordDeviceFailure('strict-terminal', 200000, () => 0.5);
+    expect(getDeviceRetryStatus('strict-terminal', 200000)).toMatchObject({ failures: 5, retryInSeconds: 300, circuitOpen: true });
+    recordDeviceSuccess('strict-terminal');
+    expect(getDeviceRetryStatus('strict-terminal', 200000).circuitOpen).toBe(false);
+  });
+
+  it('debounces duplicate manual sync requests per terminal', () => {
+    clearDeviceRetryState();
+    expect(tryAcquireManualSync('terminal-a', 1000)).toBe(true);
+    expect(tryAcquireManualSync('terminal-a', 5999)).toBe(false);
+    expect(tryAcquireManualSync('terminal-a', 6000)).toBe(true);
+    expect(tryAcquireManualSync('terminal-b', 1000)).toBe(true);
   });
 
   it('serializes concurrent work for one device', async () => {

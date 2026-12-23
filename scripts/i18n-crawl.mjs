@@ -32,8 +32,10 @@ try {
       localStorage.setItem('hr-language', lang); localStorage.setItem('hr-theme', 'light'); localStorage.setItem('jwt', `x.${payload}.x`);
     }, language);
     const external = [];
+    const deviceIoRequests = [];
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
+      if (route.request().method() !== 'GET' && /\/api\/devices\/[^/]+\/(sync|test-connection|sync-time)$/.test(url.pathname)) deviceIoRequests.push(`${route.request().method()} ${url.pathname}`);
       if (!['127.0.0.1', 'localhost'].includes(url.hostname)) { external.push(url.href); return route.abort(); }
       if (url.pathname.startsWith('/api/')) {
         const apiPath = `${url.port === '8787' ? '/simulator' : ''}${url.pathname.slice(4)}`;
@@ -73,6 +75,7 @@ try {
       if (consoleErrors.length) failures.push(`${language} ${route}: browser errors ${consoleErrors.join('; ')}`);
     }
     if (external.length) failures.push(`${language}: attempted external runtime requests ${external.join(', ')}`);
+    if (deviceIoRequests.length) failures.push(`${language}: page navigation initiated device I/O ${deviceIoRequests.join(', ')}`);
     await context.close();
   }
   if (failures.length) throw new Error(failures.join('\n'));

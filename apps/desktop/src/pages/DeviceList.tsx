@@ -11,7 +11,7 @@ import RecordToolbar from '../components/RecordToolbar';
 import { multiBranchEnabled } from '../config';
 import { parseAttendanceExport } from '../services/attendance-import';
 
-interface Device { id: string; serialNumber: string; model?: string; firmware?: string; protocol: string; status: string; lastSeenAt?: string; ip?: string | null; isSimulator?: boolean; branch?: { id: string; name: string } }
+interface Device { id: string; serialNumber: string; model?: string; firmware?: string; protocol: string; status: string; lastSeenAt?: string; ip?: string | null; isSimulator?: boolean; syncState?: { busy: boolean; retryInSeconds: number; circuitOpen: boolean }; branch?: { id: string; name: string } }
 
 const DeviceList: React.FC = () => {
   const { t } = useTranslation();
@@ -26,7 +26,13 @@ const DeviceList: React.FC = () => {
   const deviceAction = async (device: Device, action: 'test-connection' | 'sync' | 'sync-time') => {
     setSyncingId(device.id);
     try { const response = await api.post(`/devices/${device.id}/${action}`); toast.success(action === 'sync' ? t('deviceSyncResult', response.data) : t('deviceConnectionOk')); await fetchDevices(); }
-    catch { toast.error(action === 'sync' ? t('deviceSyncFailed') : t('deviceConnectionFailed')); }
+    catch (error) {
+      const data = (error as { response?: { data?: { error?: string; retryInSeconds?: number } } }).response?.data;
+      if (data?.retryInSeconds) toast.error(t(data.error === 'DEVICE_CIRCUIT_OPEN' ? 'deviceCircuitOpen' : 'deviceRetrying', { seconds: data.retryInSeconds }));
+      else if (data?.error === 'DEVICE_SYNC_DEBOUNCED') toast.error(t('deviceSyncRateLimited'));
+      else toast.error(action === 'sync' ? t('deviceSyncFailed') : t('deviceConnectionFailed'));
+      await fetchDevices();
+    }
     finally { setSyncingId(''); }
   };
 
@@ -79,7 +85,9 @@ const DeviceList: React.FC = () => {
     { key: 'deviceNetworkActions', label: t('deviceActions'), render: (device) => <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap' }}>{device.protocol === 'zkteco' && <><Button size="small" disabled={Boolean(syncingId)} onClick={() => void deviceAction(device, 'test-connection')}>{t('deviceTestConnection')}</Button><Button size="small" disabled={Boolean(syncingId)} onClick={() => void deviceAction(device, 'sync')}>{syncingId === device.id ? t('syncing') : t('deviceSyncNow')}</Button><Button size="small" disabled={Boolean(syncingId)} onClick={() => void deviceAction(device, 'sync-time')}>{t('deviceSyncTime')}</Button></>}<Button size="small" component="label" disabled={Boolean(syncingId)}>{t('deviceImportFile')}<input hidden type="file" accept=".csv,.txt,.dat,.xls,.xlsx" onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void importAttendanceFile(device, file); }} /></Button></Stack> },
     { key: 'status', label: t('status'), render: (device) => {
       const online = device.status === 'online';
-      return <Chip size="small" label={online ? t('online') : device.status === 'archived' ? t('archived') : t('offline')} color={online ? 'success' : 'default'} variant={online ? 'filled' : 'outlined'} />;
+      const retry = device.syncState?.retryInSeconds ?? 0;
+      const label = device.syncState?.busy ? t('deviceSyncing') : retry > 0 ? t(device.syncState?.circuitOpen ? 'deviceCircuitOpen' : 'deviceRetrying', { seconds: retry }) : online ? t('online') : device.status === 'archived' ? t('archived') : t('offline');
+      return <Chip size="small" label={label} color={device.syncState?.busy ? 'info' : retry > 0 ? 'warning' : online ? 'success' : 'default'} variant={online || device.syncState?.busy ? 'filled' : 'outlined'} />;
     }, searchValue: (device) => device.status },
   ], [t]);
 

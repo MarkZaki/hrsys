@@ -33,7 +33,7 @@ model Device {
   lastIp       String?
   ip           String?
   port         Int      @default(4370)
-  pollSeconds  Int      @default(120)
+  pollSeconds  Int      @default(60)
   lastSyncAt   DateTime?
   commKey      String?
   status       String   @default("offline")

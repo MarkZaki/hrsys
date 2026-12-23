@@ -1,16 +1,17 @@
 import { FastifyInstance } from 'fastify';
 import prisma from '../prisma';
 import { ensureDefaultBranch } from '../services/default-branch';
-import { assertCompleteDeviceSnapshot, createZkClient, validAttendanceLog, withDeviceQueue } from '../services/zk-device';
+import { assertCompleteDeviceSnapshot, createZkClient, isDeviceBusy, validAttendanceLog, withDeviceQueue } from '../services/zk-device';
 import { readGlobalRules } from '../services/rules';
 import { isIP } from 'node:net';
-import { deviceRetryReady, recordDeviceFailure, recordDeviceSuccess } from '../services/device-polling';
+import { devicePollReady, deviceRetryReady, getDeviceRetryStatus, recordDeviceFailure, recordDeviceSuccess, scheduleDevicePoll, tryAcquireManualSync } from '../services/device-polling';
 
 export async function deviceRoutes(app: FastifyInstance) {
   let polling = false;
   // List devices
   app.get('/devices', async () => {
-    return prisma.device.findMany({ include: { branch: true } });
+    const devices = await prisma.device.findMany({ include: { branch: true } });
+    return devices.map((device) => ({ ...device, syncState: { busy: isDeviceBusy(device.id), ...getDeviceRetryStatus(device.id) } }));
   });
 
   // Get device by ID
@@ -41,7 +42,7 @@ export async function deviceRoutes(app: FastifyInstance) {
     if (data.ip && isIP(data.ip) !== 4 && !(data.isSimulator && /^[a-z0-9.-]+$/i.test(data.ip))) return reply.code(400).send({ error: 'Device IP must be a valid IPv4 address (simulator devices may use a Compose hostname).' });
     const branchId = process.env.MULTI_BRANCH_ENABLED === 'true' ? data.branchId : (await ensureDefaultBranch()).id;
     if (!branchId) return reply.code(400).send({ error: 'A branch is required.' });
-    const device = await prisma.device.create({ data: { ...data, branchId } });
+    const device = await prisma.device.create({ data: { ...data, pollSeconds: data.pollSeconds ?? 60, branchId } });
     return reply.code(201).send(device);
   });
 
@@ -101,6 +102,9 @@ export async function deviceRoutes(app: FastifyInstance) {
   app.post('/devices/:id/sync', async (req, reply) => {
     const device = await prisma.device.findUnique({ where: { id: (req.params as { id: string }).id } });
     if (!device) return reply.code(404).send({ error: 'Device not found.' });
+    const retry = getDeviceRetryStatus(device.id);
+    if (retry.retryInSeconds > 0) return reply.code(429).header('retry-after', retry.retryInSeconds).send({ error: retry.circuitOpen ? 'DEVICE_CIRCUIT_OPEN' : 'DEVICE_BACKOFF', retryInSeconds: retry.retryInSeconds });
+    if (!tryAcquireManualSync(device.id)) return reply.code(429).send({ error: 'DEVICE_SYNC_DEBOUNCED' });
     return withDeviceQueue(device.id, async () => {
     const rules = await readGlobalRules(); const ip = device.ip || rules.checkInDeviceIp;
     let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
@@ -134,8 +138,11 @@ export async function deviceRoutes(app: FastifyInstance) {
       }
       const now = new Date();
       await prisma.device.update({ where: { id: device.id }, data: { status: 'online', lastIp: ip, lastSeenAt: now, lastSyncAt: now } });
+      recordDeviceSuccess(device.id);
+      scheduleDevicePoll(device.id, device.pollSeconds || 60);
       return { synced: true, users: deviceUsers.length, mappedUsers, punchesRead: attendance.length, punchesInserted: inserted, unmappedPunches };
     } catch (error) {
+      recordDeviceFailure(device.id);
       await prisma.device.update({ where: { id: device.id }, data: { status: 'offline' } }).catch(() => undefined);
       return reply.code(502).send({ synced: false, ip, message: error instanceof Error ? error.message : 'Device sync failed.' });
     } finally { await client?.disconnect().catch(() => undefined); }
@@ -192,7 +199,7 @@ export async function deviceRoutes(app: FastifyInstance) {
         const pollSeconds = Math.min(7200, Math.max(15, device.pollSeconds || 60));
         if (!device.ip && !rules.checkInDeviceIp) continue;
         if (!deviceRetryReady(device.id)) continue;
-        if (device.lastSyncAt && Date.now() - device.lastSyncAt.getTime() < pollSeconds * 1000) continue;
+        if (!devicePollReady(device.id, pollSeconds) || isDeviceBusy(device.id)) continue;
         await withDeviceQueue(device.id, async () => {
         let client: Awaited<ReturnType<typeof createZkClient>> | undefined;
         try {
@@ -219,6 +226,7 @@ export async function deviceRoutes(app: FastifyInstance) {
           }
           const now = new Date(); await prisma.device.update({ where: { id: device.id }, data: { status: 'online', lastIp: device.ip || rules.checkInDeviceIp, lastSeenAt: now, lastSyncAt: now } });
           recordDeviceSuccess(device.id);
+          scheduleDevicePoll(device.id, pollSeconds);
         } catch (error) {
           const retryIn = recordDeviceFailure(device.id);
           await prisma.device.update({ where: { id: device.id }, data: { status: 'offline' } }).catch(() => undefined);
