@@ -83,3 +83,9 @@ Before release, owner checks still required: (1) real-device 30-minute stability
 - Upgrade a copy of an existing database: confirm current settings are preserved as the baseline, legacy history remains, and migration does not remove or rewrite attendance/payroll data.
 - Verify attendance on either side of a custom rule date and preview payroll where a rule changes mid-period. Confirm closed payroll snapshots are unchanged and rules cannot be changed inside a closed period.
 - Monetary impact preview and audited reopen path are not implemented; review those limitations before production use.
+
+## Duration display verification
+- Set the app duration default and then choose different units on Attendance and Reports; reload both screens and confirm independent persisted choices.
+- Check 112 minutes as 1.87 hours, 0.23 workdays with the 8-hour fallback, and 1:52. Check Arabic numerals and RTL layout.
+- Export CSV, Excel and PDF from Reports with each unit and inspect headings and numbers. Pay breakdown quantity units remain the units used by their formulas.
+- Confirm employee-specific shift duration is not yet used as the workday conversion basis; 8 hours is the current fallback.

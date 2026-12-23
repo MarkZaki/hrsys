@@ -12,6 +12,10 @@ const labels = {
 };
 type Language = keyof typeof labels;
 const langValue = (input?: string): Language => input === 'ar' || input === 'fr' ? input : 'en';
+type DisplayUnit = 'minutes' | 'hours' | 'days' | 'clock';
+const unitValue = (input?: string): DisplayUnit => input === 'hours' || input === 'days' || input === 'clock' ? input : 'minutes';
+const durationValue = (minutes: number, unit: DisplayUnit) => unit === 'hours' ? Math.round(minutes / 60 * 100) / 100 : unit === 'days' ? Math.round(minutes / 480 * 100) / 100 : unit === 'clock' ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : minutes;
+const unitName = (lang: Language, unit: DisplayUnit) => unit === 'clock' ? 'h:mm' : ({ minutes: { en: 'minutes', fr: 'minutes', ar: 'دقائق' }, hours: { en: 'hours', fr: 'heures', ar: 'ساعات' }, days: { en: 'days', fr: 'jours', ar: 'أيام' } }[unit][lang]);
 function periodRange(query: { from?: string; to?: string }) {
   if (!query.from || !query.to || !/^\d{4}-\d{2}-\d{2}$/.test(query.from) || !/^\d{4}-\d{2}-\d{2}$/.test(query.to) || query.from > query.to) return null;
   const from = new Date(`${query.from}T00:00:00.000Z`); const to = new Date(`${query.to}T00:00:00.000Z`);
@@ -47,8 +51,8 @@ async function getReport(from: Date, to: Date, employeeId?: string) {
   return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), employeeCount: rows.length, totalsByCurrency: payroll.totalsByCurrency, employees: rows };
 }
 function csvCell(value: unknown) { return `"${String(value ?? '').replaceAll('"', '""')}"`; }
-async function createReportPdf(report: any, employee: any, lang: Language) {
-  const copy = labels[lang]; const direction = lang === 'ar' ? 'rtl' : 'ltr';
+async function createReportPdf(report: any, employee: any, lang: Language, unit: DisplayUnit = 'minutes') {
+  const copy = { ...labels[lang], minutes: unitName(lang, unit) }; const direction = lang === 'ar' ? 'rtl' : 'ltr';
   const blocks: any[] = [
     { type: 'text', text: copy.company, direction, fontSize: 21, marginBottom: 8 },
     { type: 'text', text: copy.report, direction, fontSize: 16, marginBottom: 8 },
@@ -60,11 +64,11 @@ async function createReportPdf(report: any, employee: any, lang: Language) {
   for (const row of employees) {
     blocks.push({ type: 'text', text: `${copy.employee}: ${row.fullName} (${row.employeeCode})`, direction, fontSize: 14, marginBottom: 6 });
     blocks.push({ type: 'text', text: `${copy.base}: ${row.baseAmount} ${row.currency} · ${copy.deductions}: ${row.deductions} · ${copy.addition}: ${row.additions} · ${copy.net}: ${row.netAmount} ${row.currency}`, direction, fontSize: 10, marginBottom: 5 });
-    blocks.push({ type: 'text', text: `${copy.summary}: ${copy.present} ${row.daysPresent}, ${copy.absent} ${row.absentWithoutPermission + row.absentWithPermission} (${copy.notified} ${row.absentWithPermission}), ${copy.late} ${row.lateDays}/${row.lateMinutes} ${copy.minutes}, ${copy.early} ${row.earlyDepartureDays}/${row.earlyDepartureMinutes} ${copy.minutes}, ${copy.earlyArrival} ${row.earlyArrivalDays}/${row.earlyArrivalMinutes} ${copy.minutes}, ${copy.overtime} ${row.overtimeMinutes} ${copy.minutes}`, direction, fontSize: 10, marginBottom: 6 });
+    blocks.push({ type: 'text', text: `${copy.summary}: ${copy.present} ${row.daysPresent}, ${copy.absent} ${row.absentWithoutPermission + row.absentWithPermission} (${copy.notified} ${row.absentWithPermission}), ${copy.late} ${row.lateDays}/${durationValue(row.lateMinutes, unit)} ${copy.minutes}, ${copy.early} ${row.earlyDepartureDays}/${durationValue(row.earlyDepartureMinutes, unit)} ${copy.minutes}, ${copy.earlyArrival} ${row.earlyArrivalDays}/${durationValue(row.earlyArrivalMinutes, unit)} ${copy.minutes}, ${copy.overtime} ${durationValue(row.overtimeMinutes, unit)} ${copy.minutes}`, direction, fontSize: 10, marginBottom: 6 });
     blocks.push({ type: 'text', text: copy.rule, direction, fontSize: 11, marginBottom: 4 });
     for (const line of row.lines) blocks.push({ type: 'text', text: `${line.type}: ${line.count} · ${line.quantity} ${line.unit} · ${line.amount} ${row.currency} (${line.source}: ${line.rule})`, direction, fontSize: 9, marginBottom: 3 });
     blocks.push({ type: 'text', text: `${copy.day} | ${copy.status} | ${copy.shift} | ${copy.in} | ${copy.out} | ${copy.minutes}: ${copy.late}/${copy.early}/${copy.overtime}`, direction, fontSize: 9, marginBottom: 3 });
-    for (const day of row.days) blocks.push({ type: 'text', text: `${day.date} | ${day.status} | ${day.shiftStart ? new Date(day.shiftStart).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '—'}–${day.shiftEnd ? new Date(day.shiftEnd).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '—'} | ${day.punchIn ? new Date(day.punchIn).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '—'}${day.punchInSource === 'manual' ? ' [M]' : day.punchInSource === 'simulator' ? ' [S]' : ''} | ${day.punchOut ? new Date(day.punchOut).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '—'}${day.punchOutSource === 'manual' ? ' [M]' : day.punchOutSource === 'simulator' ? ' [S]' : ''} | ${day.lateMinutes}/${day.earlyOutMinutes}/${day.overtimeMinutes}`, direction, fontSize: 8, marginBottom: 2 });
+    for (const day of row.days) blocks.push({ type: 'text', text: `${day.date} | ${day.status} | ${day.shiftStart ? new Date(day.shiftStart).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '—'}–${day.shiftEnd ? new Date(day.shiftEnd).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '—'} | ${day.punchIn ? new Date(day.punchIn).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '—'}${day.punchInSource === 'manual' ? ' [M]' : day.punchInSource === 'simulator' ? ' [S]' : ''} | ${day.punchOut ? new Date(day.punchOut).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '—'}${day.punchOutSource === 'manual' ? ' [M]' : day.punchOutSource === 'simulator' ? ' [S]' : ''} | ${durationValue(day.lateMinutes, unit)}/${durationValue(day.earlyOutMinutes, unit)}/${durationValue(day.overtimeMinutes, unit)} ${copy.minutes}`, direction, fontSize: 8, marginBottom: 2 });
     blocks.push({ type: 'spacer', height: 10 }, { type: 'rule', marginBottom: 8 });
   }
   const importModule = new Function('name', 'return import(name)') as (name: string) => Promise<any>;
@@ -90,22 +94,24 @@ export async function reportRoutes(app: FastifyInstance) {
     return getReport(range.from, range.to);
   });
   app.get('/reports/export.csv', async (request, reply) => {
-    const range = periodRange(request.query as { from?: string; to?: string }); if (!range) return reply.code(400).send({ error: 'Provide a valid date range.' });
+    const query = request.query as { from?: string; to?: string; unit?: string }; const unit = unitValue(query.unit);
+    const range = periodRange(query); if (!range) return reply.code(400).send({ error: 'Provide a valid date range.' });
     const report = await getReport(range.from, range.to);
-    const rows: unknown[][] = [['employee_code', 'employee', 'currency', 'base', 'deductions', 'additions', 'net', 'date', 'status', 'shift_start', 'shift_end', 'check_in', 'check_out', 'check_in_source', 'check_out_source', 'late_minutes', 'early_arrival_minutes', 'early_departure_minutes', 'overtime_minutes', 'deduction_lines']];
+    const rows: unknown[][] = [['employee_code', 'employee', 'currency', 'base', 'deductions', 'additions', 'net', 'date', 'status', 'shift_start', 'shift_end', 'check_in', 'check_out', 'check_in_source', 'check_out_source', `late_${unit}`, `early_arrival_${unit}`, `early_departure_${unit}`, `overtime_${unit}`, 'deduction_lines']];
     for (const employee of report.employees) {
       const deductionLines = employee.lines.filter((line: any) => line.type !== 'overtime' && line.type !== 'early_arrival_bonus').map((line: any) => `${line.type}: ${line.quantity} ${line.unit} × ${line.rule} = ${line.amount} ${employee.currency}`).join('; ');
       if (!employee.days.length) rows.push([employee.employeeCode, employee.fullName, employee.currency, employee.baseAmount, employee.deductions, employee.additions, employee.netAmount, '', '', '', '', '', '', '', '', '', '', '', '', deductionLines]);
-      for (const day of employee.days) rows.push([employee.employeeCode, employee.fullName, employee.currency, employee.baseAmount, employee.deductions, employee.additions, employee.netAmount, day.date, day.status, day.shiftStart || '', day.shiftEnd || '', day.punchIn || '', day.punchOut || '', day.punchInSource || '', day.punchOutSource || '', day.lateMinutes, day.earlyMinutes, day.earlyOutMinutes, day.overtimeMinutes, deductionLines]);
+      for (const day of employee.days) rows.push([employee.employeeCode, employee.fullName, employee.currency, employee.baseAmount, employee.deductions, employee.additions, employee.netAmount, day.date, day.status, day.shiftStart || '', day.shiftEnd || '', day.punchIn || '', day.punchOut || '', day.punchInSource || '', day.punchOutSource || '', durationValue(day.lateMinutes, unit), durationValue(day.earlyMinutes, unit), durationValue(day.earlyOutMinutes, unit), durationValue(day.overtimeMinutes, unit), deductionLines]);
     }
     reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="hr-report-${report.from}-${report.to}.csv"`);
     return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
   });
   app.get('/reports/export.xlsx', async (request, reply) => {
-    const range = periodRange(request.query as { from?: string; to?: string }); if (!range) return reply.code(400).send({ error: 'Provide a valid date range.' });
+    const query = request.query as { from?: string; to?: string; unit?: string }; const unit = unitValue(query.unit);
+    const range = periodRange(query); if (!range) return reply.code(400).send({ error: 'Provide a valid date range.' });
     const report = await getReport(range.from, range.to);
-    const summary = report.employees.map((employee: any) => ({ employeeCode: employee.employeeCode, employee: employee.fullName, currency: employee.currency, daysPresent: employee.daysPresent, absentWithPermission: employee.absentWithPermission, absentWithoutPermission: employee.absentWithoutPermission, lateDays: employee.lateDays, lateMinutes: employee.lateMinutes, earlyDepartureDays: employee.earlyDepartureDays, earlyDepartureMinutes: employee.earlyDepartureMinutes, earlyArrivalDays: employee.earlyArrivalDays, earlyArrivalMinutes: employee.earlyArrivalMinutes, overtimeMinutes: employee.overtimeMinutes, base: employee.baseAmount, deductions: employee.deductions, additions: employee.additions, net: employee.netAmount }));
-    const days = report.employees.flatMap((employee: any) => employee.days.map((day: any) => ({ employeeCode: employee.employeeCode, employee: employee.fullName, date: day.date, status: day.status, shiftStart: day.shiftStart, shiftEnd: day.shiftEnd, checkIn: day.punchIn, checkOut: day.punchOut, checkInSource: day.punchInSource, checkOutSource: day.punchOutSource, lateMinutes: day.lateMinutes, earlyArrivalMinutes: day.earlyMinutes, earlyDepartureMinutes: day.earlyOutMinutes, overtimeMinutes: day.overtimeMinutes })));
+    const summary = report.employees.map((employee: any) => ({ employeeCode: employee.employeeCode, employee: employee.fullName, currency: employee.currency, daysPresent: employee.daysPresent, absentWithPermission: employee.absentWithPermission, absentWithoutPermission: employee.absentWithoutPermission, lateDays: employee.lateDays, [`late_${unit}`]: durationValue(employee.lateMinutes, unit), earlyDepartureDays: employee.earlyDepartureDays, [`early_departure_${unit}`]: durationValue(employee.earlyDepartureMinutes, unit), earlyArrivalDays: employee.earlyArrivalDays, [`early_arrival_${unit}`]: durationValue(employee.earlyArrivalMinutes, unit), [`overtime_${unit}`]: durationValue(employee.overtimeMinutes, unit), base: employee.baseAmount, deductions: employee.deductions, additions: employee.additions, net: employee.netAmount }));
+    const days = report.employees.flatMap((employee: any) => employee.days.map((day: any) => ({ employeeCode: employee.employeeCode, employee: employee.fullName, date: day.date, status: day.status, shiftStart: day.shiftStart, shiftEnd: day.shiftEnd, checkIn: day.punchIn, checkOut: day.punchOut, checkInSource: day.punchInSource, checkOutSource: day.punchOutSource, [`late_${unit}`]: durationValue(day.lateMinutes, unit), [`early_arrival_${unit}`]: durationValue(day.earlyMinutes, unit), [`early_departure_${unit}`]: durationValue(day.earlyOutMinutes, unit), [`overtime_${unit}`]: durationValue(day.overtimeMinutes, unit) })));
     const lines = report.employees.flatMap((employee: any) => employee.lines.map((line: any) => ({ employeeCode: employee.employeeCode, employee: employee.fullName, type: line.type, count: line.count, quantity: line.quantity, unit: line.unit, rule: line.rule, source: line.source, amount: line.amount, dates: line.dates.join(', ') })));
     const workbook = XLSX.utils.book_new();
     for (const [name, rows] of [['Summary', summary], ['Attendance', days], ['Pay breakdown', lines]] as const) XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), name);
@@ -114,24 +120,24 @@ export async function reportRoutes(app: FastifyInstance) {
     return reply.send(buffer);
   });
   app.get('/reports/employee.pdf', async (request, reply) => {
-    const query = request.query as { from?: string; to?: string; employeeId?: string; lang?: string };
+    const query = request.query as { from?: string; to?: string; employeeId?: string; lang?: string; unit?: string };
     const range = periodRange(query); if (!range || !query.employeeId) return reply.code(400).send({ error: 'Provide employeeId and a valid date range.' });
     const report = await getReport(range.from, range.to, query.employeeId); if (!report.employees.length) return reply.code(404).send({ error: 'Employee not found.' });
-    const row = report.employees[0]; const pdf = await createReportPdf(report, row, langValue(query.lang));
+    const row = report.employees[0]; const pdf = await createReportPdf(report, row, langValue(query.lang), unitValue(query.unit));
     reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${row.employeeCode}-${report.from}-${report.to}.pdf"`); return reply.send(pdf);
   });
   app.get('/reports/combined.pdf', async (request, reply) => {
-    const query = request.query as { from?: string; to?: string; lang?: string };
+    const query = request.query as { from?: string; to?: string; lang?: string; unit?: string };
     const range = periodRange(query); if (!range) return reply.code(400).send({ error: 'Provide a valid date range.' });
-    const report = await getReport(range.from, range.to); const pdf = await createReportPdf(report, null, langValue(query.lang));
+    const report = await getReport(range.from, range.to); const pdf = await createReportPdf(report, null, langValue(query.lang), unitValue(query.unit));
     reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="hr-report-${report.from}-${report.to}.pdf"`); return reply.send(pdf);
   });
   app.get('/reports/export.zip', async (request, reply) => {
-    const query = request.query as { from?: string; to?: string; lang?: string };
+    const query = request.query as { from?: string; to?: string; lang?: string; unit?: string };
     const range = periodRange(query); if (!range) return reply.code(400).send({ error: 'Provide a valid date range.' });
     const report = await getReport(range.from, range.to); const language = langValue(query.lang);
-    const files: Record<string, Uint8Array> = { 'combined.pdf': await createReportPdf(report, null, language) };
-    for (const employee of report.employees) files[`${employee.employeeCode}.pdf`] = await createReportPdf(report, employee, language);
+    const files: Record<string, Uint8Array> = { 'combined.pdf': await createReportPdf(report, null, language, unitValue(query.unit)) };
+    for (const employee of report.employees) files[`${employee.employeeCode}.pdf`] = await createReportPdf(report, employee, language, unitValue(query.unit));
     const zip = zipSync(files);
     reply.header('content-type', 'application/zip').header('content-disposition', `attachment; filename="hr-reports-${report.from}-${report.to}.zip"`); return reply.send(Buffer.from(zip));
   });

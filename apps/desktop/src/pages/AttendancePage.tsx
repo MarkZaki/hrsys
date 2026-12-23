@@ -2,6 +2,8 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime, formatTime, formatNumber } from '../format';
+import { DurationUnit, formatDuration, getDurationUnit, setDurationUnit } from '../duration';
+import DurationUnitSelect from '../components/DurationUnitSelect';
 import { Alert, Autocomplete, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip } from '@mui/material';
 import toast from 'react-hot-toast';
 import api from '../apiWrapper';
@@ -23,6 +25,8 @@ const statusColor = (status: string): 'success' | 'warning' | 'error' | 'info' |
 
 export default function AttendancePage() {
   const { t } = useTranslation(); const navigate = useNavigate(); const [searchParams] = useSearchParams();
+  const [durationUnit, setDurationUnitState] = useState<DurationUnit>(() => getDurationUnit('attendance'));
+  const changeDurationUnit = (unit: DurationUnit) => { setDurationUnit('attendance', unit); setDurationUnitState(unit); };
   const initialDate = searchParams.get('date'); const initialEmployeeId = searchParams.get('employeeId');
   const [date, setDate] = useState(initialDate && /^\d{4}-\d{2}-\d{2}$/.test(initialDate) ? initialDate : localToday()); const [employeeId, setEmployeeId] = useState(initialEmployeeId || ''); const [status, setStatus] = useState('');
   const [rows, setRows] = useState<RecordRow[]>([]); const [employees, setEmployees] = useState<Employee[]>([]); const [devices, setDevices] = useState<Device[]>([]);
@@ -101,7 +105,8 @@ export default function AttendancePage() {
         <TextField select label={t('employees')} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} sx={{ minWidth: 200 }}><MenuItem value="">{t('allEmployees')}</MenuItem>{employees.map((e) => <MenuItem key={e.id} value={e.id}>{e.fullName} Â· {e.employeeCode}</MenuItem>)}</TextField>
         <TextField select label={t('attendanceStatus')} value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 180 }}><MenuItem value="">{t('allStatuses')}</MenuItem>{['on_time', 'early_arrival', 'late', 'early_departure', 'overtime', 'absent', 'incomplete', 'leave', 'day_off', 'unassigned'].map((s) => <MenuItem key={s} value={s}>{t(`attendance_${s}`)}</MenuItem>)}</TextField>
       </Stack>
-      <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+      <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+        <DurationUnitSelect value={durationUnit} onChange={changeDurationUnit} />
         <Button variant="contained" onClick={() => openAdd(employeeId ? activeEmployees.find((person) => person.id === employeeId) : undefined)}>{t('addAttendance')}</Button>
         <Button onClick={() => void fillVisible()} disabled={!rows.length}>{t('fillFromShift')}</Button>
         <Button onClick={() => { setBulkOpen(true); setBulkPreview(null); }}>{t('bulkAttendance')}</Button>
@@ -110,13 +115,13 @@ export default function AttendancePage() {
       </Stack>
     </Stack>
     </SectionCard>
-    <SectionCard contentSx={{ p: 0, '&:last-child': { pb: 0 } }}><TableContainer sx={{ overflowX: 'auto' }}><Table size="small"><TableHead><TableRow><TableCell>{t('employees')}</TableCell><TableCell>{t('shift')}</TableCell><TableCell>{t('checkIn')}</TableCell><TableCell>{t('checkOut')}</TableCell><TableCell>{t('attendanceStatus')}</TableCell><TableCell>{t('attendanceMinutes')}</TableCell><TableCell>{t('auditTrail')}</TableCell></TableRow></TableHead><TableBody>
+    <SectionCard contentSx={{ p: 0, '&:last-child': { pb: 0 } }}><TableContainer sx={{ overflowX: 'auto' }}><Table size="small"><TableHead><TableRow><TableCell>{t('employees')}</TableCell><TableCell>{t('shift')}</TableCell><TableCell>{t('checkIn')}</TableCell><TableCell>{t('checkOut')}</TableCell><TableCell>{t('attendanceStatus')}</TableCell><TableCell>{t('attendanceMinutes')} ({t(durationUnit === 'clock' ? 'unitClock' : `unit${durationUnit[0].toUpperCase()}${durationUnit.slice(1)}`)})</TableCell><TableCell>{t('auditTrail')}</TableCell></TableRow></TableHead><TableBody>
       {rows.map((row) => { const manualPunches = row.punches?.filter((punch) => punch.source === 'manual') || []; const simulatedPunches = row.punches?.filter((punch) => punch.source === 'simulator') || []; return <TableRow key={row.employeeId} hover>
         <TableCell>{row.fullName}<br /><small>{row.employeeCode}</small><br /><Button size="small" onClick={() => openAdd({ id: row.employeeId, fullName: row.fullName, employeeCode: row.employeeCode })}>{t('addAttendance')}</Button></TableCell>
         <TableCell>{time(row.shiftStart)}â€“{time(row.shiftEnd)}</TableCell>
         <TableCell>{time(row.punchIn)}{manualPunches.map((punch) => <Stack key={punch.id} direction="row" spacing={0.5} sx={{ alignItems: 'center' }}><Tooltip title={`${punch.createdByName || t('unknownUser')} Â· ${t(reasonKey(punch.reason || ''))} Â· ${punch.note || ''}`}><Chip size="small" variant="outlined" label={`M ${time(punch.punchedAt)}`} /></Tooltip><Button size="small" onClick={() => { setEditPunch(punch); setPunchedAt(localField(punch.punchedAt)); setReason(punch.reason || 'other'); setNote(punch.note || ''); setPunchType('auto'); setAddEmployee({ id: row.employeeId, fullName: row.fullName, employeeCode: row.employeeCode }); }}>{t('editPunch')}</Button><Button size="small" color="error" onClick={() => void voidPunch(punch)}>{t('voidPunch')}</Button></Stack>)}{simulatedPunches.map((punch) => <Tooltip key={punch.id} title={t('simulator')}><Chip size="small" color="warning" label={`S ${time(punch.punchedAt)}`} /></Tooltip>)}</TableCell>
         <TableCell>{time(row.punchOut)}</TableCell><TableCell><Chip clickable size="small" color={statusColor(row.status)} label={t(`attendance_${row.status}`)} onClick={() => setStatus(row.status)} />{row.absenceNotified && <Chip size="small" label={t('absenceWithPermission')} sx={{ ms: 0.5 }} />}</TableCell>
-        <TableCell>{row.lateMinutes ? `${t('attendanceLateShort')} ${formatNumber(row.lateMinutes)} Â· ` : ''}{row.earlyOutMinutes ? `${t('attendanceEarlyOutShort')} ${formatNumber(row.earlyOutMinutes)} Â· ` : ''}{row.overtimeMinutes ? `${t('attendanceOvertimeShort')} ${formatNumber(row.overtimeMinutes)}` : 'â€”'}</TableCell><TableCell><Button size="small" onClick={() => void openAudit(row)}>{t('auditTrail')}</Button></TableCell>
+        <TableCell>{row.lateMinutes ? `${t('attendanceLateShort')} ${formatDuration(row.lateMinutes, durationUnit)} ${t(durationUnit === 'clock' ? 'unitClock' : `unit${durationUnit[0].toUpperCase()}${durationUnit.slice(1)}`)} Â· ` : ''}{row.earlyOutMinutes ? `${t('attendanceEarlyOutShort')} ${formatDuration(row.earlyOutMinutes, durationUnit)} ${t(durationUnit === 'clock' ? 'unitClock' : `unit${durationUnit[0].toUpperCase()}${durationUnit.slice(1)}`)} Â· ` : ''}{row.overtimeMinutes ? `${t('attendanceOvertimeShort')} ${formatDuration(row.overtimeMinutes, durationUnit)} ${t(durationUnit === 'clock' ? 'unitClock' : `unit${durationUnit[0].toUpperCase()}${durationUnit.slice(1)}`)}` : 'â€”'}</TableCell><TableCell><Button size="small" onClick={() => void openAudit(row)}>{t('auditTrail')}</Button></TableCell>
       </TableRow>; })}
       {!rows.length && <TableRow><TableCell colSpan={7} align="center">{t('attendanceNoRows')}</TableCell></TableRow>}
     </TableBody></Table></TableContainer></SectionCard>

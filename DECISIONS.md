@@ -141,3 +141,10 @@ The previous Arabic installer license and install guide contained invalid replac
 - A migration cannot infer historical values from old audit timestamps; current persisted values are installed as a baseline effective 1970-01-01. Earlier history rows keep a null effective date.
 - Saturday is the default payroll week start for new installations as requested. Existing stored week-start preferences are retained because an old Sunday value may be intentional.
 - The effective-date dialog defaults to next week. Closed periods are protected, but no audited reopen UI is present, so affected dates are refused. Impact preview currently reports affected active employee count only and explicitly discloses that a monetary dry-run is unavailable.
+
+## Desktop reliability round — item 2 decisions (2026-12-24)
+- Durations remain stored/calculated in the existing canonical minute fields; conversions are display/export only.
+- The app-wide unit default and per-screen overrides use local preferences. Per-screen choice takes precedence, preserving user choice independently between Attendance and Reports.
+- A workday displays as 480 minutes until a caller supplies shift length; the configurable employee-shift-derived day length is a follow-up.
+- Payroll breakdown rows keep their calculation unit so quantity and formula remain auditable. Report attendance quantities use the selected unit, with that unit named in PDF text and CSV/XLSX column names.
+- Existing rule value/unit pairs were preserved because changing their storage representation risks altering established calculations.

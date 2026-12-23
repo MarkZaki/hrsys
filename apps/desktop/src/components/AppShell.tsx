@@ -41,6 +41,7 @@ import {
 } from '@mui/material';
 import { useAuth } from '../context/AuthContext';
 import { Language, usePreferences } from '../context/PreferencesContext';
+import { DurationUnit, DURATION_UNITS } from '../duration';
 import { multiBranchEnabled, simulatorEnabled } from '../config';
 import ChangePasswordDialog from './ChangePasswordDialog';
 
@@ -56,6 +57,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const [mobileOpen, setMobileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [durationDefault, setDurationDefault] = useState<DurationUnit>(() => (localStorage.getItem('tickin-duration-unit') as DurationUnit) || 'minutes');
 
   const navItems = [
     { label: t('overview'), to: '/dashboard', icon: <DashboardOutlined /> },
@@ -145,6 +147,11 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
             {!isDesktop && <IconButton aria-label={t('overview')} aria-expanded={mobileOpen} aria-controls="app-navigation" onClick={() => setMobileOpen(true)}><MenuRounded /></IconButton>}
             <Box sx={{ flex: 1 }} />
             <Chip label={t('account')} size="small" variant="outlined" sx={{ display: { xs: 'none', sm: 'inline-flex' }, borderColor: 'divider', color: 'text.secondary' }} />
+            <FormControl size="small" sx={{ minWidth: 96, display: { xs: 'none', md: 'flex' } }}>
+              <Select aria-label={t('durationDisplayUnit')} value={durationDefault} onChange={(event) => { const next = event.target.value as DurationUnit; setDurationDefault(next); localStorage.setItem('tickin-duration-unit', next); }}>
+                {DURATION_UNITS.map((unit) => <MenuItem key={unit} value={unit}>{t(unit === 'clock' ? 'unitClock' : `unit${unit[0].toUpperCase()}${unit.slice(1)}`)}</MenuItem>)}
+              </Select>
+            </FormControl>
             <FormControl size="small" sx={{ minWidth: 126 }}>
               <Select
                 value={language}
