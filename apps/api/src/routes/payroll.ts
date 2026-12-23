@@ -72,6 +72,17 @@ export async function payrollRoutes(app: FastifyInstance) {
   });
 
   app.get('/payroll/periods', async () => prisma.payrollPeriod.findMany({ orderBy: { startsOn: 'desc' }, take: 52 }));
+  app.get('/payroll/periods/history', async (request, reply) => {
+    const query = request.query as { page?: string; pageSize?: string };
+    const page = Math.max(0, Number(query.page || 0) || 0);
+    const pageSize = Math.min(100, Math.max(1, Number(query.pageSize || 20) || 20));
+    const [periods, total] = await Promise.all([
+      prisma.payrollPeriod.findMany({ orderBy: { startsOn: 'desc' }, skip: page * pageSize, take: pageSize }),
+      prisma.payrollPeriod.count(),
+    ]);
+    reply.header('cache-control', 'no-store');
+    return { periods, page, pageSize, total, hasMore: (page + 1) * pageSize < total };
+  });
   app.get('/payroll/periods/preview', async (request, reply) => {
     const { startsOn, endsOn } = request.query as { startsOn?: string; endsOn?: string };
     if (!startsOn || !endsOn || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || startsOn > endsOn) return reply.code(400).send({ error: 'Provide a valid startsOn and endsOn date range.' });

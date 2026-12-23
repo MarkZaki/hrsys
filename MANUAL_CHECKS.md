@@ -89,3 +89,8 @@ Before release, owner checks still required: (1) real-device 30-minute stability
 - Check 112 minutes as 1.87 hours, 0.23 workdays with the 8-hour fallback, and 1:52. Check Arabic numerals and RTL layout.
 - Export CSV, Excel and PDF from Reports with each unit and inspect headings and numbers. Pay breakdown quantity units remain the units used by their formulas.
 - Confirm employee-specific shift duration is not yet used as the workday conversion basis; 8 hours is the current fallback.
+
+## History verification
+- Save and close a payroll period, browse it in Payroll history, and confirm the snapshot breakdown is read-only after later rule changes.
+- Browse the first, middle and last payroll history pages with more than 20 saved periods; verify order and count.
+- Verify attendance/punch/rule audits via their existing screens. Unified activity, sync history, attendance date ranges and employee monthly calendars remain incomplete and require follow-up before the full history requirement is considered satisfied.

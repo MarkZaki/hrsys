@@ -148,3 +148,9 @@ The previous Arabic installer license and install guide contained invalid replac
 - A workday displays as 480 minutes until a caller supplies shift length; the configurable employee-shift-derived day length is a follow-up.
 - Payroll breakdown rows keep their calculation unit so quantity and formula remain auditable. Report attendance quantities use the selected unit, with that unit named in PDF text and CSV/XLSX column names.
 - Existing rule value/unit pairs were preserved because changing their storage representation risks altering established calculations.
+
+## Desktop reliability round — item 3 decisions (2026-12-24)
+- Expose closed payroll periods as immutable, read-only saved snapshots; do not recalculate them in the history detail view.
+- Paginate payroll history at 20 rows, cap requested page size at 100, and preserve the existing current-period route contract.
+- Existing entity audit models are not sufficient evidence for a complete activity ledger. Document missing audit categories and do not label them as implemented.
+- Preserve all history indefinitely; no retention or cleanup job is added.

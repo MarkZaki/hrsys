@@ -239,3 +239,11 @@ Baseline before this round's changes: full desktop Vitest reported 69 passing, 3
 - Fix: added a shared duration formatter/parser for minutes, hours, days and h:mm, with two-decimal hour/day rounding and no decimals for minutes. Added a persisted app default and per-screen unit selectors for Attendance and Reports. Their table cells, report summary chips, PDF attendance details, and CSV/XLSX duration columns use the selected unit; table headers/column names identify it.
 - Validation: API TypeScript build, production web build, i18n and UI literal checks pass; 9 shared conversion/format tests pass.
 - Caveats: 8 hours is the current day fallback; employee shift length is not wired to display conversion. Rule inputs retain the existing numeric-plus-unit storage to avoid changing rule semantics. Other pages and every PDF/payroll line have not all been converted to the screen selection; full app-wide duration lint/Playwright coverage is not implemented. DB-backed export integration and UI interaction tests were unavailable.
+
+## Item 3 — record history
+- Status: DONE-WITH-CAVEATS.
+- Reproduction: existing schema retained attendance/punch/rule audits and closed payroll snapshots, but payroll UI had no historical list and there was no unified history screen or persisted device sync-run table.
+- Root cause: history was implemented only as entity-specific audit tables/endpoints; payroll periods were fetched only for current-period selection.
+- Fix: added a paginated read-only payroll history API and UI with snapshot detail dialog. Existing date picker supports arbitrary past dates; existing per-day attendance/punch audit and Rules history remain. Closed payroll snapshots are read-only.
+- Validation: Prisma generate, API build, desktop production build, i18n and UI-literal checks pass. History UI/API could not be exercised against PostgreSQL because Docker is unavailable.
+- Caveats: unified searchable Activity page, device sync history, attendance range UI, employee monthly history calendar, history exports, audit completeness for login/backup/restore/settings, and long-term performance tests are not implemented. Existing attendance/rule history endpoints also have fixed result limits. See `docs/history-and-audit.md`.

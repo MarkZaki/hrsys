@@ -28,6 +28,7 @@ interface PayrollSummary {
   assumptions: { hoursPerWeek: number; workDaysPerWeek: number; weeksPerYear: number };
 }
 interface PeriodSnapshot { startsOn: string; endsOn: string; employeeCount: number; totalsByCurrency: Array<{ currency: string; amount: number }>; employees: Array<{ employeeId: string; employeeCode: string; fullName: string; currency: string; baseAmount: number; deductions: number; additions: number; netAmount: number; lines: Array<{ type: string; count: number; quantity: number; unit: string; rule: string; source: string; amount: number; dates: string[] }> }> }
+interface HistoryPeriod { id: string; startsOn: string; endsOn: string; status: string; snapshot: PeriodSnapshot }
 const formatDateInput = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const defaultStart = new Date(); defaultStart.setDate(defaultStart.getDate() - 6);
 
@@ -40,6 +41,15 @@ const PayrollPage: React.FC = () => {
   const [periodStart, setPeriodStart] = useState(formatDateInput(defaultStart)); const [periodEnd, setPeriodEnd] = useState(formatDateInput(new Date()));
   const [period, setPeriod] = useState<PeriodSnapshot | null>(null); const [periodId, setPeriodId] = useState(''); const [periodClosed, setPeriodClosed] = useState(false); const [periodBusy, setPeriodBusy] = useState(false);
   const [simulatorPunchCount, setSimulatorPunchCount] = useState(0);
+  const [historyPage, setHistoryPage] = useState(0);
+  const [history, setHistory] = useState<{ periods: HistoryPeriod[]; total: number; hasMore: boolean }>({ periods: [], total: 0, hasMore: false });
+  const [historySnapshot, setHistorySnapshot] = useState<PeriodSnapshot | null>(null);
+
+  useEffect(() => {
+    api.get('/payroll/periods/history', { params: { page: historyPage, pageSize: 20 } })
+      .then(({ data }) => setHistory(data))
+      .catch(() => toast.error(t('payrollPeriodLoadError')));
+  }, [historyPage, t]);
 
   useEffect(() => {
     api.get<PayrollSummary>('/payroll/weekly')
@@ -94,6 +104,15 @@ const PayrollPage: React.FC = () => {
           <TableContainer sx={{ overflowX: 'auto' }}><Table size="small"><TableHead><TableRow><TableCell>{t('employees')}</TableCell><TableCell align="right">{t('payrollBase')}</TableCell><TableCell align="right">{t('reportDeductions')}</TableCell><TableCell align="right">{t('payrollAdditions')}</TableCell><TableCell align="right">{t('reportNetPay')}</TableCell><TableCell>{t('payrollBreakdown')}</TableCell></TableRow></TableHead><TableBody>{period.employees.map((employee) => <TableRow key={employee.employeeId}><TableCell>{employee.fullName}<br /><small>{employee.employeeCode}</small></TableCell><TableCell align="right">{money(employee.baseAmount, employee.currency)}</TableCell><TableCell align="right">{money(employee.deductions, employee.currency)}</TableCell><TableCell align="right">{money(employee.additions, employee.currency)}</TableCell><TableCell align="right"><b>{money(employee.netAmount, employee.currency)}</b></TableCell><TableCell>{employee.lines.map((line, index) => <Stack key={`${line.type}-${index}`} spacing={0.5} sx={{ mb: 1 }}><Typography variant="caption">{t(`payrollLine_${line.type}`, line.type)}: {formatNumber(line.count)} · {formatNumber(line.quantity)} {t(`unit${line.unit[0].toUpperCase()}${line.unit.slice(1)}`, line.unit)} · {money(line.amount, employee.currency)} ({t(`ruleSource_${line.source}`, line.source)}: {t(line.rule, { defaultValue: line.rule })})</Typography><Stack direction="row" gap={0.5} sx={{ flexWrap: 'wrap' }}>{line.dates.map((date) => <Button key={date} size="small" component={Link} to={`/attendance?date=${date}&employeeId=${employee.employeeId}`} sx={{ minWidth: 0, p: 0.5, fontSize: '0.7rem' }}>{formatDate(`${date}T00:00:00`)}</Button>)}</Stack></Stack>)}</TableCell></TableRow>)}</TableBody></Table></TableContainer>
         </>}
       </CardContent></Card>
+      <Card sx={{ mb: 3 }}><CardContent>
+        <Typography variant="h6" fontWeight={750} sx={{ mb: 1 }}>{t('payrollHistory')}</Typography>
+        <TableContainer sx={{ overflowX: 'auto' }}><Table size="small"><TableHead><TableRow><TableCell>{t('periodStart')}</TableCell><TableCell>{t('periodEnd')}</TableCell><TableCell>{t('attendanceStatus')}</TableCell><TableCell>{t('payrollHistoryView')}</TableCell></TableRow></TableHead><TableBody>
+          {history.periods.map((row) => <TableRow key={row.id}><TableCell>{formatDate(row.startsOn)}</TableCell><TableCell>{formatDate(row.endsOn)}</TableCell><TableCell>{row.status === 'closed' ? t('periodClosed') : t('periodDraft')}</TableCell><TableCell><Button size="small" onClick={() => setHistorySnapshot(row.snapshot)}>{t('payrollHistoryView')}</Button></TableCell></TableRow>)}
+          {!history.periods.length && <TableRow><TableCell colSpan={4} align="center">{t('payrollHistoryEmpty')}</TableCell></TableRow>}
+        </TableBody></Table></TableContainer>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end', mt: 1 }}><Typography variant="caption" color="text.secondary">{t('historyPageInfo', { page: historyPage + 1, total: history.total })}</Typography><Button size="small" disabled={historyPage === 0} onClick={() => setHistoryPage((page) => page - 1)}>{t('historyPrevious')}</Button><Button size="small" disabled={!history.hasMore} onClick={() => setHistoryPage((page) => page + 1)}>{t('historyNext')}</Button></Stack>
+      </CardContent></Card>
+      <Dialog open={Boolean(historySnapshot)} onClose={() => setHistorySnapshot(null)} fullWidth maxWidth="lg"><DialogTitle>{t('payrollHistory')} · {historySnapshot ? `${formatDate(historySnapshot.startsOn)} – ${formatDate(historySnapshot.endsOn)}` : ''}</DialogTitle><DialogContent><Alert severity="info" sx={{ mb: 1 }}>{t('snapshotReadOnly')}</Alert>{historySnapshot?.employees.map((employee) => <Box key={employee.employeeId} sx={{ py: 1, borderBottom: 1, borderColor: 'divider' }}><Typography fontWeight={700}>{employee.fullName} · {employee.employeeCode}</Typography><Typography variant="body2">{t('payrollBase')}: {money(employee.baseAmount, employee.currency)} · {t('reportDeductions')}: {money(employee.deductions, employee.currency)} · {t('payrollAdditions')}: {money(employee.additions, employee.currency)} · {t('reportNetPay')}: {money(employee.netAmount, employee.currency)}</Typography>{employee.lines.map((line, index) => <Typography key={`${line.type}-${index}`} variant="caption" display="block">{t(`payrollLine_${line.type}`, line.type)}: {formatNumber(line.quantity)} {t(`unit${line.unit[0].toUpperCase()}${line.unit.slice(1)}`, line.unit)} · {money(line.amount, employee.currency)} ({t(`ruleSource_${line.source}`, line.source)}: {t(line.rule, { defaultValue: line.rule })})</Typography>)}</Box>)}</DialogContent><DialogActions><Button onClick={() => setHistorySnapshot(null)}>{t('close')}</Button></DialogActions></Dialog>
       <Dialog open={simulatorPunchCount > 0} onClose={() => setSimulatorPunchCount(0)}><DialogTitle>{t('simulatorTitle')}</DialogTitle><DialogContent><Alert severity="warning">{t('simulatorDataWarning', { count: simulatorPunchCount })}</Alert></DialogContent><DialogActions><Button onClick={() => setSimulatorPunchCount(0)}>{t('cancel')}</Button><Button color="warning" variant="contained" onClick={() => void closePeriod(true)}>{t('simulatorConfirmClose')}</Button></DialogActions></Dialog>
       {loading ? <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 240 }}><CircularProgress /></Box> : summary && <>
         <Stack direction="row" gap={2} sx={{ flexWrap: 'wrap', mb: 3 }}>
