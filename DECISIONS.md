@@ -154,3 +154,9 @@ The previous Arabic installer license and install guide contained invalid replac
 - Paginate payroll history at 20 rows, cap requested page size at 100, and preserve the existing current-period route contract.
 - Existing entity audit models are not sufficient evidence for a complete activity ledger. Document missing audit categories and do not label them as implemented.
 - Preserve all history indefinitely; no retention or cleanup job is added.
+
+## Desktop reliability round — item 4 decisions (2026-12-24)
+- Build the report hub from report types supported by existing attendance/payroll endpoints; do not suggest unsupported department comparison or device audit data is available.
+- Use bundled MUI progress bars as small accessible summaries to preserve offline operation and avoid adding an unneeded network-dependent chart package.
+- Keep the existing PDF/Excel/CSV and daily employee report flows while improving their selection and summary presentation. Do not alter report or payroll formulas.
+- The attempted Playwright crawl timed out at initial dashboard navigation; treat browser accessibility, screenshots and visual PDF checks as unverified.

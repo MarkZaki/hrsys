@@ -94,3 +94,8 @@ Before release, owner checks still required: (1) real-device 30-minute stability
 - Save and close a payroll period, browse it in Payroll history, and confirm the snapshot breakdown is read-only after later rule changes.
 - Browse the first, middle and last payroll history pages with more than 20 saved periods; verify order and count.
 - Verify attendance/punch/rule audits via their existing screens. Unified activity, sync history, attendance date ranges and employee monthly calendars remain incomplete and require follow-up before the full history requirement is considered satisfied.
+
+## Reports visual and accessibility checks
+- Review report hub cards and summary bars in light/dark and English/Arabic RTL; verify keyboard activation and screen-reader labels.
+- Select each report view and check the employee table, durations and exports for both a normal range and a maximum-size range.
+- The automated browser crawl timed out before the dashboard rendered. Capture a screenshot and browser console/logs on a working desktop setup; inspect generated Arabic PDF pages before release.

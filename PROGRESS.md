@@ -247,3 +247,11 @@ Baseline before this round's changes: full desktop Vitest reported 69 passing, 3
 - Fix: added a paginated read-only payroll history API and UI with snapshot detail dialog. Existing date picker supports arbitrary past dates; existing per-day attendance/punch audit and Rules history remain. Closed payroll snapshots are read-only.
 - Validation: Prisma generate, API build, desktop production build, i18n and UI-literal checks pass. History UI/API could not be exercised against PostgreSQL because Docker is unavailable.
 - Caveats: unified searchable Activity page, device sync history, attendance range UI, employee monthly history calendar, history exports, audit completeness for login/backup/restore/settings, and long-term performance tests are not implemented. Existing attendance/rule history endpoints also have fixed result limits. See `docs/history-and-audit.md`.
+
+## Item 4 — reports redesign
+- Status: DONE-WITH-CAVEATS.
+- Reproduction: Reports presented filters and tables only, with no report hub or visual period summary; important duration columns were difficult to compare.
+- Root cause: one basic overall report view exposed existing API data without report-specific presentation.
+- Fix: added four selectable report cards (attendance, lateness, absence and payroll), theme-aware accessible summary bars, explicit duration-unit handling, and retained the detailed employee/day view and export actions. No remote chart dependency was introduced.
+- Validation: API build and production web build pass, as do i18n and UI-literal checks; targeted duration/payroll tests pass. Browser crawl timed out on navigation to dashboard at 30 seconds; no screenshot/axe/PDF visual suite was completed. Docker unavailable.
+- Caveats: this is a partial redesign; it does not add department/shift/status filters, comparison trends, saved reports, column selection/grouping, detailed interactive charts, export preview, cross-report PDF visual verification or 150-employee performance numbers. See `docs/reports.md`.
