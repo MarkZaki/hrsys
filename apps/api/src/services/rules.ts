@@ -118,3 +118,13 @@ export async function readEffectiveRules(employeeId: string): Promise<{ global: 
 export function jsonValue(value: unknown) {
   return JSON.stringify(value);
 }
+
+export function mergeRuleOverrideValues(previous: Record<string, unknown>, patch: Partial<Record<RuleKey, unknown>>) {
+  const values = { ...previous };
+  const changes = Object.entries(patch).filter(([key, value]) => previous[key] !== value && !(value === null && previous[key] === undefined));
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) delete values[key];
+    else values[key] = value;
+  }
+  return { values, changes };
+}

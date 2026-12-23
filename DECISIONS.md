@@ -125,3 +125,8 @@ The previous Arabic installer license and install guide contained invalid replac
 - Poll jitter is ±10%, with a hard 15-second floor. Manual sync is debounced for five seconds and shares the same process queue and retry circuit as background sync.
 - ZKTeco's installed SDK returns full attendance snapshots and does not expose a durable incremental cursor. Keep full reads and idempotent database deduplication; do not invent a cursor that could skip punches.
 - Device read-only UI refreshes expose process-local retry state with DB status. A distributed lease/live notification channel is required before running multiple poller replicas or claiming immediate cross-client live status.
+
+## Desktop reliability round — item 5 decisions (2026-12-24)
+- An inherited rule input is read-only until its per-field switch is changed to override. This prevents a value that looks editable from being omitted as `null` on save.
+- Reset-all writes null for all known rule fields through the existing authenticated rules API and records inheritance changes in the existing `RuleChange` audit. It is an immediate persisted action, not an unsaved draft.
+- Existing global/employee override storage and payroll formulas remain untouched. The repository has no employee-profile route; this round does not create a new profile information architecture solely to duplicate rule controls.

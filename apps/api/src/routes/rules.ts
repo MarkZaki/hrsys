@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { Prisma } from '../generated-client';
 import prisma from '../prisma';
-import { jsonValue, readEffectiveRules, readGlobalRules, validateRulePatch } from '../services/rules';
+import { jsonValue, mergeRuleOverrideValues, readEffectiveRules, readGlobalRules, validateRulePatch } from '../services/rules';
 
 const actorId = (request: any) => request.user?.id as string | undefined;
 
@@ -61,11 +61,7 @@ export async function ruleRoutes(app: FastifyInstance) {
     if (parsed.error || !parsed.values) return reply.code(400).send({ error: parsed.error || 'Invalid overrides.' });
     const before = await prisma.employeeRuleOverride.findUnique({ where: { employeeId: id } });
     const previous = (before?.values && typeof before.values === 'object' && !Array.isArray(before.values) ? before.values : {}) as Record<string, unknown>;
-    const next: Record<string, unknown> = { ...previous };
-    for (const [key, value] of Object.entries(parsed.values)) {
-      if (value === null) delete next[key]; else next[key] = value;
-    }
-    const changes = Object.entries(parsed.values).filter(([key, value]) => previous[key] !== value && !(value === null && previous[key] === undefined));
+    const { values: next, changes } = mergeRuleOverrideValues(previous, parsed.values);
     if (changes.length > 0) {
       await prisma.$transaction(async (tx) => {
         await tx.employeeRuleOverride.upsert({

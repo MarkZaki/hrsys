@@ -111,12 +111,26 @@ const RulesPage: React.FC = () => {
     finally { setSavingEmployee(false); }
   };
 
-  const renderInput = (field: RuleDef, values: Record<string, unknown>, update: (key: string, value: unknown) => void) => {
+  const resetEmployeeRules = async () => {
+    if (!selectedEmployee) return;
+    setSavingEmployee(true);
+    try {
+      const payload = Object.fromEntries(definitions.map(({ key }) => [key, null]));
+      const { data } = await api.put(`/rules/employees/${selectedEmployee}`, { overrides: payload });
+      setOverrides(data.overrides || {});
+      setOverrideDraft(data.effective || globalRules);
+      toast.success(t('employeeRulesReset'));
+      await loadPage();
+    } catch { toast.error(t('rulesSaveFailed')); }
+    finally { setSavingEmployee(false); }
+  };
+
+  const renderInput = (field: RuleDef, values: Record<string, unknown>, update: (key: string, value: unknown) => void, disabled = false) => {
     const value = values[field.key] ?? '';
     const helper = <Tooltip title={t(field.help)}><InfoOutlined color="action" fontSize="small" /></Tooltip>;
-    if (field.kind === 'boolean') return <FormControlLabel sx={{ m: 0, minHeight: 56 }} control={<Checkbox checked={Boolean(value)} onChange={(event) => update(field.key, event.target.checked)} />} label={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><span>{field.key === 'singlePunchHalfDay' ? t(value ? 'enabled' : 'disabled') : t(value ? 'deduct' : 'doNotDeduct')}</span>{helper}</Stack>} />;
-    if (field.kind === 'select') return <FormControl fullWidth size="small"><InputLabel>{t(field.label)}</InputLabel><Select value={String(value)} label={t(field.label)} onChange={(event) => update(field.key, field.key === 'weekStartsOn' ? Number(event.target.value) : event.target.value)}>{field.options?.map(([option, label]) => <MenuItem key={option} value={option}>{t(label)}</MenuItem>)}</Select></FormControl>;
-    return <TextField fullWidth size="small" type={field.kind === 'number' ? 'number' : 'text'} label={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>{t(field.label)}{helper}</Stack>} value={value} onChange={(event) => update(field.key, field.kind === 'number' ? (event.target.value === '' ? null : Number(event.target.value)) : event.target.value)} slotProps={{ htmlInput: { min: field.min, max: field.max, step: field.step } }} />;
+    if (field.kind === 'boolean') return <FormControlLabel disabled={disabled} sx={{ m: 0, minHeight: 56 }} control={<Checkbox disabled={disabled} checked={Boolean(value)} onChange={(event) => update(field.key, event.target.checked)} />} label={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><span>{field.key === 'singlePunchHalfDay' ? t(value ? 'enabled' : 'disabled') : t(value ? 'deduct' : 'doNotDeduct')}</span>{helper}</Stack>} />;
+    if (field.kind === 'select') return <FormControl fullWidth size="small" disabled={disabled}><InputLabel>{t(field.label)}</InputLabel><Select value={String(value)} label={t(field.label)} onChange={(event) => update(field.key, field.key === 'weekStartsOn' ? Number(event.target.value) : event.target.value)}>{field.options?.map(([option, label]) => <MenuItem key={option} value={option}>{t(label)}</MenuItem>)}</Select></FormControl>;
+    return <TextField fullWidth disabled={disabled} size="small" type={field.kind === 'number' ? 'number' : 'text'} label={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>{t(field.label)}{helper}</Stack>} value={value} onChange={(event) => update(field.key, field.kind === 'number' ? (event.target.value === '' ? null : Number(event.target.value)) : event.target.value)} slotProps={{ htmlInput: { min: field.min, max: field.max, step: field.step } }} />;
   };
 
   const overriddenFieldCount = useMemo(() => Object.keys(overrides).length, [overrides]);
@@ -167,12 +181,12 @@ const RulesPage: React.FC = () => {
                   if (event.target.checked) setOverrides((current) => { const next = { ...current }; delete next[field.key]; return next; });
                   else { setOverrides((current) => ({ ...current, [field.key]: true })); setOverrideDraft((current) => ({ ...current, [field.key]: globalRules[field.key] })); }
                 }} />} label={<Typography variant="caption" color="text.secondary">{t(inherited ? 'inheritGlobal' : 'overrideGlobal')}</Typography>} />
-                {renderInput(field, overrideDraft, (key, value) => setOverrideDraft((current) => ({ ...current, [key]: value })))}
+                {renderInput(field, overrideDraft, (key, value) => setOverrideDraft((current) => ({ ...current, [key]: value })), inherited)}
               </Stack>
             </Grid>;
           })}
         </Grid>
-        <Box><Button variant="contained" startIcon={<SaveRounded />} disabled={savingEmployee} onClick={() => void saveEmployee()}>{savingEmployee ? t('saving') : t('saveEmployeeRules')}</Button></Box>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}><Button variant="contained" startIcon={<SaveRounded />} disabled={savingEmployee} onClick={() => void saveEmployee()}>{savingEmployee ? t('saving') : t('saveEmployeeRules')}</Button><Button disabled={savingEmployee || overriddenFieldCount === 0} onClick={() => void resetEmployeeRules()}>{t('resetAllOverrides')}</Button></Box>
       </>}
     </Stack></SectionCard>
 
