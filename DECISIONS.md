@@ -134,3 +134,10 @@ The previous Arabic installer license and install guide contained invalid replac
 ## Desktop reliability round — item 7 decisions (2026-12-24)
 - Packaged Tickin is a per-user local desktop app. Its embedded API and database bind only to loopback; Host/Client LAN service belongs to the Docker deployment, not the packaged runtime. This removes unsolicited inbound firewall prompts and narrows local API exposure.
 - The exact user-visible startup message was not provided, and the existing built executable predates current source. Treat `0.0.0.0` binding as a verified unsafe configuration and plausible cause, not proof of the reported dialog. The new smoke logs catch known dialog paths; collect the documented logs if a different error remains.
+
+## Desktop reliability round — item 6 decisions (2026-12-24)
+- Rule versions store full value snapshots per scope and effective date. Same-date later edits take precedence by creation timestamp; a change never overwrites an earlier version.
+- Attendance and payroll use each work date's applicable version. Payroll base amounts are apportioned by day using the unchanged weekly-rate and payroll math; line items are merged by type/rule/source/unit after each day is calculated.
+- A migration cannot infer historical values from old audit timestamps; current persisted values are installed as a baseline effective 1970-01-01. Earlier history rows keep a null effective date.
+- Saturday is the default payroll week start for new installations as requested. Existing stored week-start preferences are retained because an old Sunday value may be intentional.
+- The effective-date dialog defaults to next week. Closed periods are protected, but no audited reopen UI is present, so affected dates are refused. Impact preview currently reports affected active employee count only and explicitly discloses that a monetary dry-run is unavailable.

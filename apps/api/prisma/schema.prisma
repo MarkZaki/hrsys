@@ -71,6 +71,7 @@ model Employee {
   branch   Branch? @relation(fields: [homeBranchId], references: [id])
   devicePins DevicePin[]
   ruleOverride EmployeeRuleOverride?
+  ruleVersions RuleVersion[]
   attendanceRecords AttendanceRecord[]
   rawPunches RawPunch[]
   shiftAssignments ShiftAssignment[]
@@ -226,9 +227,25 @@ model RuleChange {
   oldValue    String?
   newValue    String?
   changedById String?
+  effectiveFrom DateTime? @db.Date
   changedAt   DateTime @default(now())
 
   @@index([scope, employeeId, changedAt])
+}
+
+model RuleVersion {
+  id            String   @id @default(uuid())
+  scopeKey      String
+  scope         String
+  employeeId    String?
+  effectiveFrom DateTime @db.Date
+  values        Json
+  changedById   String?
+  createdAt     DateTime @default(now())
+
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  @@index([scopeKey, effectiveFrom, createdAt])
+  @@index([employeeId, effectiveFrom])
 }
 
 model AttendanceRecord {

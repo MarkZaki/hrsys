@@ -77,3 +77,9 @@ Before release, owner checks still required: (1) real-device 30-minute stability
 - [ ] Verify employee rule exceptions in a live DB: create overrides including zero and false, reload Rules, restart API, confirm Host and Client see the same values, and confirm attendance classification and payroll breakdown identify/use the override. Use reset-all and confirm inherited global values and rule history.
 
 - [ ] **New Windows build startup:** install the rebuilt NSIS build on a clean PC; test first launch, warm launch, reboot, device offline, and another process using the preferred API/DB ports. Confirm no firewall/error dialog appears, sign in and navigate the app. Keep `desktop.log`, `api.log`, `postgres.log`, and Electron console output if any failure remains.
+
+## Effective-dated rule verification
+- Exercise current-week, next-week, and custom-date saves in English and Arabic; confirm displayed date, history effective date, and Saturday week boundary on a fresh database.
+- Upgrade a copy of an existing database: confirm current settings are preserved as the baseline, legacy history remains, and migration does not remove or rewrite attendance/payroll data.
+- Verify attendance on either side of a custom rule date and preview payroll where a rule changes mid-period. Confirm closed payroll snapshots are unchanged and rules cannot be changed inside a closed period.
+- Monetary impact preview and audited reopen path are not implemented; review those limitations before production use.

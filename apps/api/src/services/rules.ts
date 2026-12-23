@@ -33,7 +33,7 @@ export const DEFAULT_RULES = {
   payrollPeriod: 'weekly',
   workDaysPerWeek: 6,
   hoursPerWorkday: 8,
-  weekStartsOn: 0,
+  weekStartsOn: 6,
   duplicatePunchWindow: 3,
   duplicatePunchWindowUnit: 'minutes',
 } as const;
@@ -100,20 +100,54 @@ export async function ensureRuleSettings() {
   });
 }
 
-export async function readGlobalRules(): Promise<RuleValues> {
+const baselineDate = new Date('1970-01-01T00:00:00.000Z');
+export const ruleDay = (value: Date) => new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
+
+/** Seed the current persisted settings as the initial version without mutating legacy rows. */
+export async function ensureRuleVersions() {
   await ensureRuleSettings();
   const stored = await prisma.ruleSettings.findUniqueOrThrow({ where: { id: 'global' } });
-  return { ...DEFAULT_RULES, ...objectValues(stored.values) } as RuleValues;
+  if (!await prisma.ruleVersion.findFirst({ where: { scopeKey: 'global' }, select: { id: true } })) {
+    await prisma.ruleVersion.create({ data: { scopeKey: 'global', scope: 'global', effectiveFrom: baselineDate, values: stored.values as Prisma.InputJsonValue } });
+  }
+  const overrides = await prisma.employeeRuleOverride.findMany();
+  const existing = new Set((await prisma.ruleVersion.findMany({ where: { scopeKey: { in: overrides.map((row) => `employee:${row.employeeId}`) } }, select: { scopeKey: true } })).map((row) => row.scopeKey));
+  const missing = overrides.filter((row) => Object.keys(objectValues(row.values)).length && !existing.has(`employee:${row.employeeId}`));
+  if (missing.length) await prisma.ruleVersion.createMany({ data: missing.map((row) => ({ scopeKey: `employee:${row.employeeId}`, scope: 'employee', employeeId: row.employeeId, effectiveFrom: baselineDate, values: row.values as Prisma.InputJsonValue })) });
 }
 
-export async function readEffectiveRules(employeeId: string): Promise<{ global: RuleValues; overrides: Partial<Record<RuleKey, unknown>>; effective: RuleValues }> {
-  const [global, row] = await Promise.all([
-    readGlobalRules(),
-    prisma.employeeRuleOverride.findUnique({ where: { employeeId } }),
-  ]);
-  const overrides = objectValues(row?.values);
+export async function readRulesForEmployeesAt(employeeIds: string[], date: Date) {
+  await ensureRuleVersions();
+  const day = ruleDay(date);
+  const keys = ['global', ...employeeIds.map((id) => `employee:${id}`)];
+  const rows = await prisma.ruleVersion.findMany({ where: { scopeKey: { in: keys }, effectiveFrom: { lte: day } }, orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }] });
+  const latest = new Map<string, typeof rows[number]>();
+  for (const row of rows) if (!latest.has(row.scopeKey)) latest.set(row.scopeKey, row);
+  const stored = await prisma.ruleSettings.findUniqueOrThrow({ where: { id: 'global' } });
+  const global = { ...DEFAULT_RULES, ...objectValues(latest.get('global')?.values ?? stored.values) } as RuleValues;
+  const overrides = new Map<string, Partial<Record<RuleKey, unknown>>>();
+  for (const id of employeeIds) {
+    const row = latest.get(`employee:${id}`);
+    if (row) overrides.set(id, objectValues(row.values));
+  }
+  return { global, overrides };
+}
+
+export async function readGlobalRulesAt(date: Date): Promise<RuleValues> {
+  return (await readRulesForEmployeesAt([], date)).global;
+}
+
+export async function readGlobalRules(): Promise<RuleValues> {
+  return readGlobalRulesAt(new Date());
+}
+
+export async function readEffectiveRulesAt(employeeId: string, date: Date): Promise<{ global: RuleValues; overrides: Partial<Record<RuleKey, unknown>>; effective: RuleValues }> {
+  const { global, overrides: map } = await readRulesForEmployeesAt([employeeId], date);
+  const overrides = map.get(employeeId) || {};
   return { global, overrides, effective: { ...global, ...overrides } as RuleValues };
 }
+
+export async function readEffectiveRules(employeeId: string) { return readEffectiveRulesAt(employeeId, new Date()); }
 
 export function jsonValue(value: unknown) {
   return JSON.stringify(value);

@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import prisma from '../prisma';
-import { readGlobalRules } from '../services/rules';
+import { readGlobalRules, readRulesForEmployeesAt } from '../services/rules';
 import { classifyAttendance, deduplicatePunches } from '../services/attendance-classifier';
 
 const dayStart = (day: string) => new Date(`${day}T00:00:00.000Z`);
@@ -28,13 +28,12 @@ export async function attendanceRoutes(app: FastifyInstance) {
     const day = dayStart(date); const next = plusDays(day, 1);
     const employees = await prisma.employee.findMany({ where: { status: 'active', ...(employeeId ? { id: employeeId } : {}) }, orderBy: { fullName: 'asc' } });
     const employeeIds = employees.map((e) => e.id);
-    const [assignments, existingRows, holiday, pins, globalRules, overrides, branch] = await Promise.all([
+    const [assignments, existingRows, holiday, pins, ruleSet, branch] = await Promise.all([
       prisma.shiftAssignment.findMany({ where: { employeeId: { in: employeeIds }, effectiveFrom: { lte: day }, OR: [{ effectiveTo: null }, { effectiveTo: { gte: day } }] }, orderBy: { effectiveFrom: 'desc' } }),
       prisma.attendanceRecord.findMany({ where: { employeeId: { in: employeeIds }, workDate: day } }),
       prisma.publicHoliday.findUnique({ where: { date: day } }),
       prisma.devicePin.findMany({ where: { employeeId: { in: employeeIds } }, select: { employeeId: true, deviceId: true, pin: true } }),
-      readGlobalRules(),
-      prisma.employeeRuleOverride.findMany({ where: { employeeId: { in: employeeIds } } }),
+      readRulesForEmployeesAt(employeeIds, day),
       prisma.branch.findFirst({ where: { code: 'DEFAULT' }, select: { timezone: true } }),
     ]);
     const rawPunches = await prisma.rawPunch.findMany({ where: { voidedAt: null, punchedAt: { gte: plusDays(day, -1), lt: plusDays(next, 1) }, OR: [{ employeeId: { in: employeeIds } }, ...pins.map((p) => ({ deviceId: p.deviceId, pin: p.pin }))] }, orderBy: { punchedAt: 'asc' } });
@@ -48,7 +47,8 @@ export async function attendanceRoutes(app: FastifyInstance) {
     const assignmentByEmployee = new Map<string, typeof assignments[number]>();
     for (const assignment of assignments) if (!assignmentByEmployee.has(assignment.employeeId)) assignmentByEmployee.set(assignment.employeeId, assignment);
     const recordByEmployee = new Map(existingRows.map((r) => [r.employeeId, r]));
-    const overrideByEmployee = new Map(overrides.map((r) => [r.employeeId, r.values as Record<string, unknown>]));
+    const overrideByEmployee = ruleSet.overrides;
+    const globalRules = ruleSet.global;
     const rows = await Promise.all(employees.map(async (employee) => {
       const assignment = assignmentByEmployee.get(employee.id);
       const startText = assignment?.shiftStart ?? employee.shiftStart;

@@ -12,6 +12,7 @@ describe('configurable attendance and payroll rules', () => {
       absenceWithPermissionDays: 1,
       absenceWithoutPermissionDays: 1.5,
       payrollPeriod: 'weekly',
+      weekStartsOn: 6,
     });
   });
 

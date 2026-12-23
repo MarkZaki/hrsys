@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert, Box, Button, Checkbox, Chip, FormControl, FormControlLabel,
-  Grid, InputLabel, MenuItem, Select, Stack, Switch, TextField, Tooltip, Typography,
+  Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel,
+  Grid, InputLabel, MenuItem, Radio, RadioGroup, Select, Stack, Switch, TextField, Tooltip, Typography,
 } from '@mui/material';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import SaveRounded from '@mui/icons-material/SaveRounded';
@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 import api from '../apiWrapper';
 import PageHeader from '../components/PageHeader';
 import SectionCard from '../components/SectionCard';
-import { formatDateTime, formatNumber } from '../format';
+import { formatDate, formatDateTime, formatNumber } from '../format';
 
 type RuleDef = { key: string; label: string; help: string; kind: 'number' | 'boolean' | 'select' | 'text'; options?: Array<[string, string]>; min?: number; max?: number; step?: string };
 const definitions: RuleDef[] = [
@@ -48,8 +48,9 @@ const definitions: RuleDef[] = [
   { key: 'duplicatePunchWindow', label: 'duplicatePunchWindow', help: 'duplicatePunchWindowHelp', kind: 'number', min: 0, max: 10080, step: '1' },
   { key: 'duplicatePunchWindowUnit', label: 'duplicatePunchWindowUnit', help: 'thresholdUnitHelp', kind: 'select', options: [['minutes', 'unitMinutes'], ['hours', 'unitHours']] },
 ];
+const localDateString = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
 interface EmployeeOption { id: string; fullName: string; employeeCode: string }
-interface HistoryItem { id: string; field: string; scope: string; oldValue?: string | null; newValue?: string | null; changedByName?: string | null; changedAt: string }
+interface HistoryItem { id: string; field: string; scope: string; oldValue?: string | null; newValue?: string | null; changedByName?: string | null; changedAt: string; effectiveFrom?: string | null }
 
 const RulesPage: React.FC = () => {
   const { t } = useTranslation();
@@ -64,6 +65,10 @@ const RulesPage: React.FC = () => {
   const [overrideNames, setOverrideNames] = useState<Array<{ id: string; fullName: string; fields: string[] }>>([]);
   const [savingGlobal, setSavingGlobal] = useState(false);
   const [savingEmployee, setSavingEmployee] = useState(false);
+  const [pendingSave, setPendingSave] = useState<'global' | 'employee' | 'reset' | null>(null);
+  const [effectiveChoice, setEffectiveChoice] = useState<'current' | 'next' | 'custom'>('next');
+  const [customEffectiveDate, setCustomEffectiveDate] = useState('');
+  const [impact, setImpact] = useState<{ employeesAffected: number; closedPeriod: { startsOn: string; endsOn: string } | null } | null>(null);
 
   const loadPage = useCallback(async () => {
     const [rules, people] = await Promise.all([api.get('/rules'), api.get<EmployeeOption[]>('/employees')]);
@@ -87,42 +92,51 @@ const RulesPage: React.FC = () => {
     } catch { toast.error(t('rulesLoadFailed')); }
   };
 
-  const saveGlobal = async () => {
-    setSavingGlobal(true);
-    try {
-      await api.put('/rules', globalDraft);
-      toast.success(t('rulesSaved'));
-      await loadPage();
-      if (selectedEmployee) await loadEmployee(selectedEmployee);
-    } catch { toast.error(t('rulesSaveFailed')); }
-    finally { setSavingGlobal(false); }
+  const saveGlobal = () => { setEffectiveChoice('next'); setPendingSave('global'); };
+  const saveEmployee = () => { setEffectiveChoice('next'); setPendingSave('employee'); };
+  const resetEmployeeRules = () => { setEffectiveChoice('next'); setPendingSave('reset'); };
+
+  const effectiveDateValue = () => {
+    const today = new Date();
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const weekStart = Number(globalRules.weekStartsOn ?? 0);
+    start.setDate(start.getDate() - ((start.getDay() - weekStart + 7) % 7));
+    if (effectiveChoice === 'current') return localDateString(start);
+    if (effectiveChoice === 'next') start.setDate(start.getDate() + 7);
+    return effectiveChoice === 'custom' ? customEffectiveDate : localDateString(start);
   };
 
-  const saveEmployee = async () => {
-    setSavingEmployee(true);
-    try {
-      const payload = Object.fromEntries(definitions.map(({ key }) => [key, Object.prototype.hasOwnProperty.call(overrides, key) ? overrideDraft[key] : null]));
-      const { data } = await api.put(`/rules/employees/${selectedEmployee}`, { overrides: payload });
-      setOverrides(data.overrides || {});
-      setOverrideDraft(data.effective || {});
-      toast.success(t('employeeRulesSaved'));
-      await loadPage();
-    } catch { toast.error(t('rulesSaveFailed')); }
-    finally { setSavingEmployee(false); }
-  };
+  useEffect(() => {
+    if (!pendingSave) { setImpact(null); return; }
+    const effectiveFrom = effectiveDateValue();
+    if (!effectiveFrom) { setImpact(null); return; }
+    void api.get('/rules/impact', { params: { effectiveFrom, ...(pendingSave !== 'global' ? { employeeId: selectedEmployee } : {}) } }).then(({ data }) => setImpact(data)).catch(() => setImpact(null));
+  }, [pendingSave, effectiveChoice, customEffectiveDate, selectedEmployee, globalRules.weekStartsOn]);
 
-  const resetEmployeeRules = async () => {
-    if (!selectedEmployee) return;
-    setSavingEmployee(true);
+  const confirmRuleSave = async () => {
+    if (!pendingSave) return;
+    const effectiveFrom = effectiveDateValue();
+    if (!effectiveFrom || (effectiveChoice === 'custom' && !customEffectiveDate)) { toast.error(t('ruleEffectiveDateInvalid')); return; }
+    setSavingGlobal(pendingSave === 'global'); setSavingEmployee(pendingSave !== 'global');
     try {
-      const payload = Object.fromEntries(definitions.map(({ key }) => [key, null]));
-      const { data } = await api.put(`/rules/employees/${selectedEmployee}`, { overrides: payload });
-      setOverrides(data.overrides || {});
-      setOverrideDraft(data.effective || globalRules);
-      toast.success(t('employeeRulesReset'));
-      await loadPage();
-    } catch { toast.error(t('rulesSaveFailed')); }
-    finally { setSavingEmployee(false); }
+      if (pendingSave === 'global') {
+        await api.put('/rules', { values: globalDraft, effectiveFrom });
+        toast.success(t('rulesSavedEffective', { date: formatDate(`${effectiveFrom}T00:00:00`) }));
+        await loadPage();
+        if (selectedEmployee) await loadEmployee(selectedEmployee);
+      } else {
+        const payload = pendingSave === 'reset' ? Object.fromEntries(definitions.map(({ key }) => [key, null])) : Object.fromEntries(definitions.map(({ key }) => [key, Object.prototype.hasOwnProperty.call(overrides, key) ? overrideDraft[key] : null]));
+        const { data } = await api.put(`/rules/employees/${selectedEmployee}`, { overrides: payload, effectiveFrom });
+        setOverrides(data.overrides || {});
+        setOverrideDraft(data.effective || {});
+        toast.success(t(pendingSave === 'reset' ? 'employeeRulesReset' : 'employeeRulesSavedEffective', { date: formatDate(`${effectiveFrom}T00:00:00`) }));
+        await loadPage();
+      }
+      setPendingSave(null);
+    } catch (error) {
+      const data = (error as { response?: { data?: { error?: string } } }).response?.data;
+      toast.error(data?.error === 'RULE_DATE_IN_CLOSED_PERIOD' ? t('ruleDateClosedPeriod') : t('rulesSaveFailed'));
+    } finally { setSavingGlobal(false); setSavingEmployee(false); }
   };
 
   const renderInput = (field: RuleDef, values: Record<string, unknown>, update: (key: string, value: unknown) => void, disabled = false) => {
@@ -194,9 +208,24 @@ const RulesPage: React.FC = () => {
       <Typography variant="h6">{t('ruleChangeHistory')}</Typography>
       {history.length === 0 ? <Typography color="text.secondary">{t('noRuleChanges')}</Typography> : history.map((entry) => <Stack key={entry.id} direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ py: 1, borderBottom: 1, borderColor: 'divider', justifyContent: 'space-between' }}>
         <Typography variant="body2" fontWeight={650}>{t(entry.field)} · {entry.scope === 'global' ? t('globalScope') : t('employeeScope')}</Typography>
-        <Typography variant="caption" color="text.secondary">{entry.changedByName || t('unknownActor')} · {formatDateTime(entry.changedAt)} · {ruleValueText(entry.oldValue ?? null)} → {ruleValueText(entry.newValue ?? null)}</Typography>
+        <Typography variant="caption" color="text.secondary">{entry.changedByName || t('unknownActor')} · {formatDateTime(entry.changedAt)} · {t('ruleEffectiveFrom')}: {entry.effectiveFrom ? formatDate(`${entry.effectiveFrom}T00:00:00`) : t('notRecorded')} · {ruleValueText(entry.oldValue ?? null)} → {ruleValueText(entry.newValue ?? null)}</Typography>
       </Stack>)}
     </Stack></SectionCard>
+    <Dialog open={Boolean(pendingSave)} onClose={() => setPendingSave(null)} fullWidth maxWidth="sm">
+      <DialogTitle>{t('ruleEffectiveTitle')}</DialogTitle>
+      <DialogContent><Stack spacing={1.5} sx={{ pt: 1 }}>
+        <Typography variant="body2" color="text.secondary">{t('ruleEffectiveHelp')}</Typography>
+        <RadioGroup value={effectiveChoice} onChange={(event) => setEffectiveChoice(event.target.value as 'current' | 'next' | 'custom')}>
+          <FormControlLabel value="current" control={<Radio />} label={t('ruleEffectiveCurrentWeek')} />
+          <FormControlLabel value="next" control={<Radio />} label={t('ruleEffectiveNextWeek')} />
+          <FormControlLabel value="custom" control={<Radio />} label={t('ruleEffectiveCustom')} />
+        </RadioGroup>
+        {effectiveChoice === 'custom' && <TextField type="date" label={t('ruleEffectiveDate')} value={customEffectiveDate} onChange={(event) => setCustomEffectiveDate(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />}
+        {impact && <Alert severity={impact.closedPeriod ? 'error' : 'info'}>{impact.closedPeriod ? t('ruleDateClosedPeriod') : t('ruleImpactEmployees', { employees: formatNumber(impact.employeesAffected), date: formatDate(`${effectiveDateValue()}T00:00:00`) })}</Alert>}
+        <Alert severity="warning">{t('ruleImpactEstimateUnavailable')}</Alert>
+      </Stack></DialogContent>
+      <DialogActions><Button onClick={() => setPendingSave(null)}>{t('cancel')}</Button><Button variant="contained" disabled={Boolean(impact?.closedPeriod) || (effectiveChoice === 'custom' && !customEffectiveDate) || savingGlobal || savingEmployee} onClick={() => void confirmRuleSave()}>{savingGlobal || savingEmployee ? t('saving') : t('applyRules')}</Button></DialogActions>
+    </Dialog>
   </Stack>;
 };
 
