@@ -16,6 +16,7 @@ import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
 import LightModeRounded from '@mui/icons-material/LightModeRounded';
 import MenuRounded from '@mui/icons-material/MenuRounded';
+import KeyRounded from '@mui/icons-material/KeyRounded';
 import {
   AppBar,
   Avatar,
@@ -41,6 +42,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { Language, usePreferences } from '../context/PreferencesContext';
 import { multiBranchEnabled, simulatorEnabled } from '../config';
+import ChangePasswordDialog from './ChangePasswordDialog';
 
 const drawerWidth = 256;
 
@@ -53,6 +55,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   const navItems = [
     { label: t('overview'), to: '/dashboard', icon: <DashboardOutlined /> },
@@ -102,6 +105,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
 
       <Box sx={{ flex: 1 }} />
       <Divider sx={{ mb: 2 }} />
+      <Tooltip title={t('changePassword')}><IconButton aria-label={t('changePassword')} onClick={() => setPasswordOpen(true)} sx={{ alignSelf: 'flex-start', mb: 1 }}><KeyRounded fontSize="small" /></IconButton></Tooltip>
       <Stack direction="row" spacing={1.5} sx={{ px: 1, py: 0.5, alignItems: 'center' }}>
         <Avatar sx={{ width: 36, height: 36, bgcolor: 'secondary.main', color: '#fff', fontWeight: 700 }}>A</Avatar>
         <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -118,6 +122,7 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
   );
 
   return (
+    <>
     <Box dir={direction} sx={{ minHeight: '100vh', bgcolor: 'background.default', display: 'flex' }}>
       <Box component="nav" id="app-navigation" sx={{ width: { md: drawerWidth }, flexShrink: { md: 0 } }} aria-label={t('overview')}>
         <Drawer
@@ -164,6 +169,8 @@ const AppShell: React.FC<React.PropsWithChildren> = ({ children }) => {
         </Box>
       </Box>
     </Box>
+      <ChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} />
+    </>
   );
 };
 

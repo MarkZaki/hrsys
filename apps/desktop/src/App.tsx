@@ -17,13 +17,14 @@ import BackupPage from './pages/BackupPage';
 import RulesPage from './pages/RulesPage';
 import AttendancePage from './pages/AttendancePage';
 import ReportsPage from './pages/ReportsPage';
+import ChangePasswordDialog from './components/ChangePasswordDialog';
 import { Box, CircularProgress } from '@mui/material';
 import { multiBranchEnabled } from './config';
 import { simulatorEnabled } from './config';
 import SimulatorPage from './pages/SimulatorPage';
 
 const App: React.FC = () => {
-  const { token, role, ready } = useAuth();
+  const { token, role, ready, mustChangePassword } = useAuth();
   const { mode } = usePreferences();
 
   if (!ready) return <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
@@ -38,6 +39,8 @@ const App: React.FC = () => {
       <Toaster position="top-center" theme={mode} toastOptions={{ duration: 3500 }} />
     </>;
   }
+
+  if (mustChangePassword) return <><ChangePasswordDialog open required onClose={() => undefined} /><Toaster position="top-center" theme={mode} /></>;
 
   return (
     <AppShell>

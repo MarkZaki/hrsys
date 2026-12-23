@@ -2,6 +2,9 @@ import { FastifyInstance } from 'fastify';
 import { Prisma } from '../generated-client';
 import prisma from '../prisma';
 import { createAndSendUserAction } from '../services/user-actions';
+import { randomBytes } from 'node:crypto';
+import bcrypt from 'bcryptjs';
+import { passwordProblem } from '../services/password-policy';
 
 const userSelection = {
   id: true,
@@ -13,6 +16,8 @@ const userSelection = {
   deactivatedAt: true,
   emailVerifiedAt: true,
   lastLoginAt: true,
+  mustChangePassword: true,
+  lockedUntil: true,
   createdAt: true,
   updatedAt: true,
   actionTokens: {
@@ -233,5 +238,28 @@ export async function userRoutes(app: FastifyInstance) {
     if (!user.emailVerifiedAt) return reply.code(409).send({ error: 'Verify this email with the invitation link before sending password resets' });
     const reset = await createAndSendUserAction({ userId: user.id, email: user.email, fullName: user.fullName, kind: 'password_reset', createdById: (req as any).user.id });
     return { message: 'Password reset email sent', reset };
+  });
+
+  app.post('/:id/set-temporary-password', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const body = req.body as { password?: string };
+    const user = await prisma.user.findUnique({ where: { id }, select: { id: true, username: true, active: true, deactivatedAt: true } });
+    if (!user) return reply.code(404).send({ code: 'USER_NOT_FOUND' });
+    if (!user.active || user.deactivatedAt) return reply.code(409).send({ code: 'USER_INACTIVE' });
+    const password = body.password || randomBytes(18).toString('base64url');
+    const issue = passwordProblem(password, user.username);
+    if (issue) return reply.code(400).send({ code: `PASSWORD_${issue.toUpperCase()}` });
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id }, data: { passwordHash: await bcrypt.hash(password, 12), mustChangePassword: true, tokenVersion: { increment: 1 }, failedLoginCount: 0, lockedUntil: null } });
+      await tx.passwordAudit.create({ data: { userId: id, actorId: (req as any).user.id, source: 'admin_reset' } });
+    });
+    return { reset: true, temporaryPassword: password };
+  });
+
+  app.post('/:id/unlock', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const result = await prisma.user.updateMany({ where: { id }, data: { failedLoginCount: 0, lockedUntil: null } });
+    if (!result.count) return reply.code(404).send({ code: 'USER_NOT_FOUND' });
+    return { unlocked: true };
   });
 }

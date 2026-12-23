@@ -3,6 +3,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../prisma';
 import { createAndSendUserAction, hashActionToken } from '../services/user-actions';
+import { passwordProblem, failedLoginPolicy } from '../services/password-policy';
+import { timingSafeEqual } from 'node:crypto';
 
 const JWT_SECRET: string = (() => {
   const secret = process.env.JWT_SECRET;
@@ -17,6 +19,7 @@ const publicRoutes = new Set([
   '/auth/validate-action-token',
   '/auth/set-password',
   '/health',
+  '/internal/cli/reset-password',
 ]);
 const loginAttempts = new Map<string, { count: number; since: number }>();
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
@@ -47,23 +50,67 @@ export async function authRoutes(app: FastifyInstance) {
         ],
       },
     });
+    const policy = failedLoginPolicy();
+    if (user?.lockedUntil && user.lockedUntil > new Date()) return reply.code(423).send({ code: 'ACCOUNT_LOCKED', retryAt: user.lockedUntil.toISOString() });
     if (!user?.active || !['admin', 'hr'].includes(user.role) || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
       attempt.count++;
+      if (user) {
+        const count = user.failedLoginCount + 1;
+        await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: count >= policy.maxAttempts ? 0 : count, ...(count >= policy.maxAttempts ? { lockedUntil: new Date(Date.now() + policy.lockMs) } : {}) } });
+      }
       return reply.code(401).send({ error: 'Invalid credentials' });
     }
     loginAttempts.delete(ip);
 
     const loggedIn = await prisma.user.update({
       where: { id: user.id },
-      data: { lastLoginAt: new Date() },
-      select: { id: true, role: true, tokenVersion: true },
+      data: { lastLoginAt: new Date(), failedLoginCount: 0, lockedUntil: null },
+      select: { id: true, role: true, tokenVersion: true, mustChangePassword: true },
     });
     const token = jwt.sign(
-      { sub: loggedIn.id, role: loggedIn.role, ver: loggedIn.tokenVersion },
+      { sub: loggedIn.id, role: loggedIn.role, ver: loggedIn.tokenVersion, mustChangePassword: loggedIn.mustChangePassword },
       JWT_SECRET,
       { expiresIn: '8h' },
     );
     return { token };
+  });
+
+  app.post('/auth/change-password', async (req, reply) => {
+    const body = req.body as { currentPassword?: string; newPassword?: string };
+    const actor = (req as any).user as { id: string } | undefined;
+    if (!actor) return reply.code(401).send({ code: 'AUTH_REQUIRED' });
+    const user = await prisma.user.findUnique({ where: { id: actor.id } });
+    if (!user?.passwordHash || !body.currentPassword || !(await bcrypt.compare(body.currentPassword, user.passwordHash))) return reply.code(400).send({ code: 'CURRENT_PASSWORD_INVALID' });
+    const issue = passwordProblem(body.newPassword || '', user.username, body.currentPassword);
+    if (issue) return reply.code(400).send({ code: `PASSWORD_${issue.toUpperCase()}` });
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(body.newPassword!, 12), mustChangePassword: false, tokenVersion: { increment: 1 }, failedLoginCount: 0, lockedUntil: null } });
+      await tx.passwordAudit.create({ data: { userId: user.id, actorId: user.id, source: 'self_service' } });
+    });
+    return { changed: true };
+  });
+
+  app.post('/internal/cli/reset-password', async (req, reply) => {
+    const expected = process.env.TICKIN_LOCAL_CLI_KEY || '';
+    const supplied = String(req.headers['x-tickin-cli-key'] || '');
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.ip);
+    if (!expected || !local || supplied.length !== expected.length || !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) return reply.code(404).send({ code: 'NOT_FOUND' });
+    const body = req.body as { action?: string; username?: string; password?: string; generated?: boolean; osUser?: string };
+    if (body.action === 'list-users') return prisma.user.findMany({ select: { username: true, role: true, active: true }, orderBy: [{ role: 'asc' }, { username: 'asc' }] });
+    if (body.action === 'default-admin') {
+      const user = await prisma.user.findFirst({ where: { role: 'admin', active: true }, orderBy: { createdAt: 'asc' }, select: { username: true } });
+      return user || reply.code(404).send({ code: 'NO_ADMIN' });
+    }
+    if (!body.username || !body.password) return reply.code(400).send({ code: 'RESET_ARGUMENTS_REQUIRED' });
+    const user = await prisma.user.findFirst({ where: { username: { equals: body.username, mode: 'insensitive' } } });
+    if (!user) return reply.code(404).send({ code: 'USER_NOT_FOUND' });
+    const issue = passwordProblem(body.password, user.username);
+    if (issue) return reply.code(400).send({ code: `PASSWORD_${issue.toUpperCase()}` });
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(body.password!, 12), active: true, deactivatedAt: null, mustChangePassword: Boolean(body.generated), tokenVersion: { increment: 1 }, failedLoginCount: 0, lockedUntil: null } });
+      await tx.passwordAudit.create({ data: { userId: user.id, source: 'cli', osUser: body.osUser || null } });
+    });
+    return { reset: true, username: user.username, mustChangePassword: Boolean(body.generated) };
   });
 
   // Always return the same response so callers cannot discover registered email addresses.
@@ -147,6 +194,7 @@ export async function authRoutes(app: FastifyInstance) {
           },
           data: {
             passwordHash,
+            mustChangePassword: false,
             active: true,
             deactivatedAt: null,
             tokenVersion: { increment: 1 },
@@ -182,12 +230,15 @@ export async function authRoutes(app: FastifyInstance) {
       if (typeof payload.sub !== 'string') throw new Error('Token subject missing');
       const user = await prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { id: true, email: true, username: true, fullName: true, role: true, active: true, tokenVersion: true },
+        select: { id: true, email: true, username: true, fullName: true, role: true, active: true, tokenVersion: true, mustChangePassword: true },
       });
       if (!user?.active || !['admin', 'hr'].includes(user.role) || Number(payload.ver ?? 0) !== user.tokenVersion) {
         return reply.code(401).send({ error: 'Account is inactive or session expired' });
       }
       (req as any).user = user;
+      if (user.mustChangePassword && !['/auth/me', '/auth/change-password'].includes(routePath)) {
+        return reply.code(403).send({ code: 'PASSWORD_CHANGE_REQUIRED' });
+      }
     } catch {
       return reply.code(401).send({ error: 'Invalid token' });
     }

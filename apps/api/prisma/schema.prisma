@@ -113,12 +113,27 @@ model User {
   emailVerifiedAt  DateTime?
   lastLoginAt      DateTime?
   tokenVersion     Int               @default(0)
+  mustChangePassword Boolean         @default(false)
+  failedLoginCount Int               @default(0)
+  lockedUntil      DateTime?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   actionTokens     UserActionToken[] @relation("UserActionRecipient")
   createdTokens    UserActionToken[] @relation("UserActionCreator")
+  passwordAudits   PasswordAudit[]
 
   @@index([role, active, deactivatedAt])
+}
+
+model PasswordAudit {
+  id        String   @id @default(uuid())
+  userId    String
+  actorId   String?
+  source    String
+  osUser    String?
+  createdAt DateTime @default(now())
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
 }
 
 model UserActionToken {

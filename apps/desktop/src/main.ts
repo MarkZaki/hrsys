@@ -2,11 +2,12 @@ import { app, BrowserWindow, dialog, shell, Menu } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { spawn, ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, ChildProcess } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import net from 'node:net';
 import { dataFolders, resolveDataRoot } from './desktopPaths';
+import { CliCommand, parseCli } from './desktopCli';
 
 type ManagedPostgres = { initialise(): Promise<void>; start(): Promise<void>; stop(): Promise<void>; createDatabase(name: string): Promise<void>; getPgClient(): { connect(): Promise<void>; query(sql: string): Promise<{ rows: Array<{ datname: string }> }>; end(): Promise<void> } };
 const PRODUCT = 'Tickin';
@@ -20,6 +21,9 @@ let welcomeRef: BrowserWindow | undefined;
 let apiProcess: ChildProcess | undefined;
 let postgres: ManagedPostgres | undefined;
 let quitting = false;
+let cliMode = false;
+const startupCli = parseCli(process.argv);
+if (startupCli?.dataDir) process.env.TICKIN_DATA_DIR = startupCli.dataDir;
 
 function startupDiagnostic(message: string, error?: unknown) {
   try {
@@ -40,10 +44,11 @@ function prepareData() {
     fs.mkdirSync(path.join(root, folder), { recursive: true });
   }
   const configPath = path.join(root, 'config', 'desktop.json');
-  let config: { jwtSecret?: string; adminUsername?: string; adminPassword?: string; dbPassword?: string; credentialsShown?: boolean; apiPort?: number; dbPort?: number } = {};
+  let config: { jwtSecret?: string; cliKey?: string; adminUsername?: string; adminPassword?: string; dbPassword?: string; credentialsShown?: boolean; apiPort?: number; dbPort?: number } = {};
   if (fs.existsSync(configPath)) config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const firstRun = !config.adminPassword;
   if (!config.jwtSecret) config.jwtSecret = crypto.randomBytes(48).toString('hex');
+  if (!config.cliKey) config.cliKey = crypto.randomBytes(48).toString('hex');
   if (!config.adminUsername) config.adminUsername = 'hradmin';
   if (!config.adminPassword) config.adminPassword = crypto.randomBytes(18).toString('base64url');
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
@@ -90,6 +95,7 @@ async function startRuntime() {
     NODE_ENV: packaged ? 'production' : 'development',
     HOST: '0.0.0.0', PORT: String(apiPort),
     JWT_SECRET: config.jwtSecret,
+    TICKIN_LOCAL_CLI_KEY: config.cliKey,
     DATABASE_URL: `postgresql://tickin:${encodeURIComponent(config.dbPassword || (config.dbPassword = crypto.randomBytes(32).toString('hex')))}@127.0.0.1:${dbPort}/tickin?schema=public`,
     SEED_ADMIN_USERNAME: config.adminUsername,
     SEED_ADMIN_PASSWORD: config.adminPassword,
@@ -146,7 +152,7 @@ async function startRuntime() {
     startupDiagnostic(`API process exited unexpectedly with code ${code}.`);
     dialog.showMessageBox({ type: 'error', title: PRODUCT, message: 'Tickin stopped unexpectedly. Restart the app to reconnect.' });
   });
-  if (firstRun && !config.credentialsShown) {
+  if (firstRun && !config.credentialsShown && !cliMode) {
     config.credentialsShown = true;
     fs.writeFileSync(path.join(root, 'config', 'desktop.json'), JSON.stringify(config, null, 2), { mode: 0o600 });
     const escape = (value: string) => value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -172,6 +178,92 @@ async function waitForApi() {
   }
   startupDiagnostic('API health endpoint timed out after 60 seconds.');
   throw new Error(`Tickin could not finish starting the API after 60 seconds. Review ${path.join(dataRoot(), 'logs', 'desktop.log')} and api.log.`);
+}
+
+function cliLog(message: string) {
+  try { const dir = path.join(dataRoot(), 'logs'); fs.mkdirSync(dir, { recursive: true }); fs.appendFileSync(path.join(dir, 'password-reset.log'), `${new Date().toISOString()} ${message}\n`); } catch { /* best-effort recovery log */ }
+}
+
+function cliMessage(message: string, logMessage = message) {
+  cliLog(logMessage);
+  try { process.stdout.write(`${message}\n`); } catch { /* packaged GUI subsystem may have no console */ }
+  if (!process.stdout?.isTTY) return dialog.showMessageBox({ type: message.startsWith('ERROR:') ? 'error' : 'info', title: PRODUCT, message });
+}
+
+function promptHidden(label: string): string | null {
+  if (process.platform === 'win32') {
+    const script = `$s = Read-Host '${label.replaceAll("'", "''")}' -AsSecureString; $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) }`;
+    const result = spawnSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8', windowsHide: false, stdio: ['inherit', 'pipe', 'inherit'] });
+    return result.status === 0 ? result.stdout.trimEnd() : null;
+  }
+  if (process.stdin.isTTY) {
+    const result = spawnSync('sh', ['-c', `stty -echo; printf '${label}: '; IFS= read -r value; stty echo; printf '%s' "$value"`], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
+    return result.status === 0 ? result.stdout : null;
+  }
+  return null;
+}
+
+function promptInput(label: string, defaultValue: string): string {
+  if (process.platform === 'win32') {
+    const script = `$value = Read-Host '${`${label} [${defaultValue}]`.replaceAll("'", "''")}'; if ([string]::IsNullOrWhiteSpace($value)) { '${defaultValue.replaceAll("'", "''")}' } else { $value }`;
+    const result = spawnSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8', windowsHide: false, stdio: ['inherit', 'pipe', 'inherit'] });
+    return result.status === 0 ? result.stdout.trim() : defaultValue;
+  }
+  if (!process.stdin.isTTY) return defaultValue;
+  const result = spawnSync('sh', ['-c', `printf '%s' '${`${label} [${defaultValue}]: `.replaceAll("'", "'\\''")}' ; IFS= read -r value; printf '%s' "$value"`], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
+  return result.status === 0 && result.stdout.trim() ? result.stdout.trim() : defaultValue;
+}
+
+async function runCli(command: CliCommand, canStartRuntime: boolean) {
+  if (command.action === 'help') return cliMessage('Tickin password recovery\nTickin.exe --reset-password [--user <name> --password <pwd> | --generate] [--data-dir <path>]\nTickin.exe --list-users [--data-dir <path>]\nTickin.exe --version\nUse --password only in a private shell; command history can retain it.');
+  if (command.action === 'version') {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8'));
+    return cliMessage(`${PRODUCT} ${pkg.version}`);
+  }
+  const root = dataRoot(); const configPath = path.join(root, 'config', 'desktop.json');
+  if (canStartRuntime) { await startRuntime(); await waitForApi(); }
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8')) as { apiPort: number; cliKey: string };
+  const call = async (body: object) => {
+    const response = await fetch(`http://127.0.0.1:${config.apiPort}/internal/cli/reset-password`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-tickin-cli-key': config.cliKey }, body: JSON.stringify({ ...body, osUser: process.env.USERNAME || process.env.USER || 'unknown' }) });
+    const payload = await response.json() as any;
+    if (!response.ok) throw new Error(payload.code || `Recovery request failed (${response.status}).`);
+    return payload;
+  };
+  if (command.action === 'list') {
+    const users = await call({ action: 'list-users' });
+    return cliMessage(users.map((user: any) => `${user.username}\t${user.role}\t${user.active ? 'active' : 'inactive'}`).join('\n') || 'No users found.');
+  }
+  let username = command.user;
+  if (!username) {
+    const defaultAdmin = (await call({ action: 'default-admin' })).username;
+    username = (process.platform === 'win32' || process.stdin.isTTY) ? promptInput('Account username', defaultAdmin) : defaultAdmin;
+  }
+  let password = command.password;
+  const generated = Boolean(command.generate);
+  if (generated) password = crypto.randomBytes(24).toString('base64url');
+  if (!password && !generated) {
+    password = promptHidden('New password');
+    const confirm = promptHidden('Confirm new password');
+    if (!password || password !== confirm) throw new Error('Passwords did not match or no interactive terminal is available. Use --generate or --user/--password.');
+  }
+  const result = await call({ username, password, generated });
+  const output = generated ? `Password reset for ${result.username}. Temporary password: ${password}\nThe user must change it at next login.` : `Password reset for ${result.username}.`;
+  await cliMessage(output, `Password reset completed for ${result.username}.`);
+}
+
+async function isRuntimeAlreadyAvailable() {
+  try {
+    const configPath = path.join(dataRoot(), 'config', 'desktop.json');
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8')) as { apiPort?: number };
+    if (!config.apiPort) return false;
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      try { const response = await fetch(`http://127.0.0.1:${config.apiPort}/health`, { signal: AbortSignal.timeout(750) }); if (response.ok) return true; }
+      catch { /* app may be starting or stopped */ }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  } catch { /* first run has no config yet */ }
+  return false;
 }
 
 function createWindow() {
@@ -205,10 +297,23 @@ function createSplash() {
   splashRef.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<html><body style="margin:0;background:#28245f;color:white;font:16px Segoe UI,Arial;display:grid;place-items:center;height:100vh"><div style="text-align:center"><div style="font-size:30px;font-weight:700">Tickin</div><p>Starting your workspace…</p></div></body></html>'));
 }
 
-const hasLock = app.requestSingleInstanceLock();
+// Recovery commands run in their own short-lived Electron process. This lets
+// the command reach an already-running local API and report its own exit code.
+const hasLock = startupCli ? true : app.requestSingleInstanceLock();
 if (!hasLock) app.quit();
 else {
-  app.on('second-instance', () => { if (windowRef) { if (windowRef.isMinimized()) windowRef.restore(); windowRef.focus(); } });
+  app.on('second-instance', (_event, argv, _cwd, additionalData) => {
+    const command = (additionalData as { cli?: CliCommand | null }).cli || parseCli(argv);
+    if (command) {
+      cliMode = true;
+      const requestedRoot = command.dataDir ? path.resolve(command.dataDir) : dataRoot();
+      if (path.resolve(requestedRoot).toLowerCase() !== path.resolve(dataRoot()).toLowerCase()) {
+        void cliMessage('ERROR: The running Tickin instance uses a different data directory. Close it before using --data-dir.');
+        return;
+      }
+      void runCli(command, false).catch((error) => cliMessage(`ERROR: ${error instanceof Error ? error.message : String(error)}`));
+    } else if (windowRef) { if (windowRef.isMinimized()) windowRef.restore(); windowRef.focus(); }
+  });
   app.whenReady().then(async () => {
     app.setName(PRODUCT);
     if (app.isPackaged) Menu.setApplicationMenu(null);
@@ -217,6 +322,12 @@ else {
       void dialog.showMessageBox({ type: 'error', title: PRODUCT, message: `Tickin encountered a problem. Review ${path.join(dataRoot(), 'logs', 'desktop.log')} for details.` });
     });
     process.on('unhandledRejection', (reason) => startupDiagnostic('Unhandled main-process rejection.', reason));
+    if (startupCli) {
+      cliMode = true;
+      try { await runCli(startupCli, !(await isRuntimeAlreadyAvailable())); app.quit(); }
+      catch (error) { process.exitCode = 1; await cliMessage(`ERROR: ${error instanceof Error ? error.message : String(error)}`); app.quit(); }
+      return;
+    }
     createSplash();
     try {
       startupDiagnostic('Electron application ready.');
@@ -245,7 +356,7 @@ else {
         }
         await postgres?.stop();
       } catch { /* shutdown should still close the app */ }
-      app.exit(0);
+      app.exit(process.exitCode ?? 0);
     })();
   });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

@@ -11,7 +11,7 @@ import SectionCard from '../components/SectionCard';
 
 type UserRecord = {
   id: string; username: string; email: string | null; fullName: string; role: 'admin' | 'hr'; active: boolean;
-  status: 'active' | 'invited' | 'deactivated'; emailVerifiedAt: string | null; lastLoginAt: string | null;
+  status: 'active' | 'invited' | 'deactivated'; emailVerifiedAt: string | null; lastLoginAt: string | null; lockedUntil: string | null;
   actionTokens: Array<{ kind: string; deliveryStatus: string; expiresAt: string; sentAt: string | null; consumedAt: string | null }>;
 };
 type Form = { fullName: string; email: string; username: string; role: 'admin' | 'hr' };
@@ -24,6 +24,7 @@ const UsersPage: React.FC = () => {
   const [page, setPage] = useState(0); const [pageSize, setPageSize] = useState(25); const [total, setTotal] = useState(0);
   const [dialog, setDialog] = useState(false); const [editing, setEditing] = useState<UserRecord | null>(null);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  const [resetDialog, setResetDialog] = useState(false); const [resetPassword, setResetPassword] = useState(''); const [showTemporaryPassword, setShowTemporaryPassword] = useState(''); const [resetBusy, setResetBusy] = useState(false);
   const [form, setForm] = useState<Form>(emptyForm); const [saving, setSaving] = useState(false); const [error, setError] = useState('');
   const [actionUser, setActionUser] = useState<UserRecord | null>(null); const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const load = useCallback(async () => {
@@ -64,6 +65,19 @@ const UsersPage: React.FC = () => {
       setActionUser(null); await load();
     } catch (e: any) { toast.error(e?.response?.data?.error || t('userActionFailed')); }
   };
+  const doTemporaryReset = async () => {
+    if (!actionUser) return;
+    setResetBusy(true);
+    try { const { data } = await api.post(`/users/${actionUser.id}/set-temporary-password`, { password: resetPassword || undefined }); setShowTemporaryPassword(data.temporaryPassword); setResetPassword(''); await load(); }
+    catch (e: any) { toast.error(e?.response?.data?.code ? t(`error_${e.response.data.code}`, t('userActionFailed')) : t('userActionFailed')); }
+    finally { setResetBusy(false); }
+  };
+  const unlock = async () => {
+    if (!actionUser) return;
+    try { await api.post(`/users/${actionUser.id}/unlock`); toast.success(t('accountUnlocked')); await load(); }
+    catch { toast.error(t('userActionFailed')); }
+    finally { setActionUser(null); }
+  };
   const statusLabel = (user: UserRecord) => user.status === 'active' ? t('statusActive') : user.status === 'invited' ? t('statusInvited') : t('statusDeactivated');
   const latest = (user: UserRecord) => user.actionTokens?.[0];
   const deliveryLabel = (user: UserRecord) => {
@@ -101,6 +115,8 @@ const UsersPage: React.FC = () => {
     <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} onClick={() => setAnchor(null)}>
       {actionUser && (actionUser.status === 'invited' || !actionUser.emailVerifiedAt) && <MenuItem onClick={() => void perform('invite')}>{t('resendInvitation')}</MenuItem>}
       {actionUser?.status === 'active' && actionUser.emailVerifiedAt && <MenuItem onClick={() => void perform('reset')}>{t('sendPasswordReset')}</MenuItem>}
+      {actionUser?.status === 'active' && <MenuItem onClick={() => { setAnchor(null); setResetPassword(''); setShowTemporaryPassword(''); setResetDialog(true); }}>{t('adminSetTemporaryPassword')}</MenuItem>}
+      {actionUser?.lockedUntil && new Date(actionUser.lockedUntil) > new Date() && <MenuItem onClick={() => void unlock()}>{t('unlockAccount')}</MenuItem>}
       {actionUser?.status === 'deactivated' && <MenuItem onClick={() => void perform('activate')}>{t('activateUser')}</MenuItem>}
       {actionUser?.status !== 'deactivated' && <MenuItem onClick={() => setConfirmDeactivate(true)}>{t('deactivateUser')}</MenuItem>}
     </Menu>
@@ -108,6 +124,14 @@ const UsersPage: React.FC = () => {
       <DialogTitle>{t('deactivateConfirmTitle')}</DialogTitle>
       <DialogContent><Typography color="text.secondary">{t('deactivateConfirmBody')}</Typography></DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}><Button onClick={() => setConfirmDeactivate(false)}>{t('cancel')}</Button><Button color="error" variant="contained" onClick={() => void perform('deactivate')}>{t('confirmDeactivate')}</Button></DialogActions>
+    </Dialog>
+    <Dialog open={resetDialog} onClose={() => { if (!resetBusy) { setResetDialog(false); setShowTemporaryPassword(''); } }} fullWidth maxWidth="sm">
+      <DialogTitle>{t('adminSetTemporaryPassword')}</DialogTitle>
+      <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
+        <Alert severity="warning">{t('temporaryPasswordWarning')}</Alert>
+        {!showTemporaryPassword ? <TextField label={t('temporaryPasswordOptional')} value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} helperText={t('temporaryPasswordGeneratedHint')} /> : <TextField label={t('temporaryPasswordOnce')} value={showTemporaryPassword} InputProps={{ readOnly: true, endAdornment: <Button onClick={() => void navigator.clipboard.writeText(showTemporaryPassword)}>{t('copy')}</Button> }} />}
+      </Stack></DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}><Button onClick={() => { setResetDialog(false); setShowTemporaryPassword(''); }}>{showTemporaryPassword ? t('done') : t('cancel')}</Button>{!showTemporaryPassword && <Button variant="contained" disabled={resetBusy} onClick={() => void doTemporaryReset()}>{resetBusy ? t('saving') : t('confirmReset')}</Button>}</DialogActions>
     </Dialog>
     <Dialog open={dialog} onClose={() => !saving && setDialog(false)} fullWidth maxWidth="sm">
       <Box component="form" onSubmit={save}>

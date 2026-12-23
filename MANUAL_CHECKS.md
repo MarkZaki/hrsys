@@ -56,3 +56,10 @@ Real-device stability check for fixes round 2: run device polling for at least 3
 Packaged startup diagnostics live in the platform data directory under `logs/desktop.log`, `logs/api.log` and `logs/postgres.log`. To capture a remaining startup issue, copy those three logs immediately after launch and record whether the launch used an existing or fresh data directory, device online/offline state, and whether ports 43827/43828 were occupied. The startup log records each initialization stage with timestamps.
 
 Before release, owner checks still required: (1) real-device 30-minute stability while repeatedly opening Attendance; (2) clean-PC install and confirm startup error is gone; (3) Arabic PDF appearance on target printer/viewer; (4) upgrade over current installation with real data and check history, exceptions and rule versions; (5) exercise each effective-date option against a real week.
+
+## fixes-round-2 manual checks (2026-12-23)
+
+- [ ] Install the Windows package and run `Tickin.exe --help`, `--version`, `--list-users`, `--reset-password --generate`, and interactive `--reset` with the app stopped and then running. Verify output / message box, process exit codes, password change at next login, session invalidation, audit entry and correct data directory.
+- [ ] Verify a wrong `--data-dir` is rejected while the app is running and that a locked/busy database reports a clear error without changing existing data.
+- [ ] Verify administrator temporary password reset, typed and generated values, one-time display/copy, forced change, repeated-login lockout and administrator unlock in the installed UI.
+- [ ] Offline recovery key flow is not implemented in the first pass; verify only after it is implemented.

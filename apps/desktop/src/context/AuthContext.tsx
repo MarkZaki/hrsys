@@ -6,6 +6,7 @@ interface AuthContextProps {
   token: string | null;
   role: string | null;
   fullName: string | null;
+  mustChangePassword: boolean;
   ready: boolean;
   login: (identifier: string, password: string) => Promise<void>;
   logout: () => void;
@@ -26,6 +27,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   );
   const [role, setRole] = useState<string | null>(null);
   const [fullName, setFullName] = useState<string | null>(null);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
   const [ready, setReady] = useState(false);
 
   // Validate persisted sessions against the server on refresh. A stale token must
@@ -33,18 +35,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   React.useEffect(() => {
     let cancelled = false;
     const restore = async () => {
-      if (!token) { setRole(null); setFullName(null); setReady(true); return; }
+      if (!token) { setRole(null); setFullName(null); setMustChangePassword(false); setReady(true); return; }
       try {
         const payload = jwtDecode<JwtPayload>(token);
         if (payload.exp * 1000 <= Date.now()) throw new Error('Session expired');
-        const response = await axios.get<{ role: string; fullName: string }>(`${import.meta.env.DEV ? '/api' : ''}/auth/me`, {
+        const response = await axios.get<{ role: string; fullName: string; mustChangePassword: boolean }>(`${import.meta.env.DEV ? '/api' : ''}/auth/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (!cancelled) { setRole(response.data.role); setFullName(response.data.fullName || null); }
+        if (!cancelled) { setRole(response.data.role); setFullName(response.data.fullName || null); setMustChangePassword(response.data.mustChangePassword); }
       } catch {
         if (!cancelled) {
           localStorage.removeItem('jwt');
-          setToken(null); setRole(null); setFullName(null);
+          setToken(null); setRole(null); setFullName(null); setMustChangePassword(false);
         }
       } finally { if (!cancelled) setReady(true); }
     };
@@ -64,19 +66,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // decode role immediately
     const payload = jwtDecode<JwtPayload>(jwt);
     setRole(payload.role);
-    const me = await axios.get<{ fullName: string }>(`${import.meta.env.DEV ? '/api' : ''}/auth/me`, { headers: { Authorization: `Bearer ${jwt}` } });
+    const me = await axios.get<{ fullName: string; mustChangePassword: boolean }>(`${import.meta.env.DEV ? '/api' : ''}/auth/me`, { headers: { Authorization: `Bearer ${jwt}` } });
     setFullName(me.data.fullName || null);
+    setMustChangePassword(me.data.mustChangePassword);
   };
 
   const logout = () => {
     setToken(null);
     setRole(null);
     setFullName(null);
+    setMustChangePassword(false);
     localStorage.removeItem('jwt');
   };
 
   return (
-    <AuthContext.Provider value={{ token, role, fullName, ready, login, logout }}>
+    <AuthContext.Provider value={{ token, role, fullName, mustChangePassword, ready, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

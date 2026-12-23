@@ -166,3 +166,20 @@ Correction to the earlier status line above: Item 5 now has authenticated API pe
 Item 1 follow-up: scheduled poll failures now use a jittered retry backoff (15, 30, 60, then 300 seconds, capped) and clear retry state after success. Added table/consequence tests. API build and focused ZKTeco suite **9/9** pass. Incremental cursor, circuit breaker, strict simulator and 24-hour test remain unimplemented.
 
 Latest validation after device retry update: `npm run smoke-runtime --prefix apps/desktop` passed **67/67 tests** (9 test files). `npm run dist:win --prefix apps/desktop` rebuilt NSIS and portable x64 artifacts; packaged smoke passed in **12.79 seconds**. Updated `release/SHA256SUMS.txt` for both installers. The package build still warns about a 1.35 MB JS chunk; no build failure resulted.
+
+## fixes-round-2 mission (2026-12-23)
+
+### Baseline and plan
+
+- **Branch:** `feature/fixes-round-2` is checked out; no new branch was created.
+- **Baseline:** `npm test -- --run` in `apps/desktop` reported **66 passed, 1 skipped, 3 failed**. The three failures are the existing proxy integration tests because `127.0.0.1:5173` is not running.
+- **Plan:** A password recovery, then B translation audit and tooling, then C ZKTeco research, simulator and driver hardening.
+
+### A — password recovery — IN PROGRESS
+
+- Reproduction: `apps/desktop/src/main.ts` had no CLI argument parsing, and normal startup acquired the single-instance lock before any recovery processing. There was no logged-in change-password UI.
+- Added packaged/development CLI parsing (`--reset-password`/`--reset`, `--list-users`, `--help`, `--version`, `--user`, `--password`, `--generate`, `--data-dir`) and an isolated CLI process path that can use a running local API without the GUI app's single-instance lock. Local recovery uses the configured app data directory and local-only API key. Passwords are omitted from the CLI result log.
+- Added additive user security fields, a password audit table and guarded rollback SQL. Added self-change, admin temporary-password reset, forced next-login change, session invalidation, account lockout policy and admin unlock support. The API refuses other authenticated routes until the temporary password is changed.
+- Added English/French/Arabic password UI copy and a bilingual end-user guide at `docs/PASSWORD_RESET.md`.
+- **Validation:** API TypeScript build passed; Vite production bundle and Electron main bundle passed; 6 targeted CLI/data-path tests passed. Full desktop suite remains blocked only by the three baseline tests needing the web proxy. Embedded runtime smoke first revealed a stale generated Prisma client; after rebuilding runtime artifacts, a retry exited without diagnostics, so API reset through the packaged executable and real Windows console behavior remain unverified.
+- **Caveats:** Offline recovery key / first-run recovery-key wizard and packaged Windows running/stopped executable smoke are not complete. Continue to close these before marking A complete.

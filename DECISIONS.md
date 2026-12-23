@@ -99,3 +99,10 @@ The previous Arabic installer license and install guide contained invalid replac
 - The current API is a single process per deployment. A process-local per-device queue prevents collisions inside that process; multi-replica deployments require a database lease and are unsupported for device polling until then.
 - Default new-device polling interval is 60 seconds, matching the requested gentle default; the existing `pollSeconds` field remains the configuration source and is clamped to 15–7200 seconds.
 - The first iteration prioritizes serializing actual device sessions and adding a concurrency regression test. The requested retries/backoff, cursor, circuit breaker and strict simulator remain explicit caveats rather than being represented as complete.
+
+## fixes-round-2 decisions (2026-12-23)
+
+- Password CLI flags are parsed by a pure helper because Electron's packaged `argv` omits the development script argument; the CLI mode skips the app single-instance lock and requests the already-running local API directly. A different `--data-dir` is rejected while another app is active.
+- Password policy for interactive self-change and local/admin temporary resets follows the current task's explicit 8-character minimum; the existing email invite/reset link retains its existing 12-character policy. Password hashes continue to use the app's bcryptjs cost 12 implementation.
+- Password changes increment `tokenVersion`; temporary passwords require a change before other authenticated API routes work. Generated/temporary plaintext is shown once and never written to the reset log.
+- Offline recovery key was not implemented in the first A pass. Do not describe it as available. Implement it in this branch or leave A as DONE-WITH-CAVEATS and list it for manual follow-up.
