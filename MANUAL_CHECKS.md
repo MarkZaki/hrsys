@@ -99,3 +99,5 @@ Before release, owner checks still required: (1) real-device 30-minute stability
 - Review report hub cards and summary bars in light/dark and English/Arabic RTL; verify keyboard activation and screen-reader labels.
 - Select each report view and check the employee table, durations and exports for both a normal range and a maximum-size range.
 - The automated browser crawl timed out before the dashboard rendered. Capture a screenshot and browser console/logs on a working desktop setup; inspect generated Arabic PDF pages before release.
+
+- Real-device, packaged-app, LAN, database migration and report PDF checks remain mandatory manual/CI release gates because this workspace does not have Docker Desktop running or a reachable ZKTeco terminal.

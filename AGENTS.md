@@ -11,6 +11,8 @@
 - UI pages read device state from the database; physical device I/O belongs to the API poller or explicit device actions and is serialized per device.
 - Every displayed duration must include its unit; rule versions must be effective-dated and never overwritten.
 - Run the packaged startup self-test before release.
+- Preserve per-screen duration-unit choices and include the selected unit in duration export columns and PDF summaries.
+- Keep payroll history snapshot views read-only. Do not add cleanup paths for raw punches, audits or closed payroll snapshots.
 
 ## Packaging and production safeguards
 

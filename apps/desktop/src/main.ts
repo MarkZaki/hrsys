@@ -25,6 +25,10 @@ let quitting = false;
 let cliMode = false;
 const startupCli = parseCli(process.argv);
 if (startupCli?.dataDir) process.env.TICKIN_DATA_DIR = startupCli.dataDir;
+// Electron creates its single-instance lock and Chromium profile under userData.
+// Point it at the same platform data root as PostgreSQL and config, before the
+// lock is acquired, so packaged startup and --data-dir recovery use one location.
+app.setPath('userData', resolveDataRoot(process.platform, app.getPath('appData'), app.getPath('home'), process.env));
 
 function startupDiagnostic(message: string, error?: unknown) {
   try {

@@ -160,3 +160,7 @@ The previous Arabic installer license and install guide contained invalid replac
 - Use bundled MUI progress bars as small accessible summaries to preserve offline operation and avoid adding an unneeded network-dependent chart package.
 - Keep the existing PDF/Excel/CSV and daily employee report flows while improving their selection and summary presentation. Do not alter report or payroll formulas.
 - The attempted Playwright crawl timed out at initial dashboard navigation; treat browser accessibility, screenshots and visual PDF checks as unverified.
+
+## Desktop packaging follow-up
+- Electron `userData` (Chromium profile and instance lock) is explicitly resolved to the same app data root used for DB/config before `requestSingleInstanceLock()`. This makes packaged `--data-dir` and isolated smoke runs use a writable, consistent profile.
+- `smoke-runtime` now preloads the API's existing Node user-info shim; Node 24 on this restricted Windows runner otherwise throws `uv_os_get_passwd ENOMEM` before the disposable database starts.

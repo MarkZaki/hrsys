@@ -53,3 +53,7 @@ The repository contains an Electron shell, but it is not yet a self-contained pr
 ## Desktop preview builds
 
 An Electron Host runtime and installers are being added. See [docs/INSTALL.md](docs/INSTALL.md) for the current preview boundary, [docs/BUILD.md](docs/BUILD.md) for native build commands, and [PROGRESS.md](PROGRESS.md) for validation. Do not move production payroll data to a preview build until backup/restore, upgrade rollback and clean-machine installation have been verified.
+
+## Recent reliability and reporting work
+
+The current desktop patch includes device polling behavior in [docs/device-polling.md](docs/device-polling.md), effective-dated rules in [docs/effective-dated-rules.md](docs/effective-dated-rules.md), duration display choices in [docs/duration-display.md](docs/duration-display.md), and implemented history/report scope in [docs/history-and-audit.md](docs/history-and-audit.md) and [docs/reports.md](docs/reports.md). Full round status and known gaps are tracked in [PROGRESS.md](PROGRESS.md); real-device and install steps are in [MANUAL_CHECKS.md](MANUAL_CHECKS.md).

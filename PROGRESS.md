@@ -255,3 +255,11 @@ Baseline before this round's changes: full desktop Vitest reported 69 passing, 3
 - Fix: added four selectable report cards (attendance, lateness, absence and payroll), theme-aware accessible summary bars, explicit duration-unit handling, and retained the detailed employee/day view and export actions. No remote chart dependency was introduced.
 - Validation: API build and production web build pass, as do i18n and UI-literal checks; targeted duration/payroll tests pass. Browser crawl timed out on navigation to dashboard at 30 seconds; no screenshot/axe/PDF visual suite was completed. Docker unavailable.
 - Caveats: this is a partial redesign; it does not add department/shift/status filters, comparison trends, saved reports, column selection/grouping, detailed interactive charts, export preview, cross-report PDF visual verification or 150-employee performance numbers. See `docs/reports.md`.
+
+## Round validation status
+- Desktop full Vitest: 77 passed, 3 failed, 1 skipped. The three failures are existing `apiIntegration.test.ts` checks that require Vite proxy at `127.0.0.1:5173`; the baseline had the same 3 failures.
+- Focused duration/rules/payroll tests pass (duration 9; rules and exception 17; payroll 3; grouped runs included 20 and 12 passing). API TypeScript build, Prisma generation, desktop web build, i18n check and production bundle check pass.
+- Playwright i18n crawl was attempted but timed out after 30 seconds on initial dashboard navigation. Docker engine is unavailable, so DB integration, LAN/offline Compose, migration upgrade/rollback and packaged runtime smoke were not run.
+- Packaged artifacts were not rebuilt. Release installers/checksums and clean-machine install checks remain outstanding.
+
+- Additional packaged verification: Windows electron-builder completed the NSIS installer and began/continues the portable target. Packaged smoke found Electron's default Chromium profile lock attempted a non-writable default path in this sandbox and exited 0 before startup. Source now sets Electron `userData` to the same resolved per-user/TICKIN_DATA_DIR root before acquiring the lock. A rebuilt package and rerun smoke are pending.

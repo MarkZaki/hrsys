@@ -1,6 +1,6 @@
 {
   "name": "hrsys-desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "main": "dist/main.cjs",
   "scripts": {
@@ -19,7 +19,7 @@
     "dist:mac": "npm run build:runtime && npm run build:web && npm run build:main && electron-builder --mac dmg",
     "dist:linux": "npm run build:runtime && npm run build:web && npm run build:main && electron-builder --linux AppImage deb",
     "smoke": "node ../../scripts/desktop-packaged-smoke.mjs",
-    "smoke-runtime": "node ../../scripts/desktop-runtime-smoke.mjs"
+    "smoke-runtime": "node -r ../../apps/api/scripts/node-userinfo-shim.cjs ../../scripts/desktop-runtime-smoke.mjs"
   },
   "devDependencies": {
     "@emotion/cache": "^11.14.0",
