@@ -1,9 +1,16 @@
 # Tickin release notes
 
-## Unreleased � desktop packaging assessment
+## Unreleased — desktop packaging assessment
 
 - Created the `feature/desktop-packaging` work branch and documented the current Electron/API/database boundary.
 - No installable artifacts were produced: the present app requires the development PostgreSQL/Compose runtime and its Electron shell does not supervise that runtime. See `DECISIONS.md` and `PROGRESS.md`.
+
+## 0.1.2 — rules overrides, reports redesign, and Docker build fix
+
+- Fixed the `/rules` page crash after saving custom rules by normalizing `effectiveFrom` date serialization (`YYYY-MM-DD`) in `GET /rules` and safely slicing ISO timestamps in `RulesPage`.
+- Fixed future-dated employee rule overrides disappearing after save by returning active and scheduled `RuleVersion` rows from `/rules` and `/rules/employees/:id`, displaying scheduled chips and banners, and preserving saved scheduled drafts in the UI.
+- Redesigned the Reports page to match Tickin's card and spacing system: fixed the blank Employees dropdown (`displayEmpty`), aligned filter control heights, fixed UTF-8 mojibake characters, added date-range presets, upgraded view selector cards and overview bars, and split employee detail durations into aligned tabular columns with units.
+- Switched `apps/api/Dockerfile` to `node:22-alpine` with `postgresql17-client` to avoid the BuildKit empty CA bundle TLS error on `postgres:16-alpine`.
 
 ## 0.1.1 — reliability and reporting update
 
