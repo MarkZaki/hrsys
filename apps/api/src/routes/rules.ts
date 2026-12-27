@@ -1,7 +1,11 @@
 import { FastifyInstance } from 'fastify';
 import { Prisma } from '../generated-client';
 import prisma from '../prisma';
-import { jsonValue, mergeRuleOverrideValues, readEffectiveRules, readEffectiveRulesAt, readGlobalRules, readGlobalRulesAt, ruleDay, validateRulePatch } from '../services/rules';
+import {
+  jsonValue, mergeRuleOverrideValues, readActiveEmployeeOverrides, readEffectiveRules,
+  readEffectiveRulesAt, readGlobalRules, readGlobalRulesAt, readScheduledEmployeeOverrides,
+  ruleDay, validateRulePatch,
+} from '../services/rules';
 
 const actorId = (request: any) => request.user?.id as string | undefined;
 function effectiveDate(value: unknown) {
@@ -13,19 +17,38 @@ function effectiveDate(value: unknown) {
 
 export async function ruleRoutes(app: FastifyInstance) {
   app.get('/rules', async () => {
-    const [global, overrides, history] = await Promise.all([
+    const [global, activeMap, scheduledMap, history] = await Promise.all([
       readGlobalRules(),
-      prisma.employeeRuleOverride.findMany({ include: { employee: { select: { id: true, fullName: true, employeeCode: true } } } }),
+      readActiveEmployeeOverrides(),
+      readScheduledEmployeeOverrides(),
       prisma.ruleChange.findMany({ orderBy: { changedAt: 'desc' }, take: 20 }),
     ]);
-    const overridden = overrides.filter((row) => Object.keys(row.values as object || {}).length > 0);
+    const employeeIds = [...new Set([...activeMap.keys(), ...scheduledMap.keys()])];
+    const employees = employeeIds.length
+      ? await prisma.employee.findMany({ where: { id: { in: employeeIds } }, select: { id: true, fullName: true, employeeCode: true } })
+      : [];
+    const employeeById = new Map(employees.map((e) => [e.id, e]));
+    const employeesWithOverrides = employeeIds.flatMap((empId) => {
+      const employee = employeeById.get(empId);
+      if (!employee) return [];
+      const activeFields = Object.keys(activeMap.get(empId) || {});
+      const scheduled = scheduledMap.get(empId) || [];
+      const latestScheduled = scheduled.length > 0 ? scheduled[scheduled.length - 1] : null;
+      const scheduledFields = latestScheduled ? Object.keys(latestScheduled.overrides) : [];
+      if (activeFields.length === 0 && scheduledFields.length === 0) return [];
+      return [{
+        ...employee,
+        fields: activeFields.length > 0 ? activeFields : scheduledFields,
+        scheduledEffectiveFrom: latestScheduled && scheduledFields.length > 0 ? latestScheduled.effectiveFrom : null,
+      }];
+    });
     const users = await prisma.user.findMany({ where: { id: { in: [...new Set(history.map((item) => item.changedById).filter((id): id is string => Boolean(id)))] } }, select: { id: true, fullName: true, username: true } });
     const actorNames = new Map(users.map((user) => [user.id, user.fullName || user.username]));
     return {
       global,
-      overriddenEmployees: overridden.length,
-      employeesWithOverrides: overridden.map((row) => ({ ...row.employee, fields: Object.keys(row.values as object || {}) })),
-      history: history.map((item) => ({ ...item, changedByName: item.changedById ? actorNames.get(item.changedById) || item.changedById : null })),
+      overriddenEmployees: employeesWithOverrides.length,
+      employeesWithOverrides,
+      history: history.map((item) => ({ ...item, effectiveFrom: item.effectiveFrom ? item.effectiveFrom.toISOString().slice(0, 10) : null, changedByName: item.changedById ? actorNames.get(item.changedById) || item.changedById : null })),
     };
   });
 
@@ -66,9 +89,16 @@ export async function ruleRoutes(app: FastifyInstance) {
 
   app.get('/rules/employees/:id', async (request, reply) => {
     const { id } = request.params as { id: string };
+    const { effectiveFrom } = request.query as { effectiveFrom?: string };
     const employee = await prisma.employee.findUnique({ where: { id }, select: { id: true, fullName: true, employeeCode: true } });
     if (!employee) return reply.code(404).send({ error: 'Employee not found.' });
-    return { employee, ...(await readEffectiveRules(id)) };
+    const asOfDate = effectiveFrom ? effectiveDate(effectiveFrom) : null;
+    if (effectiveFrom && !asOfDate) return reply.code(400).send({ error: 'RULE_EFFECTIVE_DATE_INVALID' });
+    const [rules, scheduledMap] = await Promise.all([
+      asOfDate ? readEffectiveRulesAt(id, asOfDate) : readEffectiveRules(id),
+      readScheduledEmployeeOverrides([id]),
+    ]);
+    return { employee, ...rules, scheduled: scheduledMap.get(id) || [] };
   });
 
   app.put('/rules/employees/:id', async (request, reply) => {
@@ -95,7 +125,11 @@ export async function ruleRoutes(app: FastifyInstance) {
         })) });
       });
     }
-    return { ...(await readEffectiveRules(id)), changed: changes.length, effectiveFrom: appliesOn.toISOString().slice(0, 10) };
+    const [current, scheduledMap] = await Promise.all([
+      readEffectiveRules(id),
+      readScheduledEmployeeOverrides([id]),
+    ]);
+    return { ...current, scheduled: scheduledMap.get(id) || [], changed: changes.length, effectiveFrom: appliesOn.toISOString().slice(0, 10) };
   });
 
   app.get('/rules/history', async (request) => {

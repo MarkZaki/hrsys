@@ -1,5 +1,5 @@
-FROM postgres:16-alpine
-RUN apk add --no-cache nodejs npm
+FROM node:22-alpine
+RUN apk add --no-cache postgresql17-client
 ENTRYPOINT []
 WORKDIR /app
 COPY package*.json ./

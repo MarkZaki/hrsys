@@ -149,6 +149,55 @@ export async function readEffectiveRulesAt(employeeId: string, date: Date): Prom
 
 export async function readEffectiveRules(employeeId: string) { return readEffectiveRulesAt(employeeId, new Date()); }
 
+export type ScheduledEmployeeOverride = {
+  effectiveFrom: string;
+  overrides: Partial<Record<RuleKey, unknown>>;
+};
+
+export async function readScheduledEmployeeOverrides(employeeIds?: string[]): Promise<Map<string, ScheduledEmployeeOverride[]>> {
+  await ensureRuleVersions();
+  const today = ruleDay(new Date());
+  const rows = await prisma.ruleVersion.findMany({
+    where: {
+      scope: 'employee',
+      effectiveFrom: { gt: today },
+      ...(employeeIds ? { employeeId: { in: employeeIds } } : { employeeId: { not: null } }),
+    },
+    orderBy: [{ effectiveFrom: 'asc' }, { createdAt: 'desc' }],
+  });
+  const byEmployeeAndDate = new Map<string, Map<string, Partial<Record<RuleKey, unknown>>>>();
+  for (const row of rows) {
+    if (!row.employeeId) continue;
+    const dateKey = row.effectiveFrom.toISOString().slice(0, 10);
+    let dateMap = byEmployeeAndDate.get(row.employeeId);
+    if (!dateMap) {
+      dateMap = new Map();
+      byEmployeeAndDate.set(row.employeeId, dateMap);
+    }
+    if (!dateMap.has(dateKey)) dateMap.set(dateKey, objectValues(row.values));
+  }
+  const result = new Map<string, ScheduledEmployeeOverride[]>();
+  for (const [empId, dateMap] of byEmployeeAndDate) {
+    result.set(empId, [...dateMap.entries()].map(([effectiveFrom, overrides]) => ({ effectiveFrom, overrides })));
+  }
+  return result;
+}
+
+export async function readActiveEmployeeOverrides(): Promise<Map<string, Partial<Record<RuleKey, unknown>>>> {
+  await ensureRuleVersions();
+  const today = ruleDay(new Date());
+  const rows = await prisma.ruleVersion.findMany({
+    where: { scope: 'employee', employeeId: { not: null }, effectiveFrom: { lte: today } },
+    orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }],
+  });
+  const result = new Map<string, Partial<Record<RuleKey, unknown>>>();
+  for (const row of rows) {
+    if (!row.employeeId || result.has(row.employeeId)) continue;
+    result.set(row.employeeId, objectValues(row.values));
+  }
+  return result;
+}
+
 export function jsonValue(value: unknown) {
   return JSON.stringify(value);
 }

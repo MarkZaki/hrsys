@@ -52,6 +52,7 @@ const localDateString = (value: Date) => `${value.getFullYear()}-${String(value.
 interface EmployeeOption { id: string; fullName: string; employeeCode: string }
 interface HistoryItem { id: string; field: string; scope: string; oldValue?: string | null; newValue?: string | null; changedByName?: string | null; changedAt: string; effectiveFrom?: string | null }
 
+type ScheduledOverride = { effectiveFrom: string; overrides: Record<string, unknown> };
 const RulesPage: React.FC = () => {
   const { t } = useTranslation();
   const [globalRules, setGlobalRules] = useState<Record<string, unknown>>({});
@@ -61,8 +62,10 @@ const RulesPage: React.FC = () => {
   const [employeeName, setEmployeeName] = useState('');
   const [overrides, setOverrides] = useState<Record<string, unknown>>({});
   const [overrideDraft, setOverrideDraft] = useState<Record<string, unknown>>({});
+  const [scheduledOverrides, setScheduledOverrides] = useState<ScheduledOverride[]>([]);
+  const [activeScheduledDate, setActiveScheduledDate] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [overrideNames, setOverrideNames] = useState<Array<{ id: string; fullName: string; fields: string[] }>>([]);
+  const [overrideNames, setOverrideNames] = useState<Array<{ id: string; fullName: string; fields: string[]; scheduledEffectiveFrom?: string | null }>>([]);
   const [savingGlobal, setSavingGlobal] = useState(false);
   const [savingEmployee, setSavingEmployee] = useState(false);
   const [pendingSave, setPendingSave] = useState<'global' | 'employee' | 'reset' | null>(null);
@@ -81,14 +84,39 @@ const RulesPage: React.FC = () => {
 
   useEffect(() => { void loadPage().catch(() => toast.error(t('rulesLoadFailed'))); }, [loadPage, t]);
 
+  const applyEmployeeRuleState = (data: { overrides?: Record<string, unknown>; effective?: Record<string, unknown>; global?: Record<string, unknown>; scheduled?: ScheduledOverride[] }, preferEffectiveDate?: string) => {
+    const activeOverrides = data.overrides || {};
+    const scheduled = data.scheduled || [];
+    const baseEffective = data.effective || data.global || globalRules;
+    setScheduledOverrides(scheduled);
+    if (preferEffectiveDate) {
+      const match = scheduled.find((item) => item.effectiveFrom === preferEffectiveDate);
+      if (match) {
+        setOverrides(match.overrides || {});
+        setOverrideDraft({ ...baseEffective, ...(match.overrides || {}) });
+        setActiveScheduledDate(match.effectiveFrom);
+        return;
+      }
+    }
+    const latestScheduled = scheduled.length > 0 ? scheduled[scheduled.length - 1] : null;
+    if (Object.keys(activeOverrides).length === 0 && latestScheduled && Object.keys(latestScheduled.overrides || {}).length > 0) {
+      setOverrides(latestScheduled.overrides || {});
+      setOverrideDraft({ ...baseEffective, ...(latestScheduled.overrides || {}) });
+      setActiveScheduledDate(latestScheduled.effectiveFrom);
+    } else {
+      setOverrides(activeOverrides);
+      setOverrideDraft(baseEffective);
+      setActiveScheduledDate(null);
+    }
+  };
+
   const loadEmployee = async (id: string) => {
     setSelectedEmployee(id);
-    if (!id) { setOverrides({}); setOverrideDraft({}); setEmployeeName(''); return; }
+    if (!id) { setOverrides({}); setOverrideDraft({}); setEmployeeName(''); setScheduledOverrides([]); setActiveScheduledDate(null); return; }
     try {
       const { data } = await api.get(`/rules/employees/${id}`);
       setEmployeeName(data.employee.fullName);
-      setOverrides(data.overrides || {});
-      setOverrideDraft(data.effective || {});
+      applyEmployeeRuleState(data);
     } catch { toast.error(t('rulesLoadFailed')); }
   };
 
@@ -125,17 +153,23 @@ const RulesPage: React.FC = () => {
         await loadPage();
         if (selectedEmployee) await loadEmployee(selectedEmployee);
       } else {
-        const payload = pendingSave === 'reset' ? Object.fromEntries(definitions.map(({ key }) => [key, null])) : Object.fromEntries(definitions.map(({ key }) => [key, Object.prototype.hasOwnProperty.call(overrides, key) ? overrideDraft[key] : null]));
+        const payload = pendingSave === 'reset'
+          ? Object.fromEntries(definitions.map(({ key }) => [key, null]))
+          : Object.fromEntries(definitions.map(({ key }) => [
+            key,
+            Object.prototype.hasOwnProperty.call(overrides, key)
+              ? (overrideDraft[key] !== undefined ? overrideDraft[key] : (globalRules[key] ?? null))
+              : null,
+          ]));
         const { data } = await api.put(`/rules/employees/${selectedEmployee}`, { overrides: payload, effectiveFrom });
-        setOverrides(data.overrides || {});
-        setOverrideDraft(data.effective || {});
+        applyEmployeeRuleState(data, pendingSave === 'reset' ? undefined : effectiveFrom);
         toast.success(t(pendingSave === 'reset' ? 'employeeRulesReset' : 'employeeRulesSavedEffective', { date: formatDate(`${effectiveFrom}T00:00:00`) }));
         await loadPage();
       }
       setPendingSave(null);
     } catch (error) {
       const data = (error as { response?: { data?: { error?: string } } }).response?.data;
-      toast.error(data?.error === 'RULE_DATE_IN_CLOSED_PERIOD' ? t('ruleDateClosedPeriod') : t('rulesSaveFailed'));
+      toast.error(data?.error === 'RULE_DATE_IN_CLOSED_PERIOD' ? t('ruleDateClosedPeriod') : (data?.error || t('rulesSaveFailed')));
     } finally { setSavingGlobal(false); setSavingEmployee(false); }
   };
 
@@ -183,9 +217,24 @@ const RulesPage: React.FC = () => {
         <Chip label={t('employeesWithOverrides', { count: overrideNames.length })} variant="outlined" />
       </Stack>
       <FormControl fullWidth size="small"><InputLabel>{t('selectEmployee')}</InputLabel><Select value={selectedEmployee} label={t('selectEmployee')} onChange={(event) => void loadEmployee(event.target.value)}><MenuItem value="">{t('selectEmployee')}</MenuItem>{employees.map((employee) => <MenuItem key={employee.id} value={employee.id}>{employee.fullName} · {employee.employeeCode}</MenuItem>)}</Select></FormControl>
-      {overrideNames.length > 0 && <Stack direction="row" gap={0.75} sx={{ flexWrap: 'wrap' }}>{overrideNames.map((employee) => <Chip key={employee.id} size="small" label={`${employee.fullName} (${employee.fields.length})`} variant="outlined" onClick={() => void loadEmployee(employee.id)} />)}</Stack>}
+      {overrideNames.length > 0 && <Stack direction="row" gap={0.75} sx={{ flexWrap: 'wrap' }}>{overrideNames.map((employee) => <Chip key={employee.id} size="small" label={employee.scheduledEffectiveFrom ? `${employee.fullName} (${employee.fields.length}) · ${formatDate(`${employee.scheduledEffectiveFrom}T00:00:00`)}` : `${employee.fullName} (${employee.fields.length})`} variant="outlined" onClick={() => void loadEmployee(employee.id)} />)}</Stack>}
       {!selectedEmployee ? <Typography color="text.secondary">{t('chooseEmployeeForOverrides')}</Typography> : <>
         <Alert severity="info">{t('overrideSelected', { name: employeeName, count: overriddenFieldCount })}</Alert>
+        {activeScheduledDate ? (
+          <Alert severity="info">{t('scheduledOverrideBanner', { date: formatDate(`${activeScheduledDate}T00:00:00`) })}</Alert>
+        ) : scheduledOverrides.length > 0 && (
+          <Alert
+            severity="info"
+            action={<Button color="inherit" size="small" onClick={() => {
+              const latest = scheduledOverrides[scheduledOverrides.length - 1];
+              setOverrides(latest.overrides || {});
+              setOverrideDraft((current) => ({ ...current, ...(latest.overrides || {}) }));
+              setActiveScheduledDate(latest.effectiveFrom);
+            }}>{t('loadScheduledOverrides')}</Button>}
+          >
+            {t('scheduledOverrideBannerPending', { date: formatDate(`${scheduledOverrides[scheduledOverrides.length - 1].effectiveFrom}T00:00:00`) })}
+          </Alert>
+        )}
         <Grid container spacing={2}>
           {definitions.map((field) => {
             const inherited = !Object.prototype.hasOwnProperty.call(overrides, field.key);
@@ -208,7 +257,7 @@ const RulesPage: React.FC = () => {
       <Typography variant="h6">{t('ruleChangeHistory')}</Typography>
       {history.length === 0 ? <Typography color="text.secondary">{t('noRuleChanges')}</Typography> : history.map((entry) => <Stack key={entry.id} direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ py: 1, borderBottom: 1, borderColor: 'divider', justifyContent: 'space-between' }}>
         <Typography variant="body2" fontWeight={650}>{t(entry.field)} · {entry.scope === 'global' ? t('globalScope') : t('employeeScope')}</Typography>
-        <Typography variant="caption" color="text.secondary">{entry.changedByName || t('unknownActor')} · {formatDateTime(entry.changedAt)} · {t('ruleEffectiveFrom')}: {entry.effectiveFrom ? formatDate(`${entry.effectiveFrom}T00:00:00`) : t('notRecorded')} · {ruleValueText(entry.oldValue ?? null)} → {ruleValueText(entry.newValue ?? null)}</Typography>
+        <Typography variant="caption" color="text.secondary">{entry.changedByName || t('unknownActor')} · {formatDateTime(entry.changedAt)} · {t('ruleEffectiveFrom')}: {entry.effectiveFrom ? formatDate(`${entry.effectiveFrom.slice(0, 10)}T00:00:00`) : t('notRecorded')} · {ruleValueText(entry.oldValue ?? null)} → {ruleValueText(entry.newValue ?? null)}</Typography>
       </Stack>)}
     </Stack></SectionCard>
     <Dialog open={Boolean(pendingSave)} onClose={() => setPendingSave(null)} fullWidth maxWidth="sm">
