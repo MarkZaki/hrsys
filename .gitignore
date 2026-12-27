@@ -6,6 +6,7 @@ apps/api/src/generated/
 apps/api/src/generated-next/
 apps/api/src/generated-client/
 dist/
+dist.old-*/
 .dev/
 apps/desktop/.dev-build-check/
 scripts/simulator/state.json
